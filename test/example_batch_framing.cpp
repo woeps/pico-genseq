@@ -57,7 +57,6 @@ struct Harness {
     void pitch(uint8_t p, uint8_t note) {
         auto m = cmd(commands::Command::PATTERN_PITCH_SET, p);
         m.pitchCount = 1;
-        m.pitchOrder = common::PlayingOrder::FORWARDS;
         m.pitches = {note};
         seq.processCommand(m);
     }

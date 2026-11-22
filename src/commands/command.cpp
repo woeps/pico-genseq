@@ -47,14 +47,13 @@ namespace commands {
     }
 
     void pushBytePayload(Command cmd, uint8_t target, bool multi, uint16_t mask, uint8_t count,
-                         common::PlayingOrder order, const std::vector<uint8_t>& bytes) {
+                         const std::vector<uint8_t>& bytes) {
         const uint8_t available = static_cast<uint8_t>(
             std::min(static_cast<size_t>(count), bytes.size()));
         const uint8_t clampedCount = std::min(available, MAX_PITCH_SET_LENGTH);
         const uint32_t packed = static_cast<uint32_t>(cmd) |
             (static_cast<uint32_t>(target) << 8) |
-            (static_cast<uint32_t>(clampedCount) << 16) |
-            (static_cast<uint32_t>(order) << 24);
+            (static_cast<uint32_t>(clampedCount) << 16);
         multicore_fifo_push_blocking(packed);
         if (multi) multicore_fifo_push_blocking(mask);
         const uint8_t wordCount = (clampedCount + 3) / 4;
@@ -73,16 +72,13 @@ namespace commands {
         pushGatePayload(Command::PATTERN_GATE_SET, patternIndex, false, 0, gates);
     }
 
-    void sendPitchSet(uint8_t patternIndex, uint8_t count,
-                      common::PlayingOrder order, const std::vector<uint8_t>& pitches) {
-        pushBytePayload(Command::PATTERN_PITCH_SET, patternIndex, false, 0, count, order, pitches);
+    void sendPitchSet(uint8_t patternIndex, uint8_t count, const std::vector<uint8_t>& pitches) {
+        pushBytePayload(Command::PATTERN_PITCH_SET, patternIndex, false, 0, count, pitches);
     }
 
     void sendVelocitySet(uint8_t patternIndex, uint8_t count,
-                         common::PlayingOrder order,
                          const std::vector<uint8_t>& velocities) {
-        pushBytePayload(Command::PATTERN_VELOCITY_SET, patternIndex, false, 0, count, order,
-                        velocities);
+        pushBytePayload(Command::PATTERN_VELOCITY_SET, patternIndex, false, 0, count, velocities);
     }
 
     void sendInstrumentSet(uint8_t slot, uint8_t protocolChannel, uint16_t patternMask) {
@@ -98,15 +94,13 @@ namespace commands {
     }
 
     void sendPitchSetMulti(uint16_t patternMask, uint8_t count,
-                           common::PlayingOrder order, const std::vector<uint8_t>& pitches) {
-        pushBytePayload(Command::PATTERN_PITCH_SET_MULTI, 0, true, patternMask, count, order,
-                        pitches);
+                           const std::vector<uint8_t>& pitches) {
+        pushBytePayload(Command::PATTERN_PITCH_SET_MULTI, 0, true, patternMask, count, pitches);
     }
 
     void sendVelocitySetMulti(uint16_t patternMask, uint8_t count,
-                              common::PlayingOrder order,
                               const std::vector<uint8_t>& velocities) {
-        pushBytePayload(Command::PATTERN_VELOCITY_SET_MULTI, 0, true, patternMask, count, order,
+        pushBytePayload(Command::PATTERN_VELOCITY_SET_MULTI, 0, true, patternMask, count,
                         velocities);
     }
 
@@ -146,7 +140,7 @@ namespace commands {
     }
 
     namespace {
-    // Decode the 7 payload words (after the header) of a GEN_PARAMS_SET command
+    // Decode the 8 payload words (after the header) of a GEN_PARAMS_SET command
     // into a GenerationParameters. Shared by receiveCommand / receiveCommandInto.
     common::GenerationParameters decodeGenParamsPayload() {
         common::GenerationParameters p;
@@ -215,7 +209,6 @@ namespace commands {
             if (baseCmd == Command::PATTERN_PITCH_SET) {
                 const uint8_t receivedPitchCount = (raw_cmd >> 16) & 0xFF;
                 msg.pitchCount = std::min(receivedPitchCount, MAX_PITCH_SET_LENGTH);
-                msg.pitchOrder = static_cast<common::PlayingOrder>((raw_cmd >> 24) & 0xFF);
                 msg.pitches.assign(msg.pitchCount, 0);
                 const uint8_t wordCount = (msg.pitchCount + 3) / 4;
                 for (uint8_t i = 0; i < wordCount; i++) {
@@ -231,7 +224,6 @@ namespace commands {
             if (baseCmd == Command::PATTERN_VELOCITY_SET) {
                 const uint8_t receivedVelCount = (raw_cmd >> 16) & 0xFF;
                 msg.velocityCount = std::min(receivedVelCount, MAX_PITCH_SET_LENGTH);
-                msg.velocityOrder = static_cast<common::PlayingOrder>((raw_cmd >> 24) & 0xFF);
                 msg.velocities.assign(msg.velocityCount, 0);
                 const uint8_t wordCount = (msg.velocityCount + 3) / 4;
                 for (uint8_t i = 0; i < wordCount; i++) {
@@ -245,7 +237,7 @@ namespace commands {
                 }
             }
             if (msg.cmd == Command::GEN_PARAMS_SET) {
-                // Drain the fixed 7-word payload so the FIFO stays aligned. The
+                // Drain the fixed 8-word payload so the FIFO stays aligned. The
                 // heap CommandMessage has no gen-params field; the engine applies
                 // gen-params via the snapshot path (receiveCommandInto), so here
                 // we only consume the words.
@@ -304,9 +296,7 @@ namespace commands {
         } else if (baseCmd == Command::PATTERN_PITCH_SET) {
             const uint8_t receivedPitchCount = (raw_cmd >> 16) & 0xFF;
             msg.pitchCount = std::min(receivedPitchCount, MAX_PITCH_SET_LENGTH);
-            msg.pitchOrder = static_cast<common::PlayingOrder>((raw_cmd >> 24) & 0xFF);
             snapshot.setPitchCount(msg.pitchCount);
-            snapshot.setPitchOrder(msg.pitchOrder);
             const uint8_t wordCount = (msg.pitchCount + 3) / 4;
             for (uint8_t i = 0; i < wordCount; i++) {
                 const uint32_t word = multicore_fifo_pop_blocking();
@@ -321,9 +311,7 @@ namespace commands {
         } else if (baseCmd == Command::PATTERN_VELOCITY_SET) {
             const uint8_t receivedVelCount = (raw_cmd >> 16) & 0xFF;
             msg.velocityCount = std::min(receivedVelCount, MAX_PITCH_SET_LENGTH);
-            msg.velocityOrder = static_cast<common::PlayingOrder>((raw_cmd >> 24) & 0xFF);
             snapshot.setVelocityCount(msg.velocityCount);
-            snapshot.setVelocityOrder(msg.velocityOrder);
             const uint8_t wordCount = (msg.velocityCount + 3) / 4;
             for (uint8_t i = 0; i < wordCount; i++) {
                 const uint32_t word = multicore_fifo_pop_blocking();
@@ -336,7 +324,7 @@ namespace commands {
                 }
             }
         } else if (msg.cmd == Command::GEN_PARAMS_SET) {
-            // Fixed 6-word payload decoded into the snapshot's GenerationParameters
+            // Fixed 8-word payload decoded into the snapshot's GenerationParameters
             // (task 10.4). Allocation-free: a POD copy into the reused snapshot.
             snapshot.setGenerationParameters(decodeGenParamsPayload());
         }

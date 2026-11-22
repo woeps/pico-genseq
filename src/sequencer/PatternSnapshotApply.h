@@ -48,8 +48,9 @@ inline void applyPatternSnapshot(common::Pattern& pattern, const PatternSnapshot
     for (uint8_t i = 0; i < snap.velocityCount(); ++i) velocities[i] = snap.velocity(i);
 
     common::GateSet gateSet(gates);
-    common::PitchSet pitchSet(pitches, snap.pitchOrder());
-    common::VelocitySet velocitySet(velocities, snap.velocityOrder());
+    // The order belongs to the Pattern: a replacement Set keeps the one it replaces.
+    common::PitchSet pitchSet(pitches, pattern.getPitchSet().getOrder());
+    common::VelocitySet velocitySet(velocities, pattern.getVelocitySet().getOrder());
 
     // Atomic swap: assign all three complete sets back-to-back. Between ticks the
     // scheduler cannot observe a partially-applied pattern (Req 6.8/7.1). The

@@ -76,7 +76,6 @@ struct Harness {
     void setPitch(const std::vector<uint8_t>& pitches) {
         commands::CommandMessage m = cmd(commands::Command::PATTERN_PITCH_SET, 0);
         m.pitchCount = static_cast<uint8_t>(pitches.size());
-        m.pitchOrder = common::PlayingOrder::FORWARDS;
         m.pitches = pitches;
         seq.processCommand(m);
     }

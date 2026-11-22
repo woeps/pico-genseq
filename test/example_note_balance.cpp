@@ -18,6 +18,7 @@
 #include "IMidiOutput.h"
 #include "command.h"
 #include "sequencer.h"
+#include "PatternSnapshot.h"
 #include "sequencer_telemetry.h"
 
 #include <cstdint>
@@ -114,7 +115,7 @@ RunResult randomRun(unsigned seed) {
     for (uint64_t t = 1; t <= 2000; ++t) {
         if (R(0, 99) < 25) {
             commands::CommandMessage m;
-            switch (R(0, 11)) {
+            switch (R(0, 12)) {
                 case 0: case 1:
                     m = cmd(commands::Command::PATTERN_GATE_SET, P());
                     m.gates = gates(); m.gateCount = static_cast<uint16_t>(m.gates.size());
@@ -126,18 +127,17 @@ RunResult randomRun(unsigned seed) {
                 case 3: case 4:
                     m = cmd(commands::Command::PATTERN_PITCH_SET, P());
                     m.pitches = bytes(55, 66);  // narrow range: patterns collide on keys
-                    m.pitchCount = static_cast<uint8_t>(m.pitches.size()); m.pitchOrder = order();
+                    m.pitchCount = static_cast<uint8_t>(m.pitches.size());
                     break;
                 case 5:
                     m = cmd(commands::Command::PATTERN_PITCH_SET_MULTI); m.patternMask = mask();
                     m.pitches = bytes(55, 66);
-                    m.pitchCount = static_cast<uint8_t>(m.pitches.size()); m.pitchOrder = order();
+                    m.pitchCount = static_cast<uint8_t>(m.pitches.size());
                     break;
                 case 6:
                     m = cmd(commands::Command::PATTERN_VELOCITY_SET, P());
                     m.velocities = bytes(1, 127);
                     m.velocityCount = static_cast<uint8_t>(m.velocities.size());
-                    m.velocityOrder = order();
                     break;
                 case 7: {
                     common::GenerationParameters gp;
@@ -164,6 +164,19 @@ RunResult randomRun(unsigned seed) {
                 case 10:
                     if (n > 1) { m = cmd(commands::Command::PATTERN_REMOVE, P()); --n; }
                     break;
+                case 12: {
+                    // Playing orders of a pattern (they travel in GEN_PARAMS_SET).
+                    sequencer::PatternSnapshot snap;
+                    common::GenerationParameters go;
+                    go.gateOrder = static_cast<common::PlayingOrder>(R(0, 2));
+                    go.pitchOrder = order();
+                    go.velocityOrder = order();
+                    go.stepLength = static_cast<uint8_t>(R(0, 1) ? 6 : 0);
+                    snap.setGenerationParameters(go);
+                    seq.processCommand(cmd(commands::Command::GEN_PARAMS_SET, P()), snap);
+                    m = cmd(commands::Command::NOOP);
+                    break;
+                }
                 case 11:
                     m = cmd(commands::Command::BPM_SET, static_cast<uint8_t>(R(40, 255)));
                     break;

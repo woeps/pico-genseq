@@ -29,6 +29,15 @@ bool multicore_fifo_rvalid(void) { return !g_fifo.empty(); }
 #include "sequencer.h"
 #include "midi_messages.h"
 
+namespace sequencer {
+// Befriended by Sequencer: reads a pattern's current orders.
+struct GateOrderTestAccess {
+    static common::PlayingOrder gate(Sequencer& s, size_t p) { return s.patterns[p].getGateSet().getOrder(); }
+    static common::PlayingOrder pitch(Sequencer& s, size_t p) { return s.patterns[p].getPitchSet().getOrder(); }
+    static common::PlayingOrder velocity(Sequencer& s, size_t p) { return s.patterns[p].getVelocitySet().getOrder(); }
+};
+}  // namespace sequencer
+
 namespace midi = sequencer::midi;
 using common::PlayingOrder;
 
@@ -64,8 +73,8 @@ struct Core1 {
         drain();
         commands::sendGateSet(0, {true, false});
         commands::sendGateSet(1, {true, false});
-        commands::sendPitchSetMulti(0b11, 4, PlayingOrder::FORWARDS, {60, 62, 64, 65});
-        commands::sendVelocitySetMulti(0b11, 1, PlayingOrder::FORWARDS, {100});
+        commands::sendPitchSetMulti(0b11, 4, {60, 62, 64, 65});
+        commands::sendVelocitySetMulti(0b11, 1, {100});
         commands::sendInstrumentSet(0, 0, 0b01);
         commands::sendInstrumentSet(1, 1, 0b10);
         drain();
@@ -154,11 +163,48 @@ void test_two_patterns_one_set_different_orders() {
     check(f0 == a0, "a mid-play order change on pattern 1 does not touch pattern 0");
 }
 
+// Task 5.2: a Set swap never resets a Pattern's order.
+void test_set_swap_keeps_order() {
+    Core1 c;
+    c.orders(1, PlayingOrder::BACKWARDS, PlayingOrder::BACKWARDS, PlayingOrder::PENDULUM);
+    c.play();
+    Notes a0, a1;
+    c.run(2, a0, a1);
+    // Replace pattern 1's Note Set (single command), then the shared Note Set (multicast).
+    commands::sendPitchSet(1, 4, {70, 72, 74, 75});
+    c.drain();
+    c.run(4, a0, a1);
+    check(a1.size() == 6 && a1[2] == 70 && a1[3] == 75 && a1[4] == 74 && a1[5] == 72,
+          "new Note Set starts at its first pitch and then descends (backwards kept)");
+    commands::sendPitchSetMulti(0b10, 4, {60, 62, 64, 65});
+    c.drain();
+    c.run(4, a0, a1);
+    check(a1.size() == 10 && a1[6] == 60 && a1[7] == 65 && a1[8] == 64 && a1[9] == 62,
+          "pitches still descend after a multicast replacement");
+
+    // Velocity set: PENDULUM survives replacement (observed through the engine, not the wire).
+    commands::sendVelocitySet(1, 3, {10, 20, 30});
+    c.drain();
+    check(sequencer::GateOrderTestAccess::velocity(c.seq, 1) == PlayingOrder::PENDULUM &&
+              sequencer::GateOrderTestAccess::pitch(c.seq, 1) == PlayingOrder::BACKWARDS &&
+              sequencer::GateOrderTestAccess::gate(c.seq, 1) == PlayingOrder::BACKWARDS,
+          "the three orders of the pattern are unchanged by Set replacement");
+
+    // Not playing: a replaced gate set takes over the order too.
+    Core1 d;
+    d.orders(1, PlayingOrder::PENDULUM, PlayingOrder::FORWARDS, PlayingOrder::FORWARDS);
+    commands::sendGateSet(1, {true, false, true, false});
+    d.drain();
+    check(sequencer::GateOrderTestAccess::gate(d.seq, 1) == PlayingOrder::PENDULUM,
+          "a gate set replaced while stopped keeps the gate order");
+}
+
 }  // namespace
 
 int main() {
     test_wire_round_trip();
     test_two_patterns_one_set_different_orders();
+    test_set_swap_keeps_order();
     if (failures == 0) std::printf("example_pattern_orders: all checks passed\n");
     return failures == 0 ? 0 : 1;
 }

@@ -57,17 +57,15 @@ PatternSnapshot snapGate(const std::vector<bool>& g) {
     for (uint16_t i = 0; i < g.size(); ++i) s.setGate(i, g[i]);
     return s;
 }
-PatternSnapshot snapPitch(const std::vector<uint8_t>& p, common::PlayingOrder o) {
+PatternSnapshot snapPitch(const std::vector<uint8_t>& p) {
     PatternSnapshot s;
     s.setPitchCount(static_cast<uint8_t>(p.size()));
-    s.setPitchOrder(o);
     for (uint8_t i = 0; i < p.size(); ++i) s.setPitch(i, p[i]);
     return s;
 }
-PatternSnapshot snapVel(const std::vector<uint8_t>& v, common::PlayingOrder o) {
+PatternSnapshot snapVel(const std::vector<uint8_t>& v) {
     PatternSnapshot s;
     s.setVelocityCount(static_cast<uint8_t>(v.size()));
-    s.setVelocityOrder(o);
     for (uint8_t i = 0; i < v.size(); ++i) s.setVelocity(i, v[i]);
     return s;
 }
@@ -84,11 +82,11 @@ std::vector<uint8_t> runScalar() {
     seq.processCommand(g);
 
     commands::CommandMessage p = cmd(commands::Command::PATTERN_PITCH_SET, 0);
-    p.pitchCount = 1; p.pitchOrder = common::PlayingOrder::FORWARDS; p.pitches = {60};
+    p.pitchCount = 1; p.pitches = {60};
     seq.processCommand(p);
 
     commands::CommandMessage v = cmd(commands::Command::PATTERN_VELOCITY_SET, 0);
-    v.velocityCount = 1; v.velocityOrder = common::PlayingOrder::FORWARDS; v.velocities = {100};
+    v.velocityCount = 1; v.velocities = {100};
     seq.processCommand(v);
 
     const uint64_t base = clock.nowMicros();
@@ -111,13 +109,13 @@ std::vector<uint8_t> runSnapshot() {
     seq.processCommand(g, sg);
 
     commands::CommandMessage p = cmd(commands::Command::PATTERN_PITCH_SET, 0);
-    p.pitchCount = 1; p.pitchOrder = common::PlayingOrder::FORWARDS;
-    PatternSnapshot sp = snapPitch({60}, common::PlayingOrder::FORWARDS);
+    p.pitchCount = 1;
+    PatternSnapshot sp = snapPitch({60});
     seq.processCommand(p, sp);
 
     commands::CommandMessage v = cmd(commands::Command::PATTERN_VELOCITY_SET, 0);
-    v.velocityCount = 1; v.velocityOrder = common::PlayingOrder::FORWARDS;
-    PatternSnapshot sv = snapVel({100}, common::PlayingOrder::FORWARDS);
+    v.velocityCount = 1;
+    PatternSnapshot sv = snapVel({100});
     seq.processCommand(v, sv);
 
     const uint64_t base = clock.nowMicros();

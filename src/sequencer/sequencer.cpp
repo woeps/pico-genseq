@@ -489,11 +489,10 @@ void Sequencer::processCommand(commands::CommandMessage msg) {
             setPatternGateSet(msg.param1, msg.gates);
             break;
         case commands::Command::PATTERN_PITCH_SET:
-            setPatternPitchSet(msg.param1, msg.pitchCount, msg.pitchOrder, msg.pitches);
+            setPatternPitchSet(msg.param1, msg.pitchCount, msg.pitches);
             break;
         case commands::Command::PATTERN_VELOCITY_SET:
-            setPatternVelocitySet(msg.param1, msg.velocityCount, msg.velocityOrder,
-                                  msg.velocities);
+            setPatternVelocitySet(msg.param1, msg.velocityCount, msg.velocities);
             break;
         case commands::Command::PATTERN_ADD:
             addPattern(common::Pattern());
@@ -510,15 +509,13 @@ void Sequencer::processCommand(commands::CommandMessage msg) {
         case commands::Command::PATTERN_PITCH_SET_MULTI:
             applyPitchSetToMask(msg.patternMask,
                                 common::PitchSet(std::vector<uint8_t>(msg.pitches.begin(),
-                                                                      msg.pitches.begin() + msg.pitchCount),
-                                                 msg.pitchOrder));
+                                                                      msg.pitches.begin() + msg.pitchCount)));
             break;
         case commands::Command::PATTERN_VELOCITY_SET_MULTI:
             applyVelocitySetToMask(
                 msg.patternMask,
                 common::VelocitySet(std::vector<uint8_t>(msg.velocities.begin(),
-                                                         msg.velocities.begin() + msg.velocityCount),
-                                    msg.velocityOrder));
+                                                         msg.velocities.begin() + msg.velocityCount)));
             break;
         default:
             break;
@@ -665,7 +662,7 @@ void Sequencer::processCommand(const commands::CommandMessage& msg,
             BB2_BRANCH(13);
             std::vector<uint8_t> pitches(snapshot.pitchCount());
             for (uint8_t i = 0; i < snapshot.pitchCount(); ++i) pitches[i] = snapshot.pitch(i);
-            applyPitchSetToMask(msg.patternMask, common::PitchSet(pitches, snapshot.pitchOrder()));
+            applyPitchSetToMask(msg.patternMask, common::PitchSet(pitches));
             break;
         }
         case commands::Command::PATTERN_VELOCITY_SET_MULTI: {
@@ -673,7 +670,7 @@ void Sequencer::processCommand(const commands::CommandMessage& msg,
             std::vector<uint8_t> velocities(snapshot.velocityCount());
             for (uint8_t i = 0; i < snapshot.velocityCount(); ++i) velocities[i] = snapshot.velocity(i);
             applyVelocitySetToMask(msg.patternMask,
-                                   common::VelocitySet(velocities, snapshot.velocityOrder()));
+                                   common::VelocitySet(velocities));
             break;
         }
         default: break;
@@ -685,13 +682,24 @@ void Sequencer::processCommand(const commands::CommandMessage& msg,
 #undef BB2_BRANCH
 }
 
+// A replacement gate set takes over the order and step length of the one it replaces; while
+// playing it also keeps the phase and direction.
+static void adoptGatePlayback(common::GateSet& next, const common::GateSet& old, bool playing) {
+    if (playing) {
+        next.continueFrom(old);  // keep phase, order, step length
+    } else {
+        next.setOrder(old.getOrder());
+        next.setStepLength(old.getStepLength());
+    }
+}
+
 void Sequencer::setPatternGateSetFromSnapshot(size_t patternIndex,
                                               const sequencer::PatternSnapshot& snap) {
     if (patternIndex >= patterns.size()) return;
     std::vector<bool> gates(snap.gateCount());
     for (uint16_t i = 0; i < snap.gateCount(); ++i) gates[i] = snap.gate(i);
     common::GateSet next(gates);
-    if (playing) next.continueFrom(patterns[patternIndex].getGateSet());  // keep phase
+    adoptGatePlayback(next, patterns[patternIndex].getGateSet(), playing);
     patterns[patternIndex].setGateSet(next);
 }
 
@@ -700,7 +708,8 @@ void Sequencer::setPatternPitchSetFromSnapshot(size_t patternIndex,
     if (patternIndex >= patterns.size()) return;
     std::vector<uint8_t> pitches(snap.pitchCount());
     for (uint8_t i = 0; i < snap.pitchCount(); ++i) pitches[i] = snap.pitch(i);
-    patterns[patternIndex].setPitchSet(common::PitchSet(pitches, snap.pitchOrder()));
+    patterns[patternIndex].setPitchSet(
+        common::PitchSet(pitches, patterns[patternIndex].getPitchSet().getOrder()));
 }
 
 void Sequencer::setPatternVelocitySetFromSnapshot(size_t patternIndex,
@@ -708,7 +717,8 @@ void Sequencer::setPatternVelocitySetFromSnapshot(size_t patternIndex,
     if (patternIndex >= patterns.size()) return;
     std::vector<uint8_t> velocities(snap.velocityCount());
     for (uint8_t i = 0; i < snap.velocityCount(); ++i) velocities[i] = snap.velocity(i);
-    patterns[patternIndex].setVelocitySet(common::VelocitySet(velocities, snap.velocityOrder()));
+    patterns[patternIndex].setVelocitySet(
+        common::VelocitySet(velocities, patterns[patternIndex].getVelocitySet().getOrder()));
 }
 
 bool Sequencer::maskFits(uint16_t mask) const {
@@ -724,20 +734,26 @@ void Sequencer::applyGateSetToMask(uint16_t mask, const std::vector<bool>& gates
     for (size_t p = 0; p < patterns.size() && p < 16; ++p) {
         if (!((mask >> p) & 1u)) continue;
         common::GateSet next = built;
-        if (playing) next.continueFrom(patterns[p].getGateSet());  // keep phase
+        adoptGatePlayback(next, patterns[p].getGateSet(), playing);
         patterns[p].setGateSet(next);
     }
 }
 
 void Sequencer::applyPitchSetToMask(uint16_t mask, const common::PitchSet& pitchSet) {
     for (size_t p = 0; p < patterns.size() && p < 16; ++p) {
-        if ((mask >> p) & 1u) patterns[p].setPitchSet(pitchSet);
+        if (!((mask >> p) & 1u)) continue;
+        common::PitchSet next = pitchSet;
+        next.setOrder(patterns[p].getPitchSet().getOrder());  // a Set swap keeps the Pattern's order
+        patterns[p].setPitchSet(next);
     }
 }
 
 void Sequencer::applyVelocitySetToMask(uint16_t mask, const common::VelocitySet& velocitySet) {
     for (size_t p = 0; p < patterns.size() && p < 16; ++p) {
-        if ((mask >> p) & 1u) patterns[p].setVelocitySet(velocitySet);
+        if (!((mask >> p) & 1u)) continue;
+        common::VelocitySet next = velocitySet;
+        next.setOrder(patterns[p].getVelocitySet().getOrder());
+        patterns[p].setVelocitySet(next);
     }
 }
 
@@ -751,8 +767,11 @@ void Sequencer::setPatternGenParamsFromSnapshot(size_t patternIndex,
     const common::GenerationParameters& gp = snap.generationParameters();
     patterns[patternIndex].getGateSet().setOrder(gp.gateOrder);
     patterns[patternIndex].getGateSet().setStepLength(gp.stepLength);
-    patterns[patternIndex].getPitchSet().setOrder(gp.pitchOrder);
-    patterns[patternIndex].getVelocitySet().setOrder(gp.velocityOrder);
+    // Only on a real change: PitchSet::setOrder restarts the pendulum direction.
+    if (patterns[patternIndex].getPitchSet().getOrder() != gp.pitchOrder)
+        patterns[patternIndex].getPitchSet().setOrder(gp.pitchOrder);
+    if (patterns[patternIndex].getVelocitySet().getOrder() != gp.velocityOrder)
+        patterns[patternIndex].getVelocitySet().setOrder(gp.velocityOrder);
 }
 
 void Sequencer::resetPerformanceMetrics() {
@@ -883,26 +902,25 @@ void Sequencer::setPatternGateSet(size_t patternIndex,
     // (task 2.5, Req 5.7). An empty gate set simply produces no further edges.
     if (patternIndex < patterns.size()) {
         common::GateSet next(gates);
-        if (playing) next.continueFrom(patterns[patternIndex].getGateSet());  // keep phase
+        adoptGatePlayback(next, patterns[patternIndex].getGateSet(), playing);
         patterns[patternIndex].setGateSet(next);
     }
 }
 
 void Sequencer::setPatternPitchSet(size_t patternIndex, uint8_t count,
-                                   common::PlayingOrder order,
                                    const std::vector<uint8_t>& pitches) {
     if (patternIndex >= patterns.size()) return;
     std::vector<uint8_t> activePitches(pitches.begin(), pitches.begin() + count);
-    common::PitchSet pitchSet(activePitches, order);
+    common::PitchSet pitchSet(activePitches, patterns[patternIndex].getPitchSet().getOrder());
     patterns[patternIndex].setPitchSet(pitchSet);
 }
 
 void Sequencer::setPatternVelocitySet(size_t patternIndex, uint8_t count,
-                                      common::PlayingOrder order,
                                       const std::vector<uint8_t>& velocities) {
     if (patternIndex >= patterns.size()) return;
     std::vector<uint8_t> activeVelocities(velocities.begin(), velocities.begin() + count);
-    common::VelocitySet velocitySet(activeVelocities, order);
+    common::VelocitySet velocitySet(activeVelocities,
+                                    patterns[patternIndex].getVelocitySet().getOrder());
     patterns[patternIndex].setVelocitySet(velocitySet);
 }
 

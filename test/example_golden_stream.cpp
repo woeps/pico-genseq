@@ -11,6 +11,7 @@
 #include "FakeMonotonicClock.h"
 #include "RecordingMidiOutput.h"
 #include "sequencer.h"
+#include "PatternSnapshot.h"
 #include "command.h"
 
 #include <cstdint>
@@ -46,19 +47,27 @@ struct Harness {
         m.gates = g;
         seq.processCommand(m);
     }
+    // The playing orders travel in GEN_PARAMS_SET: keep the other pattern settings and set one.
+    common::GenerationParameters gp[16];
+    void setOrder(uint8_t p, common::PlayingOrder o, bool pitchStream) {
+        (pitchStream ? gp[p].pitchOrder : gp[p].velocityOrder) = o;
+        sequencer::PatternSnapshot snap;
+        snap.setGenerationParameters(gp[p]);
+        seq.processCommand(cmd(commands::Command::GEN_PARAMS_SET, p), snap);
+    }
     void pitch(uint8_t p, const std::vector<uint8_t>& v, common::PlayingOrder o) {
         auto m = cmd(commands::Command::PATTERN_PITCH_SET, p);
         m.pitchCount = static_cast<uint8_t>(v.size());
-        m.pitchOrder = o;
         m.pitches = v;
         seq.processCommand(m);
+        setOrder(p, o, true);
     }
     void velocity(uint8_t p, const std::vector<uint8_t>& v, common::PlayingOrder o) {
         auto m = cmd(commands::Command::PATTERN_VELOCITY_SET, p);
         m.velocityCount = static_cast<uint8_t>(v.size());
-        m.velocityOrder = o;
         m.velocities = v;
         seq.processCommand(m);
+        setOrder(p, o, false);
     }
 };
 

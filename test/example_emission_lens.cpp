@@ -19,6 +19,7 @@
 #include "FakeMonotonicClock.h"
 #include "RecordingMidiOutput.h"
 #include "sequencer.h"
+#include "PatternSnapshot.h"
 #include "command.h"
 #include "midi_messages.h"
 #include "GenerationParameters.h"
@@ -71,14 +72,12 @@ struct Harness {
     void setPitch(const std::vector<uint8_t>& pitches) {
         commands::CommandMessage m = cmd(commands::Command::PATTERN_PITCH_SET, 0);
         m.pitchCount = static_cast<uint8_t>(pitches.size());
-        m.pitchOrder = common::PlayingOrder::FORWARDS;
         m.pitches = pitches;
         seq.processCommand(m);
     }
     void setVelocity(const std::vector<uint8_t>& vels) {
         commands::CommandMessage m = cmd(commands::Command::PATTERN_VELOCITY_SET, 0);
         m.velocityCount = static_cast<uint8_t>(vels.size());
-        m.velocityOrder = common::PlayingOrder::FORWARDS;
         m.velocities = vels;
         seq.processCommand(m);
     }
@@ -204,7 +203,6 @@ std::vector<uint8_t> seededRandomRun(uint32_t seed, int plays) {
         commands::CommandMessage m = cmd(commands::Command::PATTERN_PITCH_SET, 0);
         const std::vector<uint8_t> pitches = {60, 62, 64, 65, 67, 69, 71, 72};
         m.pitchCount = static_cast<uint8_t>(pitches.size());
-        m.pitchOrder = common::PlayingOrder::RANDOM;
         m.pitches = pitches;
         h.seq.processCommand(m);
     }
@@ -217,6 +215,13 @@ std::vector<uint8_t> seededRandomRun(uint32_t seed, int plays) {
     gp.seed = seed;
     gp.humanizeRange = 1;  // non-default so the lens takes the seeded path
     h.seq.setPatternGenerationParameters(0, gp);
+    {
+        // RANDOM pitch order travels in GEN_PARAMS_SET (same params, plus the order).
+        sequencer::PatternSnapshot snap;
+        gp.pitchOrder = common::PlayingOrder::RANDOM;
+        snap.setGenerationParameters(gp);
+        h.seq.processCommand(cmd(commands::Command::GEN_PARAMS_SET, 0), snap);
+    }
     std::vector<uint8_t> last;
     for (int p = 0; p < plays; ++p) {
         h.out.clear();

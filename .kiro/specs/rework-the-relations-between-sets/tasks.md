@@ -22,9 +22,9 @@ and design references are in brackets (`R` = requirements.md, `D` = design.md se
   - [x] 4.2 In `Sequencer::setPatternGenParamsFromSnapshot` apply the three orders with `setOrder` on the pattern's gate, pitch and velocity objects and set the gate step length from `stepLength`. Extend `property7_genparams_roundtrip` and add a host test with two patterns on one Note Set and different `pitchOrder`: each follows its own order and a change to one leaves the other unchanged. [R2.2, R2.3, D4.1]
   - [x] 4.3 Extend `example_steady_state_allocation` with order changes and gate backwards/pendulum playback. [R5.1]
 
-- [ ] 5. Set commands no longer carry an order
-  - [ ] 5.1 Remove the `order` parameter from `sendPitchSet`, `sendVelocitySet` and the `_MULTI` variants, the `order << 24` packing, `CommandMessage::pitchOrder/velocityOrder` and `PatternSnapshot::pitchOrder_/velocityOrder_`. When core1 applies a Set to a pattern it constructs the new `PitchSet`, `VelocitySet` (and `GateSet` via `continueFrom`) with the order of the object it replaces. Update `tests/stubs/command_stub.cpp` and every test that passed an order. [D3.2]
-  - [ ] 5.2 Add a host test: replace a pattern's Note Set while playing; its order is unchanged. [R2, D3.2]
+- [x] 5. Set commands no longer carry an order
+  - [x] 5.1 Remove the `order` parameter from `sendPitchSet`, `sendVelocitySet` and the `_MULTI` variants, the `order << 24` packing, `CommandMessage::pitchOrder/velocityOrder` and `PatternSnapshot::pitchOrder_/velocityOrder_`. When core1 applies a Set to a pattern it constructs the new `PitchSet`, `VelocitySet` (and `GateSet` via `continueFrom`) with the order of the object it replaces. Update `tests/stubs/command_stub.cpp` and every test that passed an order. [D3.2]
+  - [x] 5.2 Add a host test: replace a pattern's Note Set while playing; its order is unchanged. [R2, D3.2]
 
 - [ ] 6. Pattern settings in the UI state
   - [ ] 6.1 Add `PatternSettings` and `UIState::patternSettings` (D2.1); `addPattern`, `removePattern` and boot restore handle it like `patternRefs` (defaults for a new pattern, shift on removal). Tests in `test_reducer` / `test_setlibrary_reducer`. [R2.4, R2.5]

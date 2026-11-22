@@ -68,8 +68,8 @@ struct Core1 {
     // Gate {on, off} (rising on odd ticks, falling on even ticks), one pitch, one velocity.
     void material(uint8_t p, uint8_t pitch, uint8_t vel = 100) {
         commands::sendGateSet(p, {true, false});
-        commands::sendPitchSet(p, 1, common::PlayingOrder::FORWARDS, {pitch});
-        commands::sendVelocitySet(p, 1, common::PlayingOrder::FORWARDS, {vel});
+        commands::sendPitchSet(p, 1, {pitch});
+        commands::sendVelocitySet(p, 1, {vel});
         drain();
     }
     void route(uint8_t slot, uint8_t channel, uint16_t mask) {

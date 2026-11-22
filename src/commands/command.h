@@ -58,10 +58,8 @@ namespace commands {
         uint16_t gateCount = 0;
         std::vector<bool> gates{};
         uint8_t pitchCount = 0;
-        common::PlayingOrder pitchOrder = common::PlayingOrder::FORWARDS;
         std::vector<uint8_t> pitches{};
         uint8_t velocityCount = 0;
-        common::PlayingOrder velocityOrder = common::PlayingOrder::FORWARDS;
         std::vector<uint8_t> velocities{};
         uint16_t patternMask = 0;  // *_SET_MULTI: bit p set == apply to pattern p
     };
@@ -80,9 +78,8 @@ namespace commands {
     void sendCommand(Command cmd, uint8_t param1 = 0, uint8_t param2 = 0);
     void sendGateSet(uint8_t patternIndex, const std::vector<bool>& gates);
     void sendPitchSet(uint8_t patternIndex, uint8_t count,
-                      common::PlayingOrder order, const std::vector<uint8_t>& pitches);
+                      const std::vector<uint8_t>& pitches);
     void sendVelocitySet(uint8_t patternIndex, uint8_t count,
-                         common::PlayingOrder order,
                          const std::vector<uint8_t>& velocities);
 
     // Replace Instrument route slot `slot` (0..15) with `protocolChannel` (0..15) and the
@@ -92,16 +89,16 @@ namespace commands {
     // Multicast variants (set-library fan-out): apply one set to every pattern in `patternMask`.
     void sendGateSetMulti(uint16_t patternMask, const std::vector<bool>& gates);
     void sendPitchSetMulti(uint16_t patternMask, uint8_t count,
-                           common::PlayingOrder order, const std::vector<uint8_t>& pitches);
+                           const std::vector<uint8_t>& pitches);
     void sendVelocitySetMulti(uint16_t patternMask, uint8_t count,
-                              common::PlayingOrder order,
                               const std::vector<uint8_t>& velocities);
 
     // generative-engine-expansion task 10.4 — send a pattern's Generation
-    // Parameters to core1 over the FIFO. Fixed 7-word payload (no per-element
+    // Parameters to core1 over the FIFO. Fixed 8-word payload (no per-element
     // count), decoded into the PatternSnapshot's GenerationParameters by
     // receiveCommandInto / receiveCommand. This is the single cross-core path
-    // that carries scale / probability / humanize / seed / coupling / stepLength.
+    // that carries scale / probability / humanize / seed / coupling / stepLength and the
+    // three playing orders (gate, pitch, velocity).
     void sendGenParams(uint8_t patternIndex, const common::GenerationParameters& params);
 
     /**

@@ -17,6 +17,7 @@
 #include "FakeMonotonicClock.h"
 #include "RecordingMidiOutput.h"
 #include "sequencer.h"
+#include "PatternSnapshot.h"
 #include "command.h"
 #include "midi_messages.h"
 #include "ui/state/Reducer.h"
@@ -63,23 +64,19 @@ void sendGateSet(uint8_t pattern, const std::vector<bool>& gates) {
     m.gates = gates;
     deliver(m);
 }
-void sendPitchSet(uint8_t pattern, uint8_t count, common::PlayingOrder order,
-                  const std::vector<uint8_t>& pitches) {
+void sendPitchSet(uint8_t pattern, uint8_t count, const std::vector<uint8_t>& pitches) {
     CommandMessage m;
     m.cmd = Command::PATTERN_PITCH_SET;
     m.param1 = pattern;
     m.pitchCount = count;
-    m.pitchOrder = order;
     m.pitches = pitches;
     deliver(m);
 }
-void sendVelocitySet(uint8_t pattern, uint8_t count, common::PlayingOrder order,
-                     const std::vector<uint8_t>& velocities) {
+void sendVelocitySet(uint8_t pattern, uint8_t count, const std::vector<uint8_t>& velocities) {
     CommandMessage m;
     m.cmd = Command::PATTERN_VELOCITY_SET;
     m.param1 = pattern;
     m.velocityCount = count;
-    m.velocityOrder = order;
     m.velocities = velocities;
     deliver(m);
 }
@@ -99,32 +96,32 @@ void sendGateSetMulti(uint16_t mask, const std::vector<bool>& gates) {
     m.gates = gates;
     deliver(m);
 }
-void sendPitchSetMulti(uint16_t mask, uint8_t count, common::PlayingOrder order,
-                       const std::vector<uint8_t>& pitches) {
+void sendPitchSetMulti(uint16_t mask, uint8_t count, const std::vector<uint8_t>& pitches) {
     CommandMessage m;
     m.cmd = Command::PATTERN_PITCH_SET_MULTI;
     m.patternMask = mask;
     m.pitchCount = count;
-    m.pitchOrder = order;
     m.pitches = pitches;
     deliver(m);
 }
-void sendVelocitySetMulti(uint16_t mask, uint8_t count, common::PlayingOrder order,
-                          const std::vector<uint8_t>& velocities) {
+void sendVelocitySetMulti(uint16_t mask, uint8_t count, const std::vector<uint8_t>& velocities) {
     CommandMessage m;
     m.cmd = Command::PATTERN_VELOCITY_SET_MULTI;
     m.patternMask = mask;
     m.velocityCount = count;
-    m.velocityOrder = order;
     m.velocities = velocities;
     deliver(m);
 }
 void sendGenParams(uint8_t pattern, const common::GenerationParameters& params) {
-    g_seq->setPatternGenerationParameters(pattern, params);
     CommandMessage m;
     m.cmd = Command::GEN_PARAMS_SET;
     m.param1 = pattern;
-    deliver(m);  // counts against an open batch exactly like the FIFO command does
+    // The payload (incl. the playing orders) rides the snapshot, as on the real core1 path;
+    // counts against an open batch exactly like the FIFO command does.
+    static sequencer::PatternSnapshot snap;
+    snap.setGenerationParameters(params);
+    g_seq->processCommand(m, snap);
+    g_seq->update();
 }
 }  // namespace commands
 
@@ -292,8 +289,8 @@ void test_batched_edit_is_atomic() {
 // Control: the same edit without the frame lets the due tick see pattern 0 new and pattern 1 old.
 void test_unframed_edit_would_mix() {
     EditRig e;
-    commands::sendPitchSet(0, 1, common::PlayingOrder::FORWARDS, {72});
-    commands::sendPitchSet(1, 1, common::PlayingOrder::FORWARDS, {72});
+    commands::sendPitchSet(0, 1, {72});
+    commands::sendPitchSet(1, 1, {72});
     e.rig.seq.update();
 
     check(countNoteOn(e.rig.out.record(), 60) == 1 && countNoteOn(e.rig.out.record(), 72) == 1,

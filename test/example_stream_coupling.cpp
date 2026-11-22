@@ -60,13 +60,13 @@ struct Harness {
     void setPitch(const std::vector<uint8_t>& p) {
         commands::CommandMessage m = cmd(commands::Command::PATTERN_PITCH_SET, 0);
         m.pitchCount = static_cast<uint8_t>(p.size());
-        m.pitchOrder = common::PlayingOrder::FORWARDS; m.pitches = p;
+        m.pitches = p;
         seq.processCommand(m);
     }
     void setVelocity(const std::vector<uint8_t>& v) {
         commands::CommandMessage m = cmd(commands::Command::PATTERN_VELOCITY_SET, 0);
         m.velocityCount = static_cast<uint8_t>(v.size());
-        m.velocityOrder = common::PlayingOrder::FORWARDS; m.velocities = v;
+        m.velocities = v;
         seq.processCommand(m);
     }
     void play() { base = clock.nowMicros(); seq.processCommand(cmd(commands::Command::PLAY)); }

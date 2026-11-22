@@ -126,10 +126,8 @@ private:
     void deactivatePattern(size_t index);
     void setPatternGateSet(size_t patternIndex, const std::vector<bool>& gates);
     void setPatternPitchSet(size_t patternIndex, uint8_t count,
-                            common::PlayingOrder order,
                             const std::vector<uint8_t>& pitches);
     void setPatternVelocitySet(size_t patternIndex, uint8_t count,
-                               common::PlayingOrder order,
                                const std::vector<uint8_t>& velocities);
 
     // Snapshot-reading appliers (task 6.4): construct the replacement set from

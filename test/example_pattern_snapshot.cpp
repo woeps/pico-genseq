@@ -52,16 +52,14 @@ void test_count_clamping() {
     check(s.velocityCount() == PatternSnapshot::kMaxSetLen, "velocity count clamps to cap");
 }
 
-// Pitch/velocity round-trip, 7-bit masked, with order.
+// Pitch/velocity round-trip, 7-bit masked.
 void test_pitch_velocity() {
     PatternSnapshot s;
     s.setPitchCount(4);
-    s.setPitchOrder(common::PlayingOrder::PENDULUM);
     const uint8_t notes[4] = {60, 200 /*->72 masked*/, 64, 127};
     for (uint8_t i = 0; i < 4; ++i) s.setPitch(i, notes[i]);
     check(s.pitch(0) == 60 && s.pitch(2) == 64 && s.pitch(3) == 127, "pitches round-trip");
     check(s.pitch(1) == (200 & 0x7F), "pitch byte masked to 7 bits");
-    check(s.pitchOrder() == common::PlayingOrder::PENDULUM, "pitch order stored");
     check(s.pitch(4) == 0, "out-of-count pitch read is 0");
 
     s.setVelocityCount(2);

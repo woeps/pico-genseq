@@ -294,6 +294,8 @@ TEST(pitchsetview_edits_order_and_renders_label) {
     CHECK(s.pitchSetDraft.order == common::PlayingOrder::BACKWARDS);
     CHECK(s.pitchSetDirty);
     CHECK_EQ(commands::testing::sentCommands().size(), 1);
+    // The order travels in GEN_PARAMS_SET; set commands no longer carry it.
+    CHECK(commands::testing::sentCommands()[0].cmd == commands::Command::GEN_PARAMS_SET);
 
     s = test::handle(view, s, press(KeyId::UP));
     CHECK(s.pitchSetDraft.order == common::PlayingOrder::PENDULUM);

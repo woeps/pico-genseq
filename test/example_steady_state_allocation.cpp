@@ -92,10 +92,10 @@ void test_tick_path_zero_alloc() {
     g.gateCount = 4; g.gates = {true, false, true, false};
     seq.processCommand(g);
     commands::CommandMessage p = cmd(commands::Command::PATTERN_PITCH_SET, 0);
-    p.pitchCount = 2; p.pitchOrder = common::PlayingOrder::FORWARDS; p.pitches = {60, 64};
+    p.pitchCount = 2; p.pitches = {60, 64};
     seq.processCommand(p);
     commands::CommandMessage v = cmd(commands::Command::PATTERN_VELOCITY_SET, 0);
-    v.velocityCount = 1; v.velocityOrder = common::PlayingOrder::FORWARDS; v.velocities = {100};
+    v.velocityCount = 1; v.velocities = {100};
     seq.processCommand(v);
     const uint64_t base = clock.nowMicros();
     seq.processCommand(cmd(commands::Command::PLAY));
@@ -191,10 +191,10 @@ void test_lens_nondefault_zero_alloc() {
     g.gateCount = 4; g.gates = {true, false, true, false};
     seq.processCommand(g);
     commands::CommandMessage p = cmd(commands::Command::PATTERN_PITCH_SET, 0);
-    p.pitchCount = 3; p.pitchOrder = common::PlayingOrder::FORWARDS; p.pitches = {61, 63, 66};
+    p.pitchCount = 3; p.pitches = {61, 63, 66};
     seq.processCommand(p);  // out-of-C-major pitches so scale resolution does work
     commands::CommandMessage v = cmd(commands::Command::PATTERN_VELOCITY_SET, 0);
-    v.velocityCount = 2; v.velocityOrder = common::PlayingOrder::FORWARDS; v.velocities = {100, 60};
+    v.velocityCount = 2; v.velocities = {100, 60};
     seq.processCommand(v);
 
     common::GenerationParameters gp;
@@ -240,10 +240,10 @@ void test_orders_zero_alloc() {
     for (size_t i = 0; i < 16; i += 4) { g.gates[i] = true; g.gates[i + 1] = true; }
     seq.processCommand(g);
     commands::CommandMessage p = cmd(commands::Command::PATTERN_PITCH_SET, 0);
-    p.pitchCount = 4; p.pitchOrder = common::PlayingOrder::FORWARDS; p.pitches = {60, 62, 64, 65};
+    p.pitchCount = 4; p.pitches = {60, 62, 64, 65};
     seq.processCommand(p);
     commands::CommandMessage v = cmd(commands::Command::PATTERN_VELOCITY_SET, 0);
-    v.velocityCount = 2; v.velocityOrder = common::PlayingOrder::FORWARDS; v.velocities = {100, 60};
+    v.velocityCount = 2; v.velocities = {100, 60};
     seq.processCommand(v);
 
     common::GenerationParameters gp;

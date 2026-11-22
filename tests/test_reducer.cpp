@@ -358,6 +358,5 @@ TEST(sync_pitch_set_sends_configured_pitches) {
         CHECK(cmd.cmd == commands::Command::PATTERN_PITCH_SET);
         CHECK_EQ(cmd.pitchCount, 3);
         CHECK_EQ(cmd.pitches[0], 55);
-        CHECK(cmd.pitchOrder == common::PlayingOrder::BACKWARDS);
     }
 }

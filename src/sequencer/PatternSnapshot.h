@@ -49,8 +49,6 @@ public:
         gateCount_ = 0;
         pitchCount_ = 0;
         velocityCount_ = 0;
-        pitchOrder_ = common::PlayingOrder::FORWARDS;
-        velocityOrder_ = common::PlayingOrder::FORWARDS;
         genParams_ = common::GenerationParameters{};  // back to behavior-preserving
 #if GENSEQ_CORE1_BOOT_TRACE_NO_ROM_CLEAR
         // BUG B part 2 test: zero gateBits_ WITHOUT the compiler lowering the loop
@@ -92,8 +90,6 @@ public:
         if (index < kMaxSetLen) pitches_[index] = note & 0x7F;
     }
     uint8_t pitch(uint8_t index) const { return index < pitchCount_ ? pitches_[index] : 0; }
-    void setPitchOrder(common::PlayingOrder o) { pitchOrder_ = o; }
-    common::PlayingOrder pitchOrder() const { return pitchOrder_; }
 
     // --- Velocities ----------------------------------------------------------
     void setVelocityCount(uint8_t count) {
@@ -106,8 +102,6 @@ public:
     uint8_t velocity(uint8_t index) const {
         return index < velocityCount_ ? velocities_[index] : 0;
     }
-    void setVelocityOrder(common::PlayingOrder o) { velocityOrder_ = o; }
-    common::PlayingOrder velocityOrder() const { return velocityOrder_; }
 
     // --- Generation Parameters (generative-engine-expansion task 6.1) --------
     // A POD GenerationParameters rides the snapshot so a parameter edit reaches
@@ -130,8 +124,6 @@ private:
     uint8_t velocities_[kMaxSetLen] = {0};
     uint8_t pitchCount_ = 0;
     uint8_t velocityCount_ = 0;
-    common::PlayingOrder pitchOrder_ = common::PlayingOrder::FORWARDS;
-    common::PlayingOrder velocityOrder_ = common::PlayingOrder::FORWARDS;
     common::GenerationParameters genParams_{};  // defaults to behavior-preserving
 };
 

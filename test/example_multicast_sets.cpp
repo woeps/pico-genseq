@@ -62,20 +62,18 @@ void test_wire_round_trip() {
     check(same, "every gate bit round-trips");
     check(g_fifo.empty(), "gate multicast leaves the FIFO drained");
 
-    commands::sendPitchSetMulti(0x0005, 3, common::PlayingOrder::PENDULUM, {60, 64, 67});
+    commands::sendPitchSetMulti(0x0005, 3, {60, 64, 67});
     m = commands::receiveCommandInto(snap);
     check(m.cmd == Command::PATTERN_PITCH_SET_MULTI && m.patternMask == 0x0005, "pitch multicast header");
-    check(snap.pitchCount() == 3 && snap.pitch(0) == 60 && snap.pitch(2) == 67 &&
-              snap.pitchOrder() == common::PlayingOrder::PENDULUM,
+    check(snap.pitchCount() == 3 && snap.pitch(0) == 60 && snap.pitch(2) == 67,
           "pitch payload round-trips");
     check(g_fifo.empty(), "pitch multicast leaves the FIFO drained");
 
-    commands::sendVelocitySetMulti(0x8001, 5, common::PlayingOrder::RANDOM, {1, 2, 3, 4, 127});
+    commands::sendVelocitySetMulti(0x8001, 5, {1, 2, 3, 4, 127});
     m = commands::receiveCommand();  // heap path decodes the same wire format
     check(m.cmd == Command::PATTERN_VELOCITY_SET_MULTI && m.patternMask == 0x8001,
           "velocity multicast header (heap receive path)");
-    check(m.velocityCount == 5 && m.velocities.size() == 5 && m.velocities[4] == 127 &&
-              m.velocityOrder == common::PlayingOrder::RANDOM,
+    check(m.velocityCount == 5 && m.velocities.size() == 5 && m.velocities[4] == 127,
           "velocity payload round-trips (heap receive path)");
     check(g_fifo.empty(), "velocity multicast leaves the FIFO drained");
 
@@ -85,7 +83,7 @@ void test_wire_round_trip() {
     m = commands::receiveCommandInto(snap);
     check(m.cmd == Command::PATTERN_GATE_SET && m.param1 == 4 && m.patternMask == 0,
           "single gate command still decodes with its pattern index");
-    commands::sendPitchSet(2, 1, common::PlayingOrder::FORWARDS, {72});
+    commands::sendPitchSet(2, 1, {72});
     check(g_fifo.size() == 1 + 1, "single pitch command is header + one payload word");
     m = commands::receiveCommandInto(snap);
     check(m.cmd == Command::PATTERN_PITCH_SET && m.param1 == 2 && snap.pitch(0) == 72,
@@ -129,9 +127,8 @@ void seed(Core1& c) {
     c.addPatterns(4);
     for (uint8_t p = 0; p < 4; ++p) {
         commands::sendGateSet(p, makeGates(48, static_cast<uint16_t>(4 + 2 * p)));
-        commands::sendPitchSet(p, 2, common::PlayingOrder::FORWARDS,
-                               {static_cast<uint8_t>(40 + p), static_cast<uint8_t>(50 + p)});
-        commands::sendVelocitySet(p, 1, common::PlayingOrder::FORWARDS, {static_cast<uint8_t>(90 + p)});
+        commands::sendPitchSet(p, 2, {static_cast<uint8_t>(40 + p), static_cast<uint8_t>(50 + p)});
+        commands::sendVelocitySet(p, 1, {static_cast<uint8_t>(90 + p)});
     }
     c.drain();
 }
@@ -148,13 +145,13 @@ std::vector<uint8_t> runEdit(bool multicast) {
     const std::vector<uint8_t> velocities = {100, 60};
     if (multicast) {
         commands::sendGateSetMulti(0b0111, gates);
-        commands::sendPitchSetMulti(0b0111, 3, common::PlayingOrder::PENDULUM, pitches);
-        commands::sendVelocitySetMulti(0b0111, 2, common::PlayingOrder::BACKWARDS, velocities);
+        commands::sendPitchSetMulti(0b0111, 3, pitches);
+        commands::sendVelocitySetMulti(0b0111, 2, velocities);
     } else {
         for (uint8_t p = 0; p < 3; ++p) {
             commands::sendGateSet(p, gates);
-            commands::sendPitchSet(p, 3, common::PlayingOrder::PENDULUM, pitches);
-            commands::sendVelocitySet(p, 2, common::PlayingOrder::BACKWARDS, velocities);
+            commands::sendPitchSet(p, 3, pitches);
+            commands::sendVelocitySet(p, 2, velocities);
         }
     }
     c.drain();
@@ -183,7 +180,7 @@ void test_multicast_equals_per_pattern_singles() {
 void test_mask_beyond_pattern_count_rejected() {
     Core1 c;
     seed(c);  // 4 patterns
-    commands::sendPitchSetMulti(0b10001, 1, common::PlayingOrder::FORWARDS, {99});  // names pattern 4
+    commands::sendPitchSetMulti(0b10001, 1, {99});  // names pattern 4
     c.drain();
     c.play();
     for (uint64_t n = 1; n <= 96; ++n) c.tick(n);

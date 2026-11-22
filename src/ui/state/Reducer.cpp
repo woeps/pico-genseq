@@ -213,7 +213,7 @@ void sendPitchToUsers(const UIState& s, uint8_t slot, const PitchSetConfig& conf
         return;
     }
     std::vector<uint8_t> pitches(config.pitches.begin(), config.pitches.begin() + config.count);
-    commands::sendPitchSetMulti(users, config.count, config.order, pitches);
+    commands::sendPitchSetMulti(users, config.count, pitches);
 }
 
 void sendVelocityToUsers(const UIState& s, uint8_t slot, const VelocitySetConfig& config) {
@@ -225,7 +225,7 @@ void sendVelocityToUsers(const UIState& s, uint8_t slot, const VelocitySetConfig
     }
     std::vector<uint8_t> velocities(config.velocities.begin(),
                                     config.velocities.begin() + config.count);
-    commands::sendVelocitySetMulti(users, config.count, config.order, velocities);
+    commands::sendVelocitySetMulti(users, config.count, velocities);
 }
 
 uint16_t userCount(const UIState& s, SetType type, uint8_t slot) {
@@ -251,7 +251,7 @@ void restoreGateSetDraft(UIState& state) {
 void sendPitchSetConfig(uint8_t patternIndex, const PitchSetConfig& config) {
     std::vector<uint8_t> pitches(config.pitches.begin(),
                                  config.pitches.begin() + config.count);
-    commands::sendPitchSet(patternIndex, config.count, config.order, pitches);
+    commands::sendPitchSet(patternIndex, config.count, pitches);
     // NOTE (task 8/10.4): the scale fields (scale/scaleRoot/quantize) are carried
     // to core1 by sendPatternGenParams() on commit (GEN_PARAMS_SET transport),
     // not here — this function sends only the pitch set itself.
@@ -261,7 +261,7 @@ void sendPitchSetConfig(uint8_t patternIndex, const PitchSetConfig& config) {
 void sendVelocitySetConfig(uint8_t patternIndex, const VelocitySetConfig& config) {
     std::vector<uint8_t> velocities(config.velocities.begin(),
                                     config.velocities.begin() + config.count);
-    commands::sendVelocitySet(patternIndex, config.count, config.order, velocities);
+    commands::sendVelocitySet(patternIndex, config.count, velocities);
     // NOTE (task 10/10.4): humanize/seed/coupling are carried to core1 by
     // sendPatternGenParams() on commit (GEN_PARAMS_SET transport), not here.
 }
@@ -616,8 +616,9 @@ void adjustPitchSetValue(UIState& state, int delta, bool coarse) {
     if (next == state.pitchSetDraft) return;
     state.pitchSetDraft = next;
     state.pitchSetDirty = next != state.noteLib.slots[state.selectedNoteSlot];
-    if (state.selectedPitchSetField <= PITCH_SET_FIELD_QUANTIZE) {
-        previewPitchGenParams(state);  // scale/root/quantize: audible immediately
+    if (state.selectedPitchSetField <= PITCH_SET_FIELD_QUANTIZE ||
+        state.selectedPitchSetField == PITCH_SET_FIELD_ORDER) {
+        previewPitchGenParams(state);  // scale/root/quantize/order: gen-params, audible immediately
     } else {
         sendPitchToUsers(state, state.selectedNoteSlot, next);  // one command, no frame needed
     }
@@ -714,8 +715,9 @@ void adjustVelocitySetValue(UIState& state, int delta, bool coarse) {
     if (next == state.velocitySetDraft) return;
     state.velocitySetDraft = next;
     state.velocitySetDirty = next != state.velocityLib.slots[state.selectedVelocitySlot];
-    if (state.selectedVelocitySetField <= VELOCITY_SET_FIELD_COUPLING) {
-        previewVelocityGenParams(state);  // humanize/seed/coupling: audible immediately
+    if (state.selectedVelocitySetField <= VELOCITY_SET_FIELD_COUPLING ||
+        state.selectedVelocitySetField == VELOCITY_SET_FIELD_ORDER) {
+        previewVelocityGenParams(state);  // humanize/seed/coupling/order: gen-params, audible immediately
     } else {
         sendVelocityToUsers(state, state.selectedVelocitySlot, next);  // one command, no frame needed
     }
