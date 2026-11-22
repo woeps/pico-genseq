@@ -5,9 +5,9 @@ Every task ends with its tests passing and one commit. Host tests are built with
 targets in `test/` and `tests/`; the firmware build is checked at the tasks that say so. Requirement
 and design references are in brackets (`R` = requirements.md, `D` = design.md section).
 
-- [ ] 1. Baseline and audit
-  - [ ] 1.1 Create `feature/pattern-settings` from `master`. Build and run all host tests (`test/`, `tests/`) and the firmware build; record the result as the baseline.
-  - [ ] 1.2 List every use of `order`, `scale`, `scaleRoot`, `quantize`, `patternProbability`, `humanizeRange`, `seedSet`, `seed` and `coupling` on `PitchSetConfig`, `VelocitySetConfig`, `GateSetConfig`, `PitchSet`, `VelocitySet`, `CommandMessage` and `PatternSnapshot` (grep over `src/`, `test/`, `tests/`) in the commit message of the audit commit, so later tasks can tick them off. Confirm that Tab is unused in `src/ui` apart from `KeyNames.cpp`. [D1, D6.1]
+- [x] 1. Baseline and audit
+  - [x] 1.1 Create `feature/pattern-settings` from `master`. Build and run all host tests (`test/`, `tests/`) and the firmware build; record the result as the baseline.
+  - [x] 1.2 List every use of `order`, `scale`, `scaleRoot`, `quantize`, `patternProbability`, `humanizeRange`, `seedSet`, `seed` and `coupling` on `PitchSetConfig`, `VelocitySetConfig`, `GateSetConfig`, `PitchSet`, `VelocitySet`, `CommandMessage` and `PatternSnapshot` (grep over `src/`, `test/`, `tests/`) in the commit message of the audit commit, so later tasks can tick them off. Confirm that Tab is unused in `src/ui` apart from `KeyNames.cpp`. [D1, D6.1]
 
 - [ ] 2. Extract `PlayingOrder`
   - [ ] 2.1 Move `common::PlayingOrder` from `src/common/pitch_set.h` to a new header-only `src/common/PlayingOrder.h`; `pitch_set.h` and `GenerationParameters.h` include it. No behaviour change. Build firmware and host tests. [D2.3]
