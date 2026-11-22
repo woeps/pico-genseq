@@ -45,9 +45,9 @@ and design references are in brackets (`R` = requirements.md, `D` = design.md se
   - [x] 9.2 `PatternsView`: handle Tab to toggle the page; on the settings page Left/Right move the field, Up/Down adjust (Shift coarse), Enter commits, Esc discards a pending draft or returns to the grid page. In `applyGlobal`, F3 while `currentView == PATTERNS` calls `togglePatternPage`. Test in `test_patternsview` and `test_decoder`/`test_reducer` for the F3 behaviour (other F-keys unchanged). [R4.3, R4.9, D6.3]
   - [x] 9.3 Render the settings page: field label, value, the Pattern number position as on the grid, and the dirty pixel at (15, 0) while a draft is pending. Labels `GOrd`, `POrd`, `VOrd`, `Scl`, `Root`, `Qnt`, `Prb`, `Hum`, `Seed`, `Cpl` fitted to the existing label font; reuse `ORDER_LABELS`, scale labels and root names from the Set editors' shared code. Add a render test (pixel-level, as in `test_setlibraryviews`). [R4.4, R4.7]
 
-- [ ] 10. Whole-system verification on the host
-  - [ ] 10.1 Build the firmware and every host test target; run all tests. Run `example_sequencer_integration` and `example_stream_coupling` and confirm no output change for default settings. [R5.3]
-  - [ ] 10.2 Update the host-control bench verbs, if any set the order or scale through a Set (`HostControl.cpp`, `test/bench`), so a bench script can set the Pattern settings instead. Grep for the removed fields first; skip if none are used.
+- [x] 10. Whole-system verification on the host
+  - [x] 10.1 Build the firmware and every host test target; run all tests. Run `example_sequencer_integration` and `example_stream_coupling` and confirm no output change for default settings. [R5.3]
+  - [x] 10.2 Update the host-control bench verbs, if any set the order or scale through a Set (`HostControl.cpp`, `test/bench`), so a bench script can set the Pattern settings instead. Grep for the removed fields first; skip if none are used.
 
 - [ ] 11. Documentation
   - [ ] 11.1 Update `docs/user/user-manual.md`: the Pattern settings page (keys, fields, draft and commit, use as a performance control), the Sets section without the removed fields, the structure overview (Instrument, Pattern, Set), and the legacy-save section for v4 to v5. Generate the new LED screenshots with the `genseq-led-matrix-doc-screenshots` skill. [R7.1]

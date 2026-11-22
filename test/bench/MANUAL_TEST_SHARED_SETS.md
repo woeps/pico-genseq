@@ -80,9 +80,9 @@ each library.**
 - [ ] Pitch editor opens on `Cnt 004`. Row 14: two red pixels (shared by both patterns).
 2. `Right` x2 to `p0` (`c 4`), `Up` x2 (`d 4`).
 - [ ] Both patterns play D4 instead of C4, each in its own rhythm. `Enter`.
-3. `Left` to `Ord`, `Up` x3 (`Rnd`), `Enter`.
+3. `Enter`, then in each pattern's settings page (`Tab`) set the pitch order to `Rnd`, `Enter`.
 - [ ] Both patterns pick notes at random, **independently**: on beats where both play, they
-  often play different notes. Set `Ord` back to `Fwd` (`Down` x3) and `Enter`.
+  often play different notes. Set the pitch order back to `Fwd` in both patterns.
 - [ ] With `Fwd`: pattern 2 (2 hits per bar) walks through the 4 pitches more slowly than
   pattern 1 (6 hits per bar). Each pattern keeps its own position in the shared set.
 

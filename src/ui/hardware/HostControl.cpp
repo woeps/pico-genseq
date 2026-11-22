@@ -313,8 +313,8 @@ void HostControl::dispatchLine(const char* raw) {
         selectPattern(0);
         selectSetKind(k);
         tapKey(KeyId::ENTER, ui::mod::NONE);  // open the editor on pattern 0's set
-        tapKey(KeyId::RIGHT, ui::mod::NONE);  // gate: ALGORITHM->STEPS, note/velocity: COUNT->ORDER
-        tapKey(KeyId::RIGHT, ui::mod::NONE);  // gate: ->PULSES,         note/velocity: ->first value
+        tapKey(KeyId::RIGHT, ui::mod::NONE);  // gate: ALGORITHM->STEPS, note/velocity: COUNT->first value
+        if (k == SetKind::GATE) tapKey(KeyId::RIGHT, ui::mod::NONE);  // gate: ->PULSES
         stressIntervalMs_ = a3 != nullptr ? static_cast<uint32_t>(atoi(a3)) : 30u;
         stressUp_ = true;
         stressNextMs_ = nowMs();
