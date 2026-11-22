@@ -1,7 +1,7 @@
 #pragma once
 
 // Shared helpers for the persistence tests (separate-velocity-set-gate-set-and-note-set).
-//   - makeSentinel(): a recognisable, VALID v3 config used to prove a failed load leaves `out` alone.
+//   - makeSentinel(): a recognisable, VALID v5 config used to prove a failed load leaves `out` alone.
 //   - LegacyConfig / serializeLegacy(): encoder for the v1 and v2 record layouts, so migration
 //     tests can build the exact bytes an older firmware wrote.
 //   - expectedMigration(): the v3 config a legacy record must migrate to (pattern i owns set i).
@@ -29,13 +29,11 @@ inline persistence::PersistableConfig makeSentinel() {
         g.gateLength = 77;
         persistence::NoteSetRecord& n = s.noteSets[i];
         n.count = 3;
-        n.order = 1;
         n.pitches[0] = 60;
         n.pitches[1] = 62;
         n.pitches[2] = 64;
         persistence::VelocitySetRecord& v = s.velocitySets[i];
         v.count = 2;
-        v.order = 2;
         v.velocities[0] = 100;
         v.velocities[1] = 110;
     }
@@ -45,6 +43,8 @@ inline persistence::PersistableConfig makeSentinel() {
         pat.gateRef = idx % 2;
         pat.noteRef = (idx + 1) % 2;
         pat.velocityRef = idx % 2;
+        pat.pitchOrder = 1;
+        pat.velocityOrder = 2;
     }
     // One Instrument on channel 9 plays every pattern.
     const uint16_t all = static_cast<uint16_t>((1u << s.patternCount) - 1u);
@@ -144,29 +144,29 @@ inline persistence::PersistableConfig expectedMigration(const LegacyConfig& lega
         g.rotation = lp.gateRotation;
         g.noteLength = lp.gateNoteLength;
         g.gateLength = lp.gateLength;
-        g.patternProbability = lp.genPatternProbability;
         g.stepProbCount = lp.genStepProbCount;
         for (uint8_t j = 0; j < lp.genStepProbCount; ++j) g.stepProbability[j] = lp.genStepProbability[j];
         g.gateStepCount = lp.gateStepCount;
         for (uint8_t j = 0; j < lp.gateStepCount; ++j) g.gateStates[j] = lp.gateStates[j];
         NoteSetRecord& n = cfg.noteSets[i];
         n.count = lp.pitchCount;
-        n.order = lp.pitchOrder;
         for (uint8_t j = 0; j < lp.pitchCount; ++j) n.pitches[j] = lp.pitches[j];
-        n.scale = lp.genScale;
-        n.scaleRoot = lp.genScaleRoot;
-        n.quantize = lp.genQuantize;
         VelocitySetRecord& v = cfg.velocitySets[i];
         v.count = lp.velocityCount;
-        v.order = lp.velocityOrder;
         for (uint8_t j = 0; j < lp.velocityCount; ++j) v.velocities[j] = lp.velocities[j];
-        v.humanizeRange = lp.genHumanizeRange;
-        v.seedSet = lp.genSeedSet;
-        v.seed = lp.genSeed;
-        v.coupling = lp.genCoupling;
         PatternConfig& p = cfg.patterns[i];
         p.active = lp.active;
         p.gateRef = p.noteRef = p.velocityRef = i;
+        p.pitchOrder = lp.pitchOrder;
+        p.velocityOrder = lp.velocityOrder;
+        p.scale = lp.genScale;
+        p.scaleRoot = lp.genScaleRoot;
+        p.quantize = lp.genQuantize;
+        p.patternProbability = lp.genPatternProbability;
+        p.humanizeRange = lp.genHumanizeRange;
+        p.seedSet = lp.genSeedSet;
+        p.seed = lp.genSeed;
+        p.coupling = lp.genCoupling;
     }
     // One Instrument per distinct channel (clamped to 1..16), ascending, all routes on, unmuted.
     cfg.instrumentOccupied = 0;
@@ -187,34 +187,119 @@ inline persistence::PersistableConfig expectedMigration(const LegacyConfig& lega
     return cfg;
 }
 
-// A format v3 record of `cfg`: identical to v4 up to the patterns, which carry a MIDI channel
-// byte (`channels[p]`) after the active flag, and no Instrument block. Built from the v4 encoder
-// so the library part cannot drift.
-inline std::vector<uint8_t> serializeV3(const persistence::PersistableConfig& cfg,
-                                        const uint8_t* channels) {
-    using namespace persistence;
-    const std::vector<uint8_t> v4 = serialize(cfg);
-    const std::vector<uint8_t> payload4(v4.begin() + HEADER_SIZE, v4.end());
-    const std::size_t instrumentBytes =
-        2 + 6 * static_cast<std::size_t>(__builtin_popcount(cfg.instrumentOccupied));
-    const std::size_t prefix = payload4.size() - 4u * cfg.patternCount - instrumentBytes;
-    std::vector<uint8_t> payload(payload4.begin(), payload4.begin() + prefix);
+// Playback settings that formats v3 and v4 stored inside the Set records, per library slot.
+struct LegacySets {
+    uint8_t gateProbability[persistence::SET_LIBRARY_SIZE];
+    uint8_t noteOrder[persistence::SET_LIBRARY_SIZE] = {0};
+    uint8_t noteScale[persistence::SET_LIBRARY_SIZE] = {0};
+    uint8_t noteRoot[persistence::SET_LIBRARY_SIZE] = {0};
+    uint8_t noteQuantize[persistence::SET_LIBRARY_SIZE] = {0};
+    uint8_t velocityOrder[persistence::SET_LIBRARY_SIZE] = {0};
+    uint8_t velocityHumanize[persistence::SET_LIBRARY_SIZE] = {0};
+    uint8_t velocitySeedSet[persistence::SET_LIBRARY_SIZE] = {0};
+    uint32_t velocitySeed[persistence::SET_LIBRARY_SIZE] = {0};
+    uint8_t velocityCoupling[persistence::SET_LIBRARY_SIZE] = {0};
+    LegacySets() { for (auto& g : gateProbability) g = 100; }
+};
+
+// What a v3/v4 record of (`cfg`, `ls`) must load as: `cfg` with every pattern's settings taken
+// from the Sets it references, gateOrder FORWARDS (R6.1).
+inline persistence::PersistableConfig expectedFromLegacySets(persistence::PersistableConfig cfg,
+                                                             const LegacySets& ls) {
     for (uint8_t p = 0; p < cfg.patternCount; ++p) {
-        payload.push_back(cfg.patterns[p].active);
-        payload.push_back(channels[p]);
-        payload.push_back(cfg.patterns[p].gateRef);
-        payload.push_back(cfg.patterns[p].noteRef);
-        payload.push_back(cfg.patterns[p].velocityRef);
+        persistence::PatternConfig& pat = cfg.patterns[p];
+        pat.gateOrder = 0;
+        pat.patternProbability = ls.gateProbability[pat.gateRef];
+        pat.pitchOrder = ls.noteOrder[pat.noteRef];
+        pat.scale = ls.noteScale[pat.noteRef];
+        pat.scaleRoot = ls.noteRoot[pat.noteRef];
+        pat.quantize = ls.noteQuantize[pat.noteRef];
+        pat.velocityOrder = ls.velocityOrder[pat.velocityRef];
+        pat.humanizeRange = ls.velocityHumanize[pat.velocityRef];
+        pat.seedSet = ls.velocitySeedSet[pat.velocityRef];
+        pat.seed = ls.velocitySeed[pat.velocityRef];
+        pat.coupling = ls.velocityCoupling[pat.velocityRef];
+    }
+    return cfg;
+}
+
+// A format v4 (channels == nullptr) or v3 (`channels[p]` after each pattern's active flag, no
+// Instrument block) record of `cfg`'s libraries, references and Instruments, with the playback
+// settings `ls` stored in the Set records the way those formats did. Pattern settings in `cfg`
+// are ignored.
+inline std::vector<uint8_t> serializeV3V4(const persistence::PersistableConfig& cfg,
+                                          const LegacySets& ls, const uint8_t* channels) {
+    using namespace persistence;
+    std::vector<uint8_t> pl;
+    pl.push_back(cfg.patternCount);
+    appendLE(pl, cfg.bpm, 2);
+    pl.push_back(cfg.midiClockEnabled);
+    appendLE(pl, cfg.gateOccupied, 2);
+    appendLE(pl, cfg.noteOccupied, 2);
+    appendLE(pl, cfg.velocityOccupied, 2);
+    for (uint8_t s = 0; s < SET_LIBRARY_SIZE; ++s) {
+        if (!((cfg.gateOccupied >> s) & 1u)) continue;
+        const GateSetRecord& g = cfg.gateSets[s];
+        for (uint8_t b : {g.algorithm, g.steps, g.pulses, g.rotation, g.noteLength, g.gateLength,
+                          ls.gateProbability[s], g.stepProbCount}) pl.push_back(b);
+        for (uint8_t i = 0; i < g.stepProbCount; ++i) pl.push_back(g.stepProbability[i]);
+        pl.push_back(g.gateStepCount);
+        for (uint8_t i = 0; i < g.gateStepCount; ++i) pl.push_back(g.gateStates[i]);
+    }
+    for (uint8_t s = 0; s < SET_LIBRARY_SIZE; ++s) {
+        if (!((cfg.noteOccupied >> s) & 1u)) continue;
+        const NoteSetRecord& n = cfg.noteSets[s];
+        pl.push_back(n.count);
+        pl.push_back(ls.noteOrder[s]);
+        for (uint8_t i = 0; i < n.count; ++i) pl.push_back(n.pitches[i]);
+        pl.push_back(ls.noteScale[s]);
+        pl.push_back(ls.noteRoot[s]);
+        pl.push_back(ls.noteQuantize[s]);
+    }
+    for (uint8_t s = 0; s < SET_LIBRARY_SIZE; ++s) {
+        if (!((cfg.velocityOccupied >> s) & 1u)) continue;
+        const VelocitySetRecord& v = cfg.velocitySets[s];
+        pl.push_back(v.count);
+        pl.push_back(ls.velocityOrder[s]);
+        for (uint8_t i = 0; i < v.count; ++i) pl.push_back(v.velocities[i]);
+        pl.push_back(ls.velocityHumanize[s]);
+        pl.push_back(ls.velocitySeedSet[s]);
+        appendLE(pl, ls.velocitySeed[s], 4);
+        pl.push_back(ls.velocityCoupling[s]);
+    }
+    for (uint8_t p = 0; p < cfg.patternCount; ++p) {
+        pl.push_back(cfg.patterns[p].active);
+        if (channels) pl.push_back(channels[p]);
+        pl.push_back(cfg.patterns[p].gateRef);
+        pl.push_back(cfg.patterns[p].noteRef);
+        pl.push_back(cfg.patterns[p].velocityRef);
+    }
+    if (!channels) {
+        appendLE(pl, cfg.instrumentOccupied, 2);
+        for (uint8_t s = 0; s < MAX_INSTRUMENTS; ++s) {
+            if (!((cfg.instrumentOccupied >> s) & 1u)) continue;
+            const InstrumentRecord& in = cfg.instruments[s];
+            pl.push_back(in.channel);
+            pl.push_back(in.muted);
+            appendLE(pl, in.members, 2);
+            appendLE(pl, in.enabled, 2);
+        }
     }
     std::vector<uint8_t> rec;
     rec.push_back(MAGIC[0]);
     rec.push_back(MAGIC[1]);
-    rec.push_back(FORMAT_VERSION_V3_LEGACY);
+    rec.push_back(channels ? FORMAT_VERSION_V3_LEGACY : FORMAT_VERSION_V4_LEGACY);
     rec.push_back(0);
-    appendLE(rec, static_cast<uint32_t>(payload.size()), 4);
-    appendLE(rec, crc32(payload.data(), payload.size()), 4);
-    rec.insert(rec.end(), payload.begin(), payload.end());
+    appendLE(rec, static_cast<uint32_t>(pl.size()), 4);
+    appendLE(rec, crc32(pl.data(), pl.size()), 4);
+    rec.insert(rec.end(), pl.begin(), pl.end());
     return rec;
+}
+
+inline std::vector<uint8_t> serializeV3(const persistence::PersistableConfig& cfg,
+                                        const uint8_t* channels,
+                                        const LegacySets& ls = LegacySets{}) {
+    return serializeV3V4(cfg, ls, channels);
 }
 
 }  // namespace persist_test

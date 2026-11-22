@@ -12,7 +12,7 @@ constexpr uint8_t MAX_PATTERNS = 15;
 constexpr uint8_t MAX_SET_LEN = 16;
 
 // Format v1/v2 per-pattern record (material stored inline per pattern). DECODE-ONLY: the
-// codec reads it and migrates it into the v3 set libraries (one set of each type per
+// codec reads it and migrates it into the set libraries (one set of each type per
 // pattern); nothing writes it any more except legacy-record test helpers.
 struct LegacyPatternConfig {
     // Gate set: persisted as the euclidean generator parameters (the source of
@@ -111,7 +111,7 @@ inline bool operator!=(const LegacyPatternConfig& lhs, const LegacyPatternConfig
 // (separate-velocity-set-gate-set-and-note-set). Mirrors ui::state::SET_LIBRARY_SIZE.
 constexpr uint8_t SET_LIBRARY_SIZE = 16;
 
-// One Gate Set (rhythm material + the generation parameters that live with it).
+// One Gate Set (rhythm material). Playback settings live in PatternConfig since format v5.
 struct GateSetRecord {
     static constexpr uint8_t kMaxGateEditSteps = 64;
     uint8_t algorithm = 0;     // ui::state::GateAlgorithm
@@ -120,32 +120,22 @@ struct GateSetRecord {
     uint8_t rotation = 0;      // 0..steps-1
     uint8_t noteLength = 1;    // ui::state::NoteLength
     uint8_t gateLength = 50;   // 0..100
-    uint8_t patternProbability = 100;  // 0..100
     uint8_t stepProbCount = 0;         // 0..MAX_SET_LEN
     uint8_t stepProbability[MAX_SET_LEN] = {0};  // 0xFF == INHERIT; [0, stepProbCount) meaningful
     uint8_t gateStepCount = 0;                   // 0 == derive from the generator
     uint8_t gateStates[kMaxGateEditSteps] = {0}; // 0/1 per step; [0, gateStepCount) meaningful
 };
 
-// One Note Set (pitches + the scale constraint that lives with it).
+// One Note Set (pitches only).
 struct NoteSetRecord {
     uint8_t count = 4;                    // 0..MAX_SET_LEN
-    uint8_t order = 0;                    // common::PlayingOrder
     uint8_t pitches[MAX_SET_LEN] = {60, 67, 69, 72};  // [0, count) meaningful
-    uint8_t scale = 0;                    // common::ScaleId (0 == CHROMATIC)
-    uint8_t scaleRoot = 0;                // 0..11
-    uint8_t quantize = 0;                 // common::QuantizeMode (0 == NEAREST)
 };
 
-// One Velocity Set (velocities + humanize/seed/coupling that live with it).
+// One Velocity Set (velocities only).
 struct VelocitySetRecord {
     uint8_t count = 4;                    // 0..MAX_SET_LEN
-    uint8_t order = 0;                    // common::PlayingOrder
     uint8_t velocities[MAX_SET_LEN] = {100, 80, 60, 80};  // [0, count) meaningful
-    uint8_t humanizeRange = 0;
-    uint8_t seedSet = 0;                  // 0/1
-    uint32_t seed = 0;
-    uint8_t coupling = 0;                 // common::CouplingMode (0 == INDEPENDENT)
 };
 
 // Mirrors ui::state::MAX_INSTRUMENTS (one Instrument per MIDI channel).
@@ -162,19 +152,31 @@ struct InstrumentRecord {
     uint16_t enabled = 0;    // routes switched on (subset of members)
 };
 
-// Durable per-pattern configuration: flags plus one reference per library. The MIDI channel
-// is no longer stored per pattern: it comes from the Instruments (format v4).
+// Durable per-pattern configuration: flags, one reference per library and the playback settings
+// (format v5; before that they were stored with the Sets). The MIDI channel comes from the
+// Instruments (format v4).
 struct PatternConfig {
     uint8_t active = 0;       // 0/1 (from UIState::activePatterns bit)
     uint8_t gateRef = 0;      // slot in gateSets, must be occupied
     uint8_t noteRef = 0;      // slot in noteSets, must be occupied
     uint8_t velocityRef = 0;  // slot in velocitySets, must be occupied
+    uint8_t gateOrder = 0;    // common::PlayingOrder, never RANDOM
+    uint8_t pitchOrder = 0;   // common::PlayingOrder
+    uint8_t velocityOrder = 0;  // common::PlayingOrder
+    uint8_t scale = 0;        // common::ScaleId (0 == CHROMATIC)
+    uint8_t scaleRoot = 0;    // 0..11
+    uint8_t quantize = 0;     // common::QuantizeMode (0 == NEAREST)
+    uint8_t patternProbability = 100;  // 0..100
+    uint8_t humanizeRange = 0;
+    uint8_t seedSet = 0;      // 0/1
+    uint8_t coupling = 0;     // common::CouplingMode (0 == INDEPENDENT)
+    uint32_t seed = 0;
 };
 
 inline bool operator==(const GateSetRecord& a, const GateSetRecord& b) {
     if (a.algorithm != b.algorithm || a.steps != b.steps || a.pulses != b.pulses ||
         a.rotation != b.rotation || a.noteLength != b.noteLength ||
-        a.gateLength != b.gateLength || a.patternProbability != b.patternProbability ||
+        a.gateLength != b.gateLength ||
         a.stepProbCount != b.stepProbCount || a.gateStepCount != b.gateStepCount) {
         return false;
     }
@@ -189,8 +191,7 @@ inline bool operator==(const GateSetRecord& a, const GateSetRecord& b) {
 inline bool operator!=(const GateSetRecord& a, const GateSetRecord& b) { return !(a == b); }
 
 inline bool operator==(const NoteSetRecord& a, const NoteSetRecord& b) {
-    if (a.count != b.count || a.order != b.order || a.scale != b.scale ||
-        a.scaleRoot != b.scaleRoot || a.quantize != b.quantize) {
+    if (a.count != b.count) {
         return false;
     }
     for (uint8_t i = 0; i < a.count && i < MAX_SET_LEN; i++) {
@@ -201,8 +202,7 @@ inline bool operator==(const NoteSetRecord& a, const NoteSetRecord& b) {
 inline bool operator!=(const NoteSetRecord& a, const NoteSetRecord& b) { return !(a == b); }
 
 inline bool operator==(const VelocitySetRecord& a, const VelocitySetRecord& b) {
-    if (a.count != b.count || a.order != b.order || a.humanizeRange != b.humanizeRange ||
-        a.seedSet != b.seedSet || a.seed != b.seed || a.coupling != b.coupling) {
+    if (a.count != b.count) {
         return false;
     }
     for (uint8_t i = 0; i < a.count && i < MAX_SET_LEN; i++) {
@@ -214,7 +214,11 @@ inline bool operator!=(const VelocitySetRecord& a, const VelocitySetRecord& b) {
 
 inline bool operator==(const PatternConfig& a, const PatternConfig& b) {
     return a.active == b.active && a.gateRef == b.gateRef && a.noteRef == b.noteRef &&
-           a.velocityRef == b.velocityRef;
+           a.velocityRef == b.velocityRef && a.gateOrder == b.gateOrder &&
+           a.pitchOrder == b.pitchOrder && a.velocityOrder == b.velocityOrder &&
+           a.scale == b.scale && a.scaleRoot == b.scaleRoot && a.quantize == b.quantize &&
+           a.patternProbability == b.patternProbability && a.humanizeRange == b.humanizeRange &&
+           a.seedSet == b.seedSet && a.coupling == b.coupling && a.seed == b.seed;
 }
 inline bool operator==(const InstrumentRecord& a, const InstrumentRecord& b) {
     return a.channel == b.channel && a.muted == b.muted && a.members == b.members &&

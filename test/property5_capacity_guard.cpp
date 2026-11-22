@@ -51,13 +51,23 @@ rc::Gen<persistence::PersistableConfig> genOversizedConfig() {
 }  // namespace
 
 bool runPersistProperty5() {
+    // Capacity (R6.3): the maximum setup (15 patterns, 16 Sets of each type, every Set at full
+    // length, 16 Instruments) still fits one 4096-byte record-store slot (4000 usable bytes).
+    bool fits = rc::check(
+        "Property 5b: a record with 15 patterns and 16 full Sets of each type fits the slot",
+        [] {
+            const persistence::PersistableConfig cfg = persist_gen::genConfig(persistence::MAX_PATTERNS, true);
+            RC_ASSERT(cfg.patternCount == persistence::MAX_PATTERNS);
+            RC_ASSERT(persistence::serialize(cfg).size() < 4000);
+        });
+
     // Property 5: an oversized record never touches flash. We use a TINY store (capacity just
     // >= HEADER_SIZE so it is a plausible small region) and a config whose serialized size we
     // require, via RC_PRE, to exceed that capacity. Before the oversized save we snapshot the
     // store's write count and full byte image; afterward we assert FAIL_CAPACITY and that both
     // are unchanged. A guard that erased/programmed before checking capacity, or a wrong outcome
     // mapping, would trip one of these assertions.
-    return rc::check(
+    return fits & rc::check(
         "Property 5: save() of a snapshot whose serialized record exceeds a tiny "
         "Storage_Region capacity returns FAIL_CAPACITY and touches no flash (writeCount and raw "
         "bytes unchanged)",

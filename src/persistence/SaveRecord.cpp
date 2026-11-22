@@ -2,6 +2,9 @@
 
 #include <array>
 
+#include "../common/GenerationParameters.h"
+#include "../common/PlayingOrder.h"
+
 namespace persistence {
 
 namespace {
@@ -128,7 +131,6 @@ std::vector<uint8_t> serialize(const PersistableConfig& cfg) {
         appendU8(payload, g.rotation);
         appendU8(payload, g.noteLength);
         appendU8(payload, g.gateLength);
-        appendU8(payload, g.patternProbability);
         appendU8(payload, g.stepProbCount);
         for (uint8_t i = 0; i < g.stepProbCount && i < MAX_SET_LEN; ++i) {
             appendU8(payload, g.stepProbability[i]);
@@ -143,22 +145,13 @@ std::vector<uint8_t> serialize(const PersistableConfig& cfg) {
         if (!((cfg.noteOccupied >> s) & 1u)) continue;
         const NoteSetRecord& n = cfg.noteSets[s];
         appendU8(payload, n.count);
-        appendU8(payload, n.order);
         for (uint8_t i = 0; i < n.count && i < MAX_SET_LEN; ++i) appendU8(payload, n.pitches[i]);
-        appendU8(payload, n.scale);
-        appendU8(payload, n.scaleRoot);
-        appendU8(payload, n.quantize);
     }
     for (uint8_t s = 0; s < SET_LIBRARY_SIZE; ++s) {
         if (!((cfg.velocityOccupied >> s) & 1u)) continue;
         const VelocitySetRecord& v = cfg.velocitySets[s];
         appendU8(payload, v.count);
-        appendU8(payload, v.order);
         for (uint8_t i = 0; i < v.count && i < MAX_SET_LEN; ++i) appendU8(payload, v.velocities[i]);
-        appendU8(payload, v.humanizeRange);
-        appendU8(payload, v.seedSet);
-        appendU32LE(payload, v.seed);
-        appendU8(payload, v.coupling);
     }
 
     for (uint8_t p = 0; p < cfg.patternCount && p < MAX_PATTERNS; ++p) {
@@ -167,6 +160,17 @@ std::vector<uint8_t> serialize(const PersistableConfig& cfg) {
         appendU8(payload, pat.gateRef);
         appendU8(payload, pat.noteRef);
         appendU8(payload, pat.velocityRef);
+        appendU8(payload, pat.gateOrder);
+        appendU8(payload, pat.pitchOrder);
+        appendU8(payload, pat.velocityOrder);
+        appendU8(payload, pat.scale);
+        appendU8(payload, pat.scaleRoot);
+        appendU8(payload, pat.quantize);
+        appendU8(payload, pat.patternProbability);
+        appendU8(payload, pat.humanizeRange);
+        appendU8(payload, pat.seedSet);
+        appendU8(payload, pat.coupling);
+        appendU32LE(payload, pat.seed);
     }
 
     // Instruments (v4): occupancy, then every occupied Instrument in ascending slot order.
@@ -189,7 +193,7 @@ std::vector<uint8_t> serialize(const PersistableConfig& cfg) {
 
     appendU8(record, MAGIC[0]);          // 'G'
     appendU8(record, MAGIC[1]);          // 'S'
-    appendU8(record, FORMAT_VERSION);    // version = 4
+    appendU8(record, FORMAT_VERSION);    // version = 5
     appendU8(record, 0u);                // reserved = 0
     appendU32LE(record, payloadLength);  // payload length (bytes)
     appendU32LE(record, payloadCrc);     // CRC-32 over payload
@@ -250,11 +254,49 @@ void readLegacyPattern(ReadCursor& cur, uint8_t version, LegacyPatternConfig& pa
     }
 }
 
+// Playback settings that formats v1-v4 stored with the Sets. Decode-only: after reading, each
+// pattern copies the values of the Sets it references into its own PatternConfig (R6.1).
+struct LegacySetSettings {
+    uint8_t gateProbability[SET_LIBRARY_SIZE];
+    uint8_t noteOrder[SET_LIBRARY_SIZE];
+    uint8_t noteScale[SET_LIBRARY_SIZE];
+    uint8_t noteRoot[SET_LIBRARY_SIZE];
+    uint8_t noteQuantize[SET_LIBRARY_SIZE];
+    uint8_t velocityOrder[SET_LIBRARY_SIZE];
+    uint8_t velocityHumanize[SET_LIBRARY_SIZE];
+    uint8_t velocitySeedSet[SET_LIBRARY_SIZE];
+    uint32_t velocitySeed[SET_LIBRARY_SIZE];
+    uint8_t velocityCoupling[SET_LIBRARY_SIZE];
+};
+
+// Fill the settings of the first `patternCount` patterns from the legacy Sets they reference.
+// gateOrder is FORWARDS (the Gate Set had no order). Set slots and references stay untouched.
+void applyLegacySettings(PersistableConfig& cfg, const LegacySetSettings& ls, uint8_t patternCount) {
+    for (uint8_t p = 0; p < patternCount; ++p) {
+        PatternConfig& pat = cfg.patterns[p];
+        const uint8_t g = pat.gateRef & (SET_LIBRARY_SIZE - 1);
+        const uint8_t n = pat.noteRef & (SET_LIBRARY_SIZE - 1);
+        const uint8_t v = pat.velocityRef & (SET_LIBRARY_SIZE - 1);
+        pat.gateOrder = 0;
+        pat.patternProbability = ls.gateProbability[g];
+        pat.pitchOrder = ls.noteOrder[n];
+        pat.scale = ls.noteScale[n];
+        pat.scaleRoot = ls.noteRoot[n];
+        pat.quantize = ls.noteQuantize[n];
+        pat.velocityOrder = ls.velocityOrder[v];
+        pat.humanizeRange = ls.velocityHumanize[v];
+        pat.seedSet = ls.velocitySeedSet[v];
+        pat.seed = ls.velocitySeed[v];
+        pat.coupling = ls.velocityCoupling[v];
+    }
+}
+
 // Migrate pattern `i` of a legacy record: it becomes its own Gate/Note/Velocity Set at slot i
 // and references them (R7.4). The generation parameters split the same way the UI keeps them:
 // probability with the gate set, scale with the note set, humanize/seed/coupling with the
 // velocity set.
-void migrateLegacyPattern(PersistableConfig& cfg, uint8_t i, const LegacyPatternConfig& lp) {
+void migrateLegacyPattern(PersistableConfig& cfg, LegacySetSettings& ls, uint8_t i,
+                          const LegacyPatternConfig& lp) {
     GateSetRecord& g = cfg.gateSets[i];
     g.algorithm = lp.gateAlgorithm;
     g.steps = lp.gateSteps;
@@ -262,7 +304,7 @@ void migrateLegacyPattern(PersistableConfig& cfg, uint8_t i, const LegacyPattern
     g.rotation = lp.gateRotation;
     g.noteLength = lp.gateNoteLength;
     g.gateLength = lp.gateLength;
-    g.patternProbability = lp.genPatternProbability;
+    ls.gateProbability[i] = lp.genPatternProbability;
     g.stepProbCount = lp.genStepProbCount;
     for (uint8_t j = 0; j < lp.genStepProbCount && j < MAX_SET_LEN; ++j) {
         g.stepProbability[j] = lp.genStepProbability[j];
@@ -274,22 +316,22 @@ void migrateLegacyPattern(PersistableConfig& cfg, uint8_t i, const LegacyPattern
 
     NoteSetRecord& n = cfg.noteSets[i];
     n.count = lp.pitchCount;
-    n.order = lp.pitchOrder;
+    ls.noteOrder[i] = lp.pitchOrder;
     for (uint8_t j = 0; j < lp.pitchCount && j < MAX_SET_LEN; ++j) n.pitches[j] = lp.pitches[j];
-    n.scale = lp.genScale;
-    n.scaleRoot = lp.genScaleRoot;
-    n.quantize = lp.genQuantize;
+    ls.noteScale[i] = lp.genScale;
+    ls.noteRoot[i] = lp.genScaleRoot;
+    ls.noteQuantize[i] = lp.genQuantize;
 
     VelocitySetRecord& v = cfg.velocitySets[i];
     v.count = lp.velocityCount;
-    v.order = lp.velocityOrder;
+    ls.velocityOrder[i] = lp.velocityOrder;
     for (uint8_t j = 0; j < lp.velocityCount && j < MAX_SET_LEN; ++j) {
         v.velocities[j] = lp.velocities[j];
     }
-    v.humanizeRange = lp.genHumanizeRange;
-    v.seedSet = lp.genSeedSet;
-    v.seed = lp.genSeed;
-    v.coupling = lp.genCoupling;
+    ls.velocityHumanize[i] = lp.genHumanizeRange;
+    ls.velocitySeedSet[i] = lp.genSeedSet;
+    ls.velocitySeed[i] = lp.genSeed;
+    ls.velocityCoupling[i] = lp.genCoupling;
 
     PatternConfig& p = cfg.patterns[i];
     p.active = lp.active;
@@ -298,14 +340,15 @@ void migrateLegacyPattern(PersistableConfig& cfg, uint8_t i, const LegacyPattern
     p.velocityRef = i;
 }
 
-void readGateSet(ReadCursor& cur, GateSetRecord& g) {
+// `legacyProbability` is non-null for v3/v4, which stored the pattern probability in the Gate Set.
+void readGateSet(ReadCursor& cur, GateSetRecord& g, uint8_t* legacyProbability) {
     g.algorithm = cur.u8();
     g.steps = cur.u8();
     g.pulses = cur.u8();
     g.rotation = cur.u8();
     g.noteLength = cur.u8();
     g.gateLength = cur.u8();
-    g.patternProbability = cur.u8();
+    if (legacyProbability) *legacyProbability = cur.u8();
     const uint8_t rawProbCount = cur.u8();
     g.stepProbCount = rawProbCount > MAX_SET_LEN ? MAX_SET_LEN : rawProbCount;
     for (uint8_t i = 0; i < g.stepProbCount; ++i) g.stepProbability[i] = cur.u8();
@@ -316,25 +359,44 @@ void readGateSet(ReadCursor& cur, GateSetRecord& g) {
     for (uint8_t i = 0; i < g.gateStepCount; ++i) g.gateStates[i] = cur.u8();
 }
 
-void readNoteSet(ReadCursor& cur, NoteSetRecord& n) {
+void readNoteSet(ReadCursor& cur, NoteSetRecord& n, LegacySetSettings* ls, uint8_t slot) {
     const uint8_t rawCount = cur.u8();
-    n.order = cur.u8();
+    const uint8_t order = ls ? cur.u8() : 0;
     n.count = rawCount > MAX_SET_LEN ? MAX_SET_LEN : rawCount;
     for (uint8_t i = 0; i < n.count; ++i) n.pitches[i] = cur.u8();
-    n.scale = cur.u8();
-    n.scaleRoot = cur.u8();
-    n.quantize = cur.u8();
+    if (ls) {
+        ls->noteOrder[slot] = order;
+        ls->noteScale[slot] = cur.u8();
+        ls->noteRoot[slot] = cur.u8();
+        ls->noteQuantize[slot] = cur.u8();
+    }
 }
 
-void readVelocitySet(ReadCursor& cur, VelocitySetRecord& v) {
+void readVelocitySet(ReadCursor& cur, VelocitySetRecord& v, LegacySetSettings* ls, uint8_t slot) {
     const uint8_t rawCount = cur.u8();
-    v.order = cur.u8();
+    const uint8_t order = ls ? cur.u8() : 0;
     v.count = rawCount > MAX_SET_LEN ? MAX_SET_LEN : rawCount;
     for (uint8_t i = 0; i < v.count; ++i) v.velocities[i] = cur.u8();
-    v.humanizeRange = cur.u8();
-    v.seedSet = cur.u8();
-    v.seed = cur.u32LE();
-    v.coupling = cur.u8();
+    if (ls) {
+        ls->velocityOrder[slot] = order;
+        ls->velocityHumanize[slot] = cur.u8();
+        ls->velocitySeedSet[slot] = cur.u8();
+        ls->velocitySeed[slot] = cur.u32LE();
+        ls->velocityCoupling[slot] = cur.u8();
+    }
+}
+
+// v5 per-pattern playback settings (R6.4): any value outside its range invalidates the record.
+// A Gate order of RANDOM is rejected because the gate has no random traversal.
+bool patternSettingsValid(const PatternConfig& p) {
+    return p.gateOrder <= static_cast<uint8_t>(common::PlayingOrder::PENDULUM) &&
+           p.pitchOrder <= static_cast<uint8_t>(common::PlayingOrder::RANDOM) &&
+           p.velocityOrder <= static_cast<uint8_t>(common::PlayingOrder::RANDOM) &&
+           p.scale <= static_cast<uint8_t>(common::ScaleId::MINOR_NATURAL) &&
+           p.scaleRoot <= 11 &&
+           p.quantize <= static_cast<uint8_t>(common::QuantizeMode::SKIP) &&
+           p.patternProbability <= 100 && p.seedSet <= 1 &&
+           p.coupling <= static_cast<uint8_t>(common::CouplingMode::LOCKED);
 }
 
 bool slotPresent(uint16_t mask, uint8_t slot) {
@@ -412,7 +474,8 @@ LoadStatus deserialize(const uint8_t* bytes, std::size_t len,
     // 3. Version must be one we understand. v3 is current; v1/v2 are legacy but
     //    still loadable (migrated below). Anything else is rejected (Req 6.5).
     const uint8_t version = bytes[2];
-    if (version != FORMAT_VERSION && version != FORMAT_VERSION_V3_LEGACY &&
+    if (version != FORMAT_VERSION && version != FORMAT_VERSION_V4_LEGACY &&
+        version != FORMAT_VERSION_V3_LEGACY &&
         version != FORMAT_VERSION_V2_LEGACY && version != FORMAT_VERSION_V1_LEGACY) {
         return LoadStatus::BAD_VERSION;
     }
@@ -445,6 +508,7 @@ LoadStatus deserialize(const uint8_t* bytes, std::size_t len,
     static const PersistableConfig kDefault{};
     static PersistableConfig local;
     static LegacyPatternConfig legacy;
+    static LegacySetSettings legacySets;
     static const LegacyPatternConfig kLegacyDefault{};
     local = kDefault;
 
@@ -460,20 +524,25 @@ LoadStatus deserialize(const uint8_t* bytes, std::size_t len,
 
     // Channel per pattern of a legacy (v1-v3) record, turned into Instruments below.
     uint8_t legacyChannels[MAX_PATTERNS] = {0};
+    legacySets = LegacySetSettings{};
+    for (uint8_t s = 0; s < SET_LIBRARY_SIZE; ++s) legacySets.gateProbability[s] = 100;
+    const bool setsCarrySettings = version != FORMAT_VERSION;  // v1-v4
 
-    if (version == FORMAT_VERSION || version == FORMAT_VERSION_V3_LEGACY) {
+    if (version == FORMAT_VERSION || version == FORMAT_VERSION_V4_LEGACY ||
+        version == FORMAT_VERSION_V3_LEGACY) {
         local.gateOccupied = cur.u16LE();
         local.noteOccupied = cur.u16LE();
         local.velocityOccupied = cur.u16LE();
         if (!cur.ok()) return LoadStatus::TRUNCATED;
         for (uint8_t s = 0; s < SET_LIBRARY_SIZE; ++s) {
-            if ((local.gateOccupied >> s) & 1u) readGateSet(cur, local.gateSets[s]);
+            if ((local.gateOccupied >> s) & 1u) readGateSet(cur, local.gateSets[s],
+                                                            setsCarrySettings ? &legacySets.gateProbability[s] : nullptr);
         }
         for (uint8_t s = 0; s < SET_LIBRARY_SIZE; ++s) {
-            if ((local.noteOccupied >> s) & 1u) readNoteSet(cur, local.noteSets[s]);
+            if ((local.noteOccupied >> s) & 1u) readNoteSet(cur, local.noteSets[s], setsCarrySettings ? &legacySets : nullptr, s);
         }
         for (uint8_t s = 0; s < SET_LIBRARY_SIZE; ++s) {
-            if ((local.velocityOccupied >> s) & 1u) readVelocitySet(cur, local.velocitySets[s]);
+            if ((local.velocityOccupied >> s) & 1u) readVelocitySet(cur, local.velocitySets[s], setsCarrySettings ? &legacySets : nullptr, s);
         }
         for (uint8_t p = 0; p < patternCount; ++p) {
             PatternConfig& pat = local.patterns[p];
@@ -482,8 +551,21 @@ LoadStatus deserialize(const uint8_t* bytes, std::size_t len,
             pat.gateRef = cur.u8();
             pat.noteRef = cur.u8();
             pat.velocityRef = cur.u8();
+            if (version == FORMAT_VERSION) {
+                pat.gateOrder = cur.u8();
+                pat.pitchOrder = cur.u8();
+                pat.velocityOrder = cur.u8();
+                pat.scale = cur.u8();
+                pat.scaleRoot = cur.u8();
+                pat.quantize = cur.u8();
+                pat.patternProbability = cur.u8();
+                pat.humanizeRange = cur.u8();
+                pat.seedSet = cur.u8();
+                pat.coupling = cur.u8();
+                pat.seed = cur.u32LE();
+            }
         }
-        if (version == FORMAT_VERSION) {
+        if (version == FORMAT_VERSION || version == FORMAT_VERSION_V4_LEGACY) {
             local.instrumentOccupied = cur.u16LE();
             for (uint8_t s = 0; s < MAX_INSTRUMENTS; ++s) {
                 if (!((local.instrumentOccupied >> s) & 1u)) continue;
@@ -511,6 +593,13 @@ LoadStatus deserialize(const uint8_t* bytes, std::size_t len,
             }
         }
         if (version == FORMAT_VERSION) {
+            for (uint8_t p = 0; p < patternCount; ++p) {
+                if (!patternSettingsValid(local.patterns[p])) return LoadStatus::INVALID_REFERENCE;
+            }
+        } else {
+            applyLegacySettings(local, legacySets, patternCount);
+        }
+        if (version == FORMAT_VERSION || version == FORMAT_VERSION_V4_LEGACY) {
             if (!instrumentsValid(local, patternCount)) return LoadStatus::INVALID_REFERENCE;
         } else {
             deriveInstrumentsFromChannels(local, legacyChannels, patternCount);
@@ -521,10 +610,11 @@ LoadStatus deserialize(const uint8_t* bytes, std::size_t len,
             legacy = kLegacyDefault;
             readLegacyPattern(cur, version, legacy);
             if (!cur.ok()) return LoadStatus::TRUNCATED;
-            migrateLegacyPattern(local, p, legacy);
+            migrateLegacyPattern(local, legacySets, p, legacy);
             legacyChannels[p] = legacy.midiChannel;
         }
         deriveInstrumentsFromChannels(local, legacyChannels, patternCount);
+        applyLegacySettings(local, legacySets, patternCount);
         // Slots 0..patternCount-1 are occupied; an empty save keeps the default set 0.
         const uint16_t owned = patternCount == 0
                                    ? static_cast<uint16_t>(0x0001)

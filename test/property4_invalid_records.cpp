@@ -34,6 +34,7 @@
 #include "persistence/PersistableConfig.h"
 #include "persistence/SaveRecord.h"
 
+#include "PersistGen.h"
 #include "PersistTestSupport.h"
 
 #include <rapidcheck.h>
@@ -108,6 +109,7 @@ void checkBadVersion() {
     // reason this record is rejected.
     int badVersion = *rc::gen::inRange<int>(0, 256);
     while (badVersion == persistence::FORMAT_VERSION ||
+           badVersion == persistence::FORMAT_VERSION_V4_LEGACY ||
            badVersion == persistence::FORMAT_VERSION_V3_LEGACY ||
            badVersion == persistence::FORMAT_VERSION_V2_LEGACY ||
            badVersion == persistence::FORMAT_VERSION_V1_LEGACY) {
@@ -167,6 +169,27 @@ void checkSubPayloadLength() {
     assertRejects(span, persistence::LoadStatus::TRUNCATED);
 }
 
+// Category 5 (R6.4): a well-formed v5 record whose pattern carries one out-of-range playback
+// setting is rejected (INVALID_REFERENCE, the same status as other inconsistent records), and the
+// output stays untouched. The CRC is valid, so only the settings check can reject it.
+void checkInvalidPatternSetting() {
+    persistence::PersistableConfig bad = persist_gen::genConfig(1);
+    const uint8_t p = *rc::gen::inRange<int>(0, bad.patternCount);
+    persistence::PatternConfig& pat = bad.patterns[p];
+    switch (*rc::gen::inRange<int>(0, 9)) {
+        case 0: pat.gateOrder = 3; break;  // RANDOM has no meaning for the gate
+        case 1: pat.gateOrder = static_cast<uint8_t>(*rc::gen::inRange<int>(4, 256)); break;
+        case 2: pat.pitchOrder = static_cast<uint8_t>(*rc::gen::inRange<int>(4, 256)); break;
+        case 3: pat.velocityOrder = static_cast<uint8_t>(*rc::gen::inRange<int>(4, 256)); break;
+        case 4: pat.scale = static_cast<uint8_t>(*rc::gen::inRange<int>(3, 256)); break;
+        case 5: pat.scaleRoot = static_cast<uint8_t>(*rc::gen::inRange<int>(12, 256)); break;
+        case 6: pat.quantize = static_cast<uint8_t>(*rc::gen::inRange<int>(4, 256)); break;
+        case 7: pat.patternProbability = static_cast<uint8_t>(*rc::gen::inRange<int>(101, 256)); break;
+        default: pat.coupling = static_cast<uint8_t>(*rc::gen::inRange<int>(2, 256)); break;
+    }
+    assertRejects(persistence::serialize(bad), persistence::LoadStatus::INVALID_REFERENCE);
+}
+
 }  // namespace
 
 // Shared test-runner entry point (see test/test_main.cpp). Exposes runPersistProperty4()
@@ -201,6 +224,11 @@ bool runPersistProperty4() {
         "Property 4e: a span whose declared payloadLength exceeds the bytes provided yields "
         "TRUNCATED and leaves the output config untouched",
         [] { checkSubPayloadLength(); });
+
+    ok &= rc::check(
+        "Property 4f: a v5 record with an out-of-range pattern setting (order, scale, root, "
+        "quantize, probability, coupling, gate RANDOM) is rejected and leaves the output untouched",
+        [] { checkInvalidPatternSetting(); });
 
     return ok;
 }

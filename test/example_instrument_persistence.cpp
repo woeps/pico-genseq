@@ -6,7 +6,7 @@
 //   - each inconsistent v4 record (duplicate channel, channel out of range, mask naming a missing
 //     pattern, route flag outside the Pattern Selection, no Instrument) is rejected and leaves the
 //     output untouched;
-//   - the worst-case v4 record (15 patterns, 16 full libraries, 16 Instruments) fits half of the
+//   - the worst-case v5 record (15 patterns, 16 full libraries, 16 Instruments) fits half of the
 //     8 KB FRAM region (the record store keeps two slots), with the margin printed;
 //   - the UIState mapping round-trips Instruments, including mute and a shared pattern.
 // Own main(), excluded from the glob.
@@ -51,7 +51,22 @@ void test_v4_round_trip() {
     check(decode(encode(c), out) == LoadStatus::OK, "v4 record loads");
     check(out == c, "Instruments round-trip");
     check(out.instruments[2].muted == 1 && out.instruments[2].channel == 9, "mute and channel kept");
-    check(encode(c)[2] == FORMAT_VERSION && FORMAT_VERSION == 4, "records are written as v4");
+    check(encode(c)[2] == FORMAT_VERSION && FORMAT_VERSION == 5, "records are written as v5");
+}
+
+// A v4 record (settings stored with the Sets) loads with the same Instruments, and each pattern
+// takes the settings of the Sets it references.
+void test_v4_record_loads_and_migrates_settings() {
+    const PersistableConfig c = sample();
+    persist_test::LegacySets ls;
+    ls.noteOrder[1] = 2;
+    ls.velocityCoupling[1] = 1;
+    ls.gateProbability[0] = 40;
+    PersistableConfig out{};
+    check(decode(persist_test::serializeV3V4(c, ls, nullptr), out) == LoadStatus::OK, "v4 record loads");
+    check(out == persist_test::expectedFromLegacySets(c, ls), "v4 settings migrate to the patterns");
+    check(out.instrumentOccupied == c.instrumentOccupied && out.instruments[2] == c.instruments[2],
+          "v4 Instruments unchanged");
 }
 
 void test_v3_record_derives_instruments_from_channels() {
@@ -157,7 +172,7 @@ void test_worst_case_record_fits_half_of_the_fram_region() {
         c.instruments[s].members = c.instruments[s].enabled = 0x7FFF;
     }
     const std::vector<uint8_t> rec = encode(c);
-    std::printf("worst-case v4 record: %zu bytes (slot budget 4096)\n", rec.size());
+    std::printf("worst-case v5 record: %zu bytes (slot budget 4096)\n", rec.size());
     check(rec.size() < 4096, "worst-case record fits one 4096-byte slot");
     PersistableConfig out{};
     check(decode(rec, out) == LoadStatus::OK && out == c, "worst-case record round-trips");
@@ -195,7 +210,8 @@ void test_route_off_in_an_older_v4_save_loads_as_unassigned() {
     using namespace ui::state;
     PersistableConfig c = sample();              // Instrument 0: members 0b0000111, enabled 0b0000101
     PersistableConfig loaded{};
-    check(decode(encode(c), loaded) == LoadStatus::OK, "older v4 record loads");
+    check(decode(persist_test::serializeV3V4(c, persist_test::LegacySets{}, nullptr), loaded) == LoadStatus::OK,
+          "older v4 record loads");
     UIState t;
     applyPersistableConfig(t, loaded);
     check(t.instruments[0].members == 0b0000101, "route-off pattern is no longer assigned");
@@ -205,6 +221,7 @@ void test_route_off_in_an_older_v4_save_loads_as_unassigned() {
 
 int main() {
     test_v4_round_trip();
+    test_v4_record_loads_and_migrates_settings();
     test_v3_record_derives_instruments_from_channels();
     test_legacy_channels_outside_range_are_clamped_like_the_old_emission_path();
     test_empty_legacy_record_gets_the_default_instrument();

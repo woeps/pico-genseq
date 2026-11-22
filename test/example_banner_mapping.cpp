@@ -89,11 +89,9 @@ persistence::PersistableConfig makeSmallConfig() {
     cfg.gateSets[0].noteLength = 2;
     cfg.gateSets[0].gateLength = 50;
     cfg.noteSets[0].count = 2;
-    cfg.noteSets[0].order = 0;
     cfg.noteSets[0].pitches[0] = 60;
     cfg.noteSets[0].pitches[1] = 64;
     cfg.velocitySets[0].count = 1;
-    cfg.velocitySets[0].order = 0;
     cfg.velocitySets[0].velocities[0] = 100;
     cfg.patterns[0].active = 1;
 

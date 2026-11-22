@@ -92,6 +92,83 @@ void test_shared_refs_and_orphans_survive() {
     check(loaded.activePatterns == 0b101, "active mask restored");
 }
 
+// v3 and v4 fixtures: settings stored in the Sets come back on every pattern that references
+// them, set slots and references are unchanged and no Set is duplicated (R6.1, R6.2).
+void test_v3_and_v4_fixtures_migrate_settings_to_the_patterns() {
+    PersistableConfig base = persist_test::makeSentinel();  // 7 patterns, sets 0 and 1
+    persist_test::LegacySets ls;
+    ls.gateProbability[0] = 70;  ls.gateProbability[1] = 30;
+    ls.noteOrder[0] = 2;         ls.noteOrder[1] = 3;
+    ls.noteScale[0] = 1;         ls.noteScale[1] = 2;
+    ls.noteRoot[0] = 5;          ls.noteRoot[1] = 11;
+    ls.noteQuantize[0] = 3;      ls.noteQuantize[1] = 1;
+    ls.velocityOrder[0] = 1;     ls.velocityOrder[1] = 3;
+    ls.velocityHumanize[0] = 9;  ls.velocityHumanize[1] = 20;
+    ls.velocitySeedSet[1] = 1;   ls.velocitySeed[1] = 0xCAFEF00Du;
+    ls.velocityCoupling[0] = 1;
+    const PersistableConfig want = persist_test::expectedFromLegacySets(base, ls);
+    const uint8_t channels[7] = {1, 1, 1, 1, 1, 1, 1};
+
+    for (int variant = 0; variant < 2; ++variant) {
+        const std::vector<uint8_t> rec = variant == 0 ? persist_test::serializeV3V4(base, ls, nullptr)
+                                                       : persist_test::serializeV3(base, channels, ls);
+        check(rec[2] == (variant == 0 ? FORMAT_VERSION_V4_LEGACY : FORMAT_VERSION_V3_LEGACY), "fixture version");
+        PersistableConfig out{};
+        check(deserialize(rec.data(), rec.size(), out) == LoadStatus::OK, "legacy fixture loads");
+        PersistableConfig expected = want;
+        if (variant == 1) expected.instruments[0].channel = 1;  // v3: Instruments derive from channels
+        check(out == expected, "pattern settings come from the referenced Sets");
+        check(out.gateOccupied == base.gateOccupied && out.noteOccupied == base.noteOccupied &&
+                  out.velocityOccupied == base.velocityOccupied,
+              "set slots unchanged");
+        for (uint8_t p = 0; p < 7; ++p) {
+            check(out.patterns[p].gateRef == base.patterns[p].gateRef &&
+                      out.patterns[p].noteRef == base.patterns[p].noteRef &&
+                      out.patterns[p].velocityRef == base.patterns[p].velocityRef,
+                  "references unchanged");
+            check(out.patterns[p].gateOrder == 0, "gate order is FORWARDS");
+        }
+        // Pattern 0 refs (gate 0, note 1, velocity 0); pattern 1 refs (gate 1, note 0, velocity 1).
+        check(out.patterns[0].patternProbability == 70 && out.patterns[0].pitchOrder == 3 &&
+                  out.patterns[0].scale == 2 && out.patterns[0].velocityOrder == 1 &&
+                  out.patterns[0].coupling == 1 && out.patterns[0].seedSet == 0,
+              "pattern 0 settings as before");
+        check(out.patterns[1].patternProbability == 30 && out.patterns[1].pitchOrder == 2 &&
+                  out.patterns[1].scaleRoot == 5 && out.patterns[1].seed == 0xCAFEF00Du &&
+                  out.patterns[1].seedSet == 1,
+              "pattern 1 settings as before");
+    }
+}
+
+// Two patterns sharing every Set keep different settings through save and load (R6.3, R6.5),
+// including the Gate order.
+void test_shared_sets_with_different_settings_round_trip() {
+    UIState s = sharedState();
+    s.patternSettings[0].gateOrder = common::PlayingOrder::BACKWARDS;
+    s.patternSettings[0].pitchOrder = common::PlayingOrder::PENDULUM;
+    s.patternSettings[0].scale = common::ScaleId::MAJOR;
+    s.patternSettings[0].seedSet = true;
+    s.patternSettings[0].seed = 0xFFFFFFFEu;
+    s.patternSettings[1].gateOrder = common::PlayingOrder::PENDULUM;
+    s.patternSettings[1].velocityOrder = common::PlayingOrder::RANDOM;
+    s.patternSettings[1].scale = common::ScaleId::MINOR_NATURAL;
+    s.patternSettings[1].scaleRoot = 11;
+    s.patternSettings[1].quantize = common::QuantizeMode::SKIP;
+    s.patternSettings[1].patternProbability = 0;
+    s.patternSettings[1].coupling = common::CouplingMode::LOCKED;
+    PersistableConfig cfg;
+    ui::state::toPersistableConfig(s, cfg);
+    const std::vector<uint8_t> rec = serialize(cfg);
+    PersistableConfig out{};
+    check(deserialize(rec.data(), rec.size(), out) == LoadStatus::OK, "record loads");
+    UIState loaded;
+    ui::state::applyPersistableConfig(loaded, out);
+    check(&loaded.pitchSetOf(0) == &loaded.pitchSetOf(1), "the Set is still shared");
+    for (uint8_t p = 0; p < 3; ++p) {
+        check(loaded.patternSettings[p] == s.patternSettings[p], "pattern settings round-trip");
+    }
+}
+
 void test_v2_migrates_to_one_set_per_pattern() {
     persist_test::LegacyConfig legacy;
     legacy.patternCount = 3;
@@ -202,9 +279,11 @@ void test_worst_case_record_fits() {
         cfg.patterns[p].gateRef = p;
         cfg.patterns[p].noteRef = static_cast<uint8_t>(15 - p);
         cfg.patterns[p].velocityRef = p;
+        cfg.patterns[p].seed = 0xFFFFFFFFu;
+        cfg.patterns[p].humanizeRange = 255;
     }
     const std::vector<uint8_t> rec = serialize(cfg);
-    std::printf("worst-case v3 record: %u bytes\n", static_cast<unsigned>(rec.size()));
+    std::printf("worst-case v5 record: %u bytes\n", static_cast<unsigned>(rec.size()));
     // RecordStore reads a slot into a 4096 - slot-header static buffer (8 KB region split in two).
     check(rec.size() < 4000, "worst-case record fits the RecordStore slot buffer");
     PersistableConfig out{};
@@ -227,6 +306,8 @@ void test_ui_state_round_trip_is_stable() {
 
 int main() {
     test_shared_refs_and_orphans_survive();
+    test_v3_and_v4_fixtures_migrate_settings_to_the_patterns();
+    test_shared_sets_with_different_settings_round_trip();
     test_v2_migrates_to_one_set_per_pattern();
     test_v1_loads_and_empty_legacy_record_keeps_a_default_set();
     test_invalid_references_are_rejected_and_out_untouched();

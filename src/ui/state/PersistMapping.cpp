@@ -132,32 +132,24 @@ void toPersistableConfig(const UIState& state, persistence::PersistableConfig& c
         }
     }
 
-    // Until the save format carries the settings per pattern, the playback settings are stored in
-    // the legacy fields of the Set records a pattern references. Descending order, so the lowest
-    // pattern wins when several patterns share a Set with different settings.
-    for (uint8_t i = count; i-- > 0;) {
-        const PatternSettings& ps = state.patternSettings[i];
-        const PatternRefs& r = state.patternRefs[i];
-        persistence::NoteSetRecord& n = cfg.noteSets[r.note];
-        n.order = static_cast<uint8_t>(ps.pitchOrder);
-        n.scale = static_cast<uint8_t>(ps.scale);
-        n.scaleRoot = ps.scaleRoot;
-        n.quantize = static_cast<uint8_t>(ps.quantize);
-        cfg.gateSets[r.gate].patternProbability = ps.patternProbability;
-        persistence::VelocitySetRecord& v = cfg.velocitySets[r.velocity];
-        v.order = static_cast<uint8_t>(ps.velocityOrder);
-        v.humanizeRange = ps.humanizeRange;
-        v.seedSet = ps.seedSet ? 1 : 0;
-        v.seed = ps.seed;
-        v.coupling = static_cast<uint8_t>(ps.coupling);
-    }
-
     for (uint8_t i = 0; i < count; i++) {
         persistence::PatternConfig& p = cfg.patterns[i];
         p.active = static_cast<uint8_t>((state.activePatterns >> i) & 0x1);
         p.gateRef = state.patternRefs[i].gate;
         p.noteRef = state.patternRefs[i].note;
         p.velocityRef = state.patternRefs[i].velocity;
+        const PatternSettings& ps = state.patternSettings[i];
+        p.gateOrder = static_cast<uint8_t>(ps.gateOrder);
+        p.pitchOrder = static_cast<uint8_t>(ps.pitchOrder);
+        p.velocityOrder = static_cast<uint8_t>(ps.velocityOrder);
+        p.scale = static_cast<uint8_t>(ps.scale);
+        p.scaleRoot = ps.scaleRoot;
+        p.quantize = static_cast<uint8_t>(ps.quantize);
+        p.patternProbability = ps.patternProbability;
+        p.humanizeRange = ps.humanizeRange;
+        p.seedSet = ps.seedSet ? 1 : 0;
+        p.coupling = static_cast<uint8_t>(ps.coupling);
+        p.seed = ps.seed;
     }
 
     // Instruments: channel, mute and Pattern Selection. Masks are limited to the patterns that
@@ -230,23 +222,21 @@ void applyPersistableConfig(UIState& state,
     state.selectedVelocitySlot = state.patternRefs[0].velocity;
 
     state.activePatterns = activeMask;
-    // Inverse of the above: a pattern's settings are those stored with the Sets it references.
     for (uint8_t i = 0; i < MAX_PATTERNS; i++) {
         PatternSettings ps{};
-        if (i < count) {
-            const PatternRefs& r = state.patternRefs[i];
-            const persistence::NoteSetRecord& n = cfg.noteSets[r.note];
-            ps.pitchOrder = static_cast<common::PlayingOrder>(n.order);
-            ps.scale = static_cast<common::ScaleId>(n.scale);
-            ps.scaleRoot = n.scaleRoot;
-            ps.quantize = static_cast<common::QuantizeMode>(n.quantize);
-            ps.patternProbability = cfg.gateSets[r.gate].patternProbability;
-            const persistence::VelocitySetRecord& v = cfg.velocitySets[r.velocity];
-            ps.velocityOrder = static_cast<common::PlayingOrder>(v.order);
-            ps.humanizeRange = v.humanizeRange;
-            ps.seedSet = v.seedSet != 0;
-            ps.seed = v.seed;
-            ps.coupling = static_cast<common::CouplingMode>(v.coupling);
+        if (i < count && i < cfg.patternCount) {
+            const persistence::PatternConfig& p = cfg.patterns[i];
+            ps.gateOrder = static_cast<common::PlayingOrder>(p.gateOrder);
+            ps.pitchOrder = static_cast<common::PlayingOrder>(p.pitchOrder);
+            ps.velocityOrder = static_cast<common::PlayingOrder>(p.velocityOrder);
+            ps.scale = static_cast<common::ScaleId>(p.scale);
+            ps.scaleRoot = p.scaleRoot;
+            ps.quantize = static_cast<common::QuantizeMode>(p.quantize);
+            ps.patternProbability = p.patternProbability;
+            ps.humanizeRange = p.humanizeRange;
+            ps.seedSet = p.seedSet != 0;
+            ps.seed = p.seed;
+            ps.coupling = static_cast<common::CouplingMode>(p.coupling);
         }
         state.patternSettings[i] = ps;
     }

@@ -1,6 +1,6 @@
 #pragma once
 
-// RapidCheck generators for VALID v3 persistence configs (separate-velocity-set-gate-set-and-
+// RapidCheck generators for VALID v5 persistence configs (separate-velocity-set-gate-set-and-
 // note-set): random library occupancy, random set contents inside the documented ranges, and
 // per-pattern references that always point at an occupied slot (so patterns may share sets).
 
@@ -22,7 +22,6 @@ inline persistence::GateSetRecord genGateSet(bool fat) {
     g.rotation = *rc::gen::inRange<int>(0, steps);
     g.noteLength = *rc::gen::inRange<int>(0, 6);
     g.gateLength = *rc::gen::inRange<int>(0, 101);
-    g.patternProbability = *rc::gen::inRange<int>(0, 101);
     g.stepProbCount = fat ? persistence::MAX_SET_LEN
                           : *rc::gen::inRange<int>(0, persistence::MAX_SET_LEN + 1);
     for (uint8_t i = 0; i < g.stepProbCount; ++i) {
@@ -39,24 +38,30 @@ inline persistence::GateSetRecord genGateSet(bool fat) {
 inline persistence::NoteSetRecord genNoteSet(bool fat) {
     persistence::NoteSetRecord n{};
     n.count = fat ? persistence::MAX_SET_LEN : *rc::gen::inRange<int>(0, persistence::MAX_SET_LEN + 1);
-    n.order = *rc::gen::inRange<int>(0, 4);
     for (uint8_t i = 0; i < n.count; ++i) n.pitches[i] = *rc::gen::inRange<int>(0, 128);
-    n.scale = *rc::gen::inRange<int>(0, 3);
-    n.scaleRoot = *rc::gen::inRange<int>(0, 12);
-    n.quantize = *rc::gen::inRange<int>(0, 4);
     return n;
 }
 
 inline persistence::VelocitySetRecord genVelocitySet(bool fat) {
     persistence::VelocitySetRecord v{};
     v.count = fat ? persistence::MAX_SET_LEN : *rc::gen::inRange<int>(0, persistence::MAX_SET_LEN + 1);
-    v.order = *rc::gen::inRange<int>(0, 4);
     for (uint8_t i = 0; i < v.count; ++i) v.velocities[i] = *rc::gen::inRange<int>(0, 128);
-    v.humanizeRange = *rc::gen::inRange<int>(0, 64);
-    v.seedSet = *rc::gen::inRange<int>(0, 2);
-    v.seed = *rc::gen::arbitrary<uint32_t>();
-    v.coupling = *rc::gen::inRange<int>(0, 2);
     return v;
+}
+
+// Random playback settings inside the valid ranges (R6.4): Gate order never RANDOM.
+inline void genPatternSettings(persistence::PatternConfig& p) {
+    p.gateOrder = *rc::gen::inRange<int>(0, 3);
+    p.pitchOrder = *rc::gen::inRange<int>(0, 4);
+    p.velocityOrder = *rc::gen::inRange<int>(0, 4);
+    p.scale = *rc::gen::inRange<int>(0, 3);
+    p.scaleRoot = *rc::gen::inRange<int>(0, 12);
+    p.quantize = *rc::gen::inRange<int>(0, 4);
+    p.patternProbability = *rc::gen::inRange<int>(0, 101);
+    p.humanizeRange = *rc::gen::inRange<int>(0, 64);
+    p.seedSet = *rc::gen::inRange<int>(0, 2);
+    p.coupling = *rc::gen::inRange<int>(0, 2);
+    p.seed = *rc::gen::arbitrary<uint32_t>();
 }
 
 // A non-empty occupancy mask over SET_LIBRARY_SIZE slots (all slots when `full`).
@@ -93,6 +98,7 @@ inline persistence::PersistableConfig genConfig(int minPatterns = 0, bool fat = 
         cfg.patterns[i].gateRef = pickOccupied(cfg.gateOccupied);
         cfg.patterns[i].noteRef = pickOccupied(cfg.noteOccupied);
         cfg.patterns[i].velocityRef = pickOccupied(cfg.velocityOccupied);
+        genPatternSettings(cfg.patterns[i]);
     }
     // Instruments: a non-empty set of slots with pairwise different channels, random pattern
     // selections inside the existing patterns, and route flags that are a subset of them.

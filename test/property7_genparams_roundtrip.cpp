@@ -135,16 +135,16 @@ bool runPersistProperty7() {
             // Every set's Generation Parameters are at defaults, and no explicit gate array
             // was stored (derive-from-generator on load).
             for (uint8_t i = 0; i < out.patternCount; ++i) {
-                RC_ASSERT(out.noteSets[i].scale == 0);                 // CHROMATIC
-                RC_ASSERT(out.noteSets[i].scaleRoot == 0);
-                RC_ASSERT(out.noteSets[i].quantize == 0);              // NEAREST
-                RC_ASSERT(out.gateSets[i].patternProbability == 100);
+                RC_ASSERT(out.patterns[i].scale == 0);                 // CHROMATIC
+                RC_ASSERT(out.patterns[i].scaleRoot == 0);
+                RC_ASSERT(out.patterns[i].quantize == 0);              // NEAREST
+                RC_ASSERT(out.patterns[i].patternProbability == 100);
                 RC_ASSERT(out.gateSets[i].stepProbCount == 0);
                 RC_ASSERT(out.gateSets[i].gateStepCount == 0);         // derive from generator
-                RC_ASSERT(out.velocitySets[i].humanizeRange == 0);
-                RC_ASSERT(out.velocitySets[i].seedSet == 0);
-                RC_ASSERT(out.velocitySets[i].seed == 0);
-                RC_ASSERT(out.velocitySets[i].coupling == 0);          // INDEPENDENT
+                RC_ASSERT(out.patterns[i].humanizeRange == 0);
+                RC_ASSERT(out.patterns[i].seedSet == 0);
+                RC_ASSERT(out.patterns[i].seed == 0);
+                RC_ASSERT(out.patterns[i].coupling == 0);          // INDEPENDENT
                 RC_ASSERT(out.patterns[i].gateRef == i && out.patterns[i].noteRef == i &&
                           out.patterns[i].velocityRef == i);
             }

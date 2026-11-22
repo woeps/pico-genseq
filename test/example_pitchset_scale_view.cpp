@@ -80,8 +80,7 @@ void test_cue_matches_scale_library() {
     check(common::scale::inScale(mask, 67), "G in C major");
 }
 
-// Until the save format carries the settings per Pattern, a Pattern's scale, root and quantize
-// travel in the record of the Note Set it references and come back to the same Pattern.
+// A Pattern's scale, root and quantize are stored in its own record and come back unchanged.
 void test_persist_roundtrip() {
     UIState s = freshState();
     s.patternSettings[0].scale = common::ScaleId::MINOR_NATURAL;
@@ -89,10 +88,10 @@ void test_persist_roundtrip() {
     s.patternSettings[0].quantize = common::QuantizeMode::SKIP;
 
     const persistence::PersistableConfig cfg = toPersistableConfig(s);
-    check(cfg.noteSets[0].scale == static_cast<uint8_t>(common::ScaleId::MINOR_NATURAL),
+    check(cfg.patterns[0].scale == static_cast<uint8_t>(common::ScaleId::MINOR_NATURAL),
           "mapping stores scale");
-    check(cfg.noteSets[0].scaleRoot == 9, "mapping stores root");
-    check(cfg.noteSets[0].quantize == static_cast<uint8_t>(common::QuantizeMode::SKIP),
+    check(cfg.patterns[0].scaleRoot == 9, "mapping stores root");
+    check(cfg.patterns[0].quantize == static_cast<uint8_t>(common::QuantizeMode::SKIP),
           "mapping stores quantize");
 
     UIState loaded;
@@ -104,8 +103,8 @@ void test_persist_roundtrip() {
     // Default settings map to 0/0/0 (v1-compatible).
     UIState def = freshState();
     const persistence::PersistableConfig dcfg = toPersistableConfig(def);
-    check(dcfg.noteSets[0].scale == 0 && dcfg.noteSets[0].scaleRoot == 0 &&
-          dcfg.noteSets[0].quantize == 0,
+    check(dcfg.patterns[0].scale == 0 && dcfg.patterns[0].scaleRoot == 0 &&
+          dcfg.patterns[0].quantize == 0,
           "default scale maps to 0/0/0 (v1-compatible)");
 }
 

@@ -24,7 +24,13 @@ inline constexpr uint8_t MAGIC[2] = {'G', 'S'};  // "GS"
 // Instruments instead (channel, mute, Pattern Selection, route enable flags). A v1-v3 record is
 // still LOADABLE: one Instrument is created per distinct pattern channel, in ascending channel
 // order, so the saved MIDI output is unchanged.
-inline constexpr uint8_t FORMAT_VERSION = 4;
+//
+// v5 (rework-the-relations-between-sets) moves the playback settings (orders, scale, root,
+// quantize, probability, humanize, seed, coupling) from the Sets into each pattern. A v1-v4
+// record is still LOADABLE: each pattern takes the settings of the Sets it references, and the
+// Gate order is FORWARDS, so the saved playback is unchanged.
+inline constexpr uint8_t FORMAT_VERSION = 5;
+inline constexpr uint8_t FORMAT_VERSION_V4_LEGACY = 4;
 inline constexpr uint8_t FORMAT_VERSION_V3_LEGACY = 3;
 inline constexpr uint8_t FORMAT_VERSION_V2_LEGACY = 2;
 inline constexpr uint8_t FORMAT_VERSION_V1_LEGACY = 1;
