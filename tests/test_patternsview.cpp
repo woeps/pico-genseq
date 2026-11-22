@@ -159,3 +159,58 @@ TEST(patternsview_renders_all_four_pixels_but_highlights_only_selected_sets) {
     CHECK_EQ(hardware::testing::pixelAt(0, 6), 0x00FFFFFF);
     CHECK_EQ(hardware::testing::pixelAt(1, 6), 0x0000FF00);
 }
+
+// --- Pattern settings page (rework-the-relations-between-sets task 9.2) --------------------
+
+TEST(patternsview_tab_toggles_between_grid_and_settings_page) {
+    Fixture f;
+    state::UIState s;
+    auto page = test::handle(f.view, s, press(KeyId::TAB));
+    CHECK(page.patternPage == state::PatternPage::SETTINGS);
+    CHECK(test::handle(f.view, page, press(KeyId::TAB)).patternPage == state::PatternPage::GRID);
+
+    s.selectedPattern = 1;  // the "new pattern" slot: Tab does nothing
+    CHECK(test::handle(f.view, s, press(KeyId::TAB)).patternPage == state::PatternPage::GRID);
+}
+
+TEST(patternsview_settings_page_keys_move_adjust_commit_and_escape) {
+    Fixture f;
+    state::UIState s;
+    auto p = test::handle(f.view, s, press(KeyId::TAB));
+    p = test::handle(f.view, p, press(KeyId::RIGHT));
+    p = test::handle(f.view, p, press(KeyId::RIGHT));
+    CHECK(p.selectedPatternSettingField == state::PatternSettingField::VELOCITY_ORDER);
+    p = test::handle(f.view, p, press(KeyId::LEFT));
+    CHECK(p.selectedPatternSettingField == state::PatternSettingField::PITCH_ORDER);
+
+    p = test::handle(f.view, p, press(KeyId::UP));
+    CHECK(p.patternSettingsDraft.pitchOrder == common::PlayingOrder::BACKWARDS);
+    CHECK(p.patternSettingsDirty);
+    p = test::handle(f.view, p, press(KeyId::UP, mod::SHIFT));  // coarse has no effect on an order
+    CHECK(p.patternSettingsDraft.pitchOrder == common::PlayingOrder::PENDULUM);
+
+    auto esc = test::handle(f.view, p, press(KeyId::ESCAPE));  // discards, stays on the page
+    CHECK(!esc.patternSettingsDirty);
+    CHECK(esc.patternPage == state::PatternPage::SETTINGS);
+    CHECK(esc.patternSettings[0].pitchOrder == common::PlayingOrder::FORWARDS);
+    esc = test::handle(f.view, esc, press(KeyId::ESCAPE));     // nothing pending: back to the grid
+    CHECK(esc.patternPage == state::PatternPage::GRID);
+
+    auto ok = test::handle(f.view, p, press(KeyId::ENTER));
+    CHECK(!ok.patternSettingsDirty);
+    CHECK(ok.patternSettings[0].pitchOrder == common::PlayingOrder::PENDULUM);
+    CHECK(ok.patternPage == state::PatternPage::SETTINGS);
+}
+
+TEST(patternsview_grid_keys_are_unchanged_on_the_grid_page_and_ctrl_arrows_work_on_the_settings_page) {
+    Fixture f;
+    state::UIState s;
+    s.patternCount = 3;
+    auto g = test::handle(f.view, s, press(KeyId::RIGHT));
+    CHECK(g.selectedPatternSet == state::PatternSet::PITCH);
+
+    auto p = test::handle(f.view, s, press(KeyId::TAB));
+    p = test::handle(f.view, p, press(KeyId::RIGHT, mod::CTRL));
+    CHECK_EQ(p.selectedPattern, 1);
+    CHECK(p.selectedPatternSet == state::PatternSet::GATE);
+}

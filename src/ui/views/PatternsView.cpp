@@ -30,6 +30,35 @@ void PatternsView::handleEvent(state::UIState& state, const events::Event& event
         ? state.patternCount
         : state::MAX_PATTERNS - 1;
 
+    if (state.patternPage == state::PatternPage::SETTINGS) {
+        // Settings page: the vocabulary of the Set editors. Ctrl+arrows and Delete fall through
+        // to the grid handling below (they change the selected Pattern, which drops the draft).
+        const bool coarse = (event.data.key.mods & mod::SHIFT) != 0;
+        bool handled = true;
+        switch (combo(event.data.key.id, event.data.key.mods & ~mod::SHIFT)) {
+            case combo(KeyId::LEFT):  state::movePatternSettingField(newState, -1); break;
+            case combo(KeyId::RIGHT): state::movePatternSettingField(newState, 1); break;
+            case combo(KeyId::UP):    state::adjustPatternSetting(newState, 1, coarse); break;
+            case combo(KeyId::DOWN):  state::adjustPatternSetting(newState, -1, coarse); break;
+            case combo(KeyId::ENTER):
+                if (isPressed) state::commitPatternSettings(newState);
+                break;
+            case combo(KeyId::ESCAPE):
+                if (!isPressed) break;
+                if (state.patternSettingsDirty) state::undoPatternSettings(newState);
+                else state::togglePatternPage(newState);
+                break;
+            case combo(KeyId::TAB):
+                if (isPressed) state::togglePatternPage(newState);
+                break;
+            default: handled = false; break;
+        }
+        if (handled) return;
+    } else if (isPressed && combo(event.data.key.id, event.data.key.mods) == combo(KeyId::TAB)) {
+        state::togglePatternPage(newState);
+        return;
+    }
+
     switch (combo(event.data.key.id, event.data.key.mods)) {
         case combo(KeyId::UP):
             if (isPattern && state.selectedPatternSet == state::PatternSet::VELOCITY) {
