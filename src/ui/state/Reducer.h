@@ -38,6 +38,20 @@ void addPattern(UIState& state);
 void removePattern(UIState& state, uint8_t index);
 void togglePatternActive(UIState& state, uint8_t index);
 
+// --- Pattern settings page (rework-the-relations-between-sets) ---------------------------
+// Switch the Patterns view between its grid page and its settings page. Opening the settings page
+// copies the selected Pattern's committed settings into the draft; closing it discards a pending
+// draft. No-op on the "new pattern" slot.
+void togglePatternPage(UIState& state);
+void movePatternSettingField(UIState& state, int direction);
+// Edit the selected field of the draft by one step (`coarse`: ten, or sixteen for the seed). The
+// draft is sent to core1 at once, built from the draft.
+void adjustPatternSetting(UIState& state, int delta, bool coarse = false);
+// The draft becomes the Pattern's settings (what Ctrl+S saves).
+void commitPatternSettings(UIState& state);
+// Discard a pending draft and send the committed settings to core1 again.
+void undoPatternSettings(UIState& state);
+
 // Seed core1 from a restored UIState by replaying the existing sync-command
 // path (persist-settings feature, task 6.3). Grows core1's pattern vector with
 // PATTERN_ADD to match state.patternCount (pattern 0 already exists by

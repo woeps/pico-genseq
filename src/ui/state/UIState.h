@@ -240,6 +240,16 @@ inline bool operator==(const PatternSettings& a, const PatternSettings& b) {
 }
 inline bool operator!=(const PatternSettings& a, const PatternSettings& b) { return !(a == b); }
 
+// The Patterns view has a grid page and a settings page for the selected Pattern.
+enum class PatternPage : uint8_t { GRID, SETTINGS };
+
+// Fields of the settings page, in the order Left/Right walk them.
+enum class PatternSettingField : uint8_t {
+    GATE_ORDER, PITCH_ORDER, VELOCITY_ORDER, SCALE, ROOT, QUANTIZE,
+    PROBABILITY, HUMANIZE, SEED, COUPLING,
+    COUNT  // sentinel - keep last
+};
+
 template <class Cfg>
 struct SetLibrary {
     std::array<Cfg, SET_LIBRARY_SIZE> slots{};
@@ -276,6 +286,13 @@ struct UIState {
     // when it was opened with F4 to F6. The Note editor reads the scale cue from it.
     static constexpr uint8_t NO_CONTEXT_PATTERN = 0xFF;
     uint8_t setContextPattern = NO_CONTEXT_PATTERN;
+
+    // Settings page of the Patterns view. The draft belongs to selectedPattern; every edit is
+    // sent to core1 at once and becomes part of patternSettings only on commit.
+    PatternPage patternPage = PatternPage::GRID;
+    PatternSettings patternSettingsDraft{};
+    bool patternSettingsDirty = false;
+    PatternSettingField selectedPatternSettingField = PatternSettingField::GATE_ORDER;
 
     // Instruments. instrumentOccupied bit s: slot s holds an Instrument (always non-zero).
     // selectedInstrument is always an occupied slot; instrumentCursor is the pattern cursor of

@@ -457,3 +457,153 @@ TEST(set_context_pattern_is_set_by_enter_in_patterns_and_cleared_by_f_keys_and_c
     CHECK(viaF5.currentView == state::ViewId::PITCH_SET);
     CHECK_EQ(viaF5.setContextPattern, state::UIState::NO_CONTEXT_PATTERN);
 }
+
+// --- Pattern settings page (rework-the-relations-between-sets task 9.1) ---------------------
+
+namespace {
+state::UIState settingsPageState() {
+    state::UIState s;
+    s.currentView = state::ViewId::PATTERNS;
+    state::togglePatternPage(s);
+    commands::testing::reset();
+    return s;
+}
+}
+
+TEST(pattern_page_toggle_copies_committed_settings_into_the_draft) {
+    state::UIState s;
+    s.patternSettings[0].scaleRoot = 5;
+    state::togglePatternPage(s);
+    CHECK(s.patternPage == state::PatternPage::SETTINGS);
+    CHECK_EQ(s.patternSettingsDraft.scaleRoot, 5);
+    state::togglePatternPage(s);
+    CHECK(s.patternPage == state::PatternPage::GRID);
+
+    state::UIState t;
+    t.selectedPattern = 1;  // the "new pattern" slot
+    state::togglePatternPage(t);
+    CHECK(t.patternPage == state::PatternPage::GRID);
+}
+
+TEST(pattern_setting_ranges_and_coarse_steps) {
+    using F = state::PatternSettingField;
+    auto s = settingsPageState();
+    auto field = [&](F f) { s.selectedPatternSettingField = f; };
+    auto& d = s.patternSettingsDraft;
+
+    field(F::GATE_ORDER);
+    for (int i = 0; i < 6; ++i) state::adjustPatternSetting(s, +1);
+    CHECK(d.gateOrder == common::PlayingOrder::PENDULUM);  // gate order stops at Pnd
+    field(F::PITCH_ORDER);
+    for (int i = 0; i < 6; ++i) state::adjustPatternSetting(s, +1);
+    CHECK(d.pitchOrder == common::PlayingOrder::RANDOM);
+    field(F::VELOCITY_ORDER);
+    state::adjustPatternSetting(s, -1);
+    CHECK(d.velocityOrder == common::PlayingOrder::FORWARDS);
+    field(F::SCALE);
+    for (int i = 0; i < 5; ++i) state::adjustPatternSetting(s, +1);
+    CHECK(d.scale == common::ScaleId::MINOR_NATURAL);
+    field(F::ROOT);
+    state::adjustPatternSetting(s, -1);
+    CHECK_EQ(d.scaleRoot, 11);
+    state::adjustPatternSetting(s, +1);
+    CHECK_EQ(d.scaleRoot, 0);
+    field(F::QUANTIZE);
+    for (int i = 0; i < 6; ++i) state::adjustPatternSetting(s, +1);
+    CHECK(d.quantize == common::QuantizeMode::SKIP);
+    field(F::PROBABILITY);
+    state::adjustPatternSetting(s, -1, true);
+    CHECK_EQ(d.patternProbability, 90);
+    for (int i = 0; i < 12; ++i) state::adjustPatternSetting(s, +1, true);
+    CHECK_EQ(d.patternProbability, 100);
+    field(F::HUMANIZE);
+    state::adjustPatternSetting(s, +1, true);
+    CHECK_EQ(d.humanizeRange, 10);
+    for (int i = 0; i < 12; ++i) state::adjustPatternSetting(s, +1, true);
+    CHECK_EQ(d.humanizeRange, 64);
+    field(F::SEED);
+    state::adjustPatternSetting(s, -1);
+    CHECK(!d.seedSet);
+    state::adjustPatternSetting(s, +1);
+    CHECK(d.seedSet);
+    CHECK_EQ(d.seed, 0);
+    state::adjustPatternSetting(s, +1, true);
+    CHECK_EQ(d.seed, 16);
+    state::adjustPatternSetting(s, -1, true);
+    state::adjustPatternSetting(s, -1);
+    CHECK(!d.seedSet);
+    field(F::COUPLING);
+    state::adjustPatternSetting(s, +1);
+    state::adjustPatternSetting(s, +1);
+    CHECK(d.coupling == common::CouplingMode::LOCKED);
+}
+
+TEST(pattern_setting_draft_is_sent_then_commit_and_undo) {
+    auto s = settingsPageState();
+    s.selectedPatternSettingField = state::PatternSettingField::GATE_ORDER;
+    state::adjustPatternSetting(s, +1);
+    CHECK(s.patternSettingsDirty);
+    CHECK(s.patternSettings[0].gateOrder == common::PlayingOrder::FORWARDS);  // not committed
+    const auto& sent = commands::testing::sentGenParams();
+    CHECK_EQ(sent.size(), 1);
+    if (!sent.empty()) CHECK(sent[0].params.gateOrder == common::PlayingOrder::BACKWARDS);
+
+    state::undoPatternSettings(s);
+    CHECK(!s.patternSettingsDirty);
+    CHECK(s.patternSettingsDraft.gateOrder == common::PlayingOrder::FORWARDS);
+    CHECK_EQ(sent.size(), 2);
+    if (sent.size() == 2) CHECK(sent[1].params.gateOrder == common::PlayingOrder::FORWARDS);
+
+    state::adjustPatternSetting(s, +1);
+    state::commitPatternSettings(s);
+    CHECK(!s.patternSettingsDirty);
+    CHECK(s.patternSettings[0].gateOrder == common::PlayingOrder::BACKWARDS);
+}
+
+TEST(leaving_the_patterns_view_restores_committed_settings_and_ctrl_s_saves_committed_only) {
+    auto s = settingsPageState();
+    s.selectedPatternSettingField = state::PatternSettingField::PITCH_ORDER;
+    state::adjustPatternSetting(s, +1);
+    const auto saved = test::reduced(s, press(KeyId::S, mod::CTRL), nullptr);
+    CHECK(saved.saveRequested);
+    CHECK(saved.patternSettings[0].pitchOrder == common::PlayingOrder::FORWARDS);
+
+    commands::testing::reset();
+    state::setCurrentView(s, state::ViewId::SETTINGS);
+    CHECK(!s.patternSettingsDirty);
+    const auto& sent = commands::testing::sentGenParams();
+    CHECK_EQ(sent.size(), 1);
+    if (!sent.empty()) CHECK(sent[0].params.pitchOrder == common::PlayingOrder::FORWARDS);
+
+    // F3 inside the Patterns view toggles the page; the other F-keys are unchanged
+    auto t = settingsPageState();
+    t.selectedPatternSettingField = state::PatternSettingField::PITCH_ORDER;
+    state::adjustPatternSetting(t, +1);
+    const auto closed = test::reduced(t, press(KeyId::F3), nullptr);
+    CHECK(closed.currentView == state::ViewId::PATTERNS);
+    CHECK(closed.patternPage == state::PatternPage::GRID);
+    CHECK(!closed.patternSettingsDirty);
+    const auto f2 = test::reduced(t, press(KeyId::F2), nullptr);
+    CHECK(f2.currentView == state::ViewId::INSTRUMENTS);
+    CHECK(!f2.patternSettingsDirty);
+}
+
+TEST(changing_the_selected_pattern_drops_a_pending_settings_draft) {
+    state::UIState s;
+    s.currentView = state::ViewId::PATTERNS;
+    state::addPattern(s);
+    state::setSelectedPattern(s, 0);
+    state::togglePatternPage(s);
+    s.selectedPatternSettingField = state::PatternSettingField::PROBABILITY;
+    state::adjustPatternSetting(s, -1, true);
+    commands::testing::reset();
+    state::setSelectedPattern(s, 1);
+    CHECK(!s.patternSettingsDirty);
+    CHECK_EQ(s.patternSettings[0].patternProbability, 100);
+    const auto& sent = commands::testing::sentGenParams();
+    CHECK_EQ(sent.size(), 1);
+    if (!sent.empty()) {
+        CHECK_EQ(sent[0].pattern, 0);
+        CHECK_EQ(sent[0].params.patternProbability, 100);
+    }
+}

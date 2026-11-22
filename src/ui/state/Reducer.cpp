@@ -315,6 +315,17 @@ void restoreVelocitySetDraft(UIState& state) {
 
 }
 
+// Draft := committed settings of the selected Pattern, or back to the grid page when none is
+// selected. Does not send anything.
+static void reloadPatternSettingsDraft(UIState& state) {
+    state.patternSettingsDirty = false;
+    if (state.selectedPattern >= state.patternCount) {
+        state.patternPage = PatternPage::GRID;
+        return;
+    }
+    state.patternSettingsDraft = state.patternSettings[state.selectedPattern];
+}
+
 void setBpm(UIState& state, int bpm) {
     state.bpm = std::max(40, std::min(255, bpm));
     commands::sendCommand(commands::Command::BPM_SET, state.bpm);
@@ -331,6 +342,12 @@ void setPlaying(UIState& state, bool playing) {
 
 void setCurrentView(UIState& state, ViewId viewId) {
     state.gotoPicker.active = false;  // a view change always closes the go-to picker
+    if (state.currentView == ViewId::PATTERNS && viewId != ViewId::PATTERNS) {
+        undoPatternSettings(state);  // leaving the Patterns view drops a pending settings draft
+    }
+    if (viewId == ViewId::PATTERNS && state.currentView != ViewId::PATTERNS) {
+        reloadPatternSettingsDraft(state);  // re-entering on the settings page shows the committed values
+    }
     const bool leavingSetView = state.currentView == ViewId::GATE_SET ||
                                 state.currentView == ViewId::PITCH_SET ||
                                 state.currentView == ViewId::VELOCITY_SET;
@@ -636,7 +653,104 @@ void syncVelocitySet(const UIState& state, uint8_t index) {
 }
 
 void setSelectedPattern(UIState& state, uint8_t index) {
-    state.selectedPattern = std::min(index, static_cast<uint8_t>(state.patternCount));
+    const uint8_t next = std::min(index, static_cast<uint8_t>(state.patternCount));
+    if (next != state.selectedPattern) undoPatternSettings(state);  // the draft belongs to the old Pattern
+    state.selectedPattern = next;
+    reloadPatternSettingsDraft(state);
+}
+
+void togglePatternPage(UIState& state) {
+    if (state.patternPage == PatternPage::SETTINGS) {
+        undoPatternSettings(state);
+        state.patternPage = PatternPage::GRID;
+        return;
+    }
+    if (state.selectedPattern >= state.patternCount) return;
+    state.patternPage = PatternPage::SETTINGS;
+    reloadPatternSettingsDraft(state);
+}
+
+void movePatternSettingField(UIState& state, int direction) {
+    const int last = static_cast<int>(PatternSettingField::COUNT) - 1;
+    const int next = std::clamp(static_cast<int>(state.selectedPatternSettingField) + direction, 0, last);
+    state.selectedPatternSettingField = static_cast<PatternSettingField>(next);
+}
+
+void adjustPatternSetting(UIState& state, int delta, bool coarse) {
+    if (state.patternPage != PatternPage::SETTINGS || delta == 0 ||
+        state.selectedPattern >= state.patternCount) return;
+    PatternSettings next = state.patternSettingsDraft;
+    const int step = coarse ? delta * 10 : delta;
+    auto order = [&](common::PlayingOrder o, common::PlayingOrder max) {
+        return static_cast<common::PlayingOrder>(
+            std::clamp(static_cast<int>(o) + delta, 0, static_cast<int>(max)));
+    };
+    switch (state.selectedPatternSettingField) {
+        case PatternSettingField::GATE_ORDER:
+            next.gateOrder = order(next.gateOrder, common::PlayingOrder::PENDULUM);
+            break;
+        case PatternSettingField::PITCH_ORDER:
+            next.pitchOrder = order(next.pitchOrder, common::PlayingOrder::RANDOM);
+            break;
+        case PatternSettingField::VELOCITY_ORDER:
+            next.velocityOrder = order(next.velocityOrder, common::PlayingOrder::RANDOM);
+            break;
+        case PatternSettingField::SCALE:
+            next.scale = static_cast<common::ScaleId>(std::clamp(
+                static_cast<int>(next.scale) + delta, 0,
+                static_cast<int>(common::ScaleId::MINOR_NATURAL)));
+            break;
+        case PatternSettingField::ROOT:  // wraps 0..11; coarse has no effect
+            next.scaleRoot = static_cast<uint8_t>((next.scaleRoot + delta % 12 + 12) % 12);
+            break;
+        case PatternSettingField::QUANTIZE:
+            next.quantize = static_cast<common::QuantizeMode>(std::clamp(
+                static_cast<int>(next.quantize) + delta, 0,
+                static_cast<int>(common::QuantizeMode::SKIP)));
+            break;
+        case PatternSettingField::PROBABILITY:
+            next.patternProbability = static_cast<uint8_t>(
+                std::clamp(static_cast<int>(next.patternProbability) + step, 0, 100));
+            break;
+        case PatternSettingField::HUMANIZE:  // 0 == off
+            next.humanizeRange = static_cast<uint8_t>(
+                std::clamp(static_cast<int>(next.humanizeRange) + step, 0, 64));
+            break;
+        case PatternSettingField::SEED:  // off, then 0, 1, 2, ...; below 0 clears to off
+            if (!next.seedSet) {
+                if (delta > 0) { next.seedSet = true; next.seed = 0; }
+            } else {
+                const long v = static_cast<long>(next.seed) + (coarse ? delta * 16 : delta);
+                if (v < 0) { next.seedSet = false; next.seed = 0; }
+                else next.seed = static_cast<uint32_t>(v);
+            }
+            break;
+        case PatternSettingField::COUPLING:
+            next.coupling = static_cast<common::CouplingMode>(std::clamp(
+                static_cast<int>(next.coupling) + delta, 0,
+                static_cast<int>(common::CouplingMode::LOCKED)));
+            break;
+        default: return;
+    }
+    if (next == state.patternSettingsDraft) return;
+    state.patternSettingsDraft = next;
+    state.patternSettingsDirty = next != state.patternSettings[state.selectedPattern];
+    sendGenParamsFrom(state.selectedPattern, next, state.gateSetOf(state.selectedPattern));
+}
+
+void commitPatternSettings(UIState& state) {
+    if (state.patternPage != PatternPage::SETTINGS || state.selectedPattern >= state.patternCount) return;
+    state.patternSettings[state.selectedPattern] = state.patternSettingsDraft;
+    state.patternSettingsDirty = false;
+}
+
+void undoPatternSettings(UIState& state) {
+    if (!state.patternSettingsDirty) return;
+    if (state.selectedPattern < state.patternCount) {
+        state.patternSettingsDraft = state.patternSettings[state.selectedPattern];
+        sendPatternGenParams(state, state.selectedPattern);
+    }
+    state.patternSettingsDirty = false;
 }
 
 void setSelectedPatternSet(UIState& state, PatternSet patternSet) {
@@ -669,6 +783,7 @@ void addPattern(UIState& state) {
 
 void removePattern(UIState& state, uint8_t index) {
     if (state.patternCount <= 1 || index >= state.patternCount) return;
+    undoPatternSettings(state);  // a pending draft is dropped while its Pattern still exists
 
     const uint16_t lowerMask = index == 0 ? 0 : static_cast<uint16_t>((1u << index) - 1);
     const uint16_t lower = state.activePatterns & lowerMask;
@@ -691,6 +806,7 @@ void removePattern(UIState& state, uint8_t index) {
     state.selectedPattern = std::min(state.selectedPattern,
                                      static_cast<uint8_t>(state.patternCount - 1));
     commands::sendCommand(commands::Command::PATTERN_REMOVE, index);
+    reloadPatternSettingsDraft(state);
 }
 
 void togglePatternActive(UIState& state, uint8_t index) {
@@ -1010,6 +1126,11 @@ void requestSave(UIState& state) {
 void applyGlobal(UIState& state, KeyId id) {
     if (id == KeyId::SPACE) {
         setPlaying(state, !state.playing);
+        return;
+    }
+    // F3 is the Patterns view's own key: inside it, it switches between its two pages.
+    if (id == KeyId::F3 && state.currentView == ViewId::PATTERNS) {
+        togglePatternPage(state);
         return;
     }
 
