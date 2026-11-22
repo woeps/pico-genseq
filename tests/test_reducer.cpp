@@ -360,7 +360,7 @@ TEST(sync_pitch_set_sends_configured_pitches) {
     }
 }
 
-// --- Pattern settings (rework-the-relations-between-sets task 6) ---------------
+// --- Pattern settings ---------------
 
 TEST(new_pattern_gets_default_pattern_settings_and_sends_them) {
     state::UIState s;
@@ -458,7 +458,7 @@ TEST(set_context_pattern_is_set_by_enter_in_patterns_and_cleared_by_f_keys_and_c
     CHECK_EQ(viaF5.setContextPattern, state::UIState::NO_CONTEXT_PATTERN);
 }
 
-// --- Pattern settings page (rework-the-relations-between-sets task 9.1) ---------------------
+// --- Pattern settings page ---------------------
 
 namespace {
 state::UIState settingsPageState() {

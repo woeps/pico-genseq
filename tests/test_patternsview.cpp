@@ -161,7 +161,7 @@ TEST(patternsview_renders_all_four_pixels_but_highlights_only_selected_sets) {
     CHECK_EQ(hardware::testing::pixelAt(1, 6), 0x0000FF00);
 }
 
-// --- Pattern settings page (rework-the-relations-between-sets task 9.2) --------------------
+// --- Pattern settings page --------------------
 
 TEST(patternsview_tab_toggles_between_grid_and_settings_page) {
     Fixture f;

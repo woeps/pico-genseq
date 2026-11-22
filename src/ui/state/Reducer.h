@@ -38,7 +38,7 @@ void addPattern(UIState& state);
 void removePattern(UIState& state, uint8_t index);
 void togglePatternActive(UIState& state, uint8_t index);
 
-// --- Pattern settings page (rework-the-relations-between-sets) ---------------------------
+// --- Pattern settings page ---------------------------
 // Switch the Patterns view between its grid page and its settings page. Opening the settings page
 // copies the selected Pattern's committed settings into the draft; closing it discards a pending
 // draft. No-op on the "new pattern" slot.

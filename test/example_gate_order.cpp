@@ -1,4 +1,4 @@
-// Gate playing order (rework-the-relations-between-sets task 3): GateSet::advance().
+// Gate playing order: GateSet::advance().
 // Own main(), excluded from the glob.
 
 #include "common/gate_set.h"
