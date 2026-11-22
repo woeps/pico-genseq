@@ -92,10 +92,6 @@ void GateSetView::render(const state::UIState& state)
             ledMatrix.drawLabel("LEn", 0xFFFFEE00);
             ledMatrix.drawNumber(state.gateSetDraft.gateLength, 0xFFFF0011);
             break;
-        case state::GateSetProperty::PROBABILITY:
-            ledMatrix.drawLabel("Prb", 0xFFFFEE00);
-            ledMatrix.drawNumber(state.gateSetDraft.patternProbability, 0xFFFF0011);
-            break;
         case state::GateSetProperty::STEP_GRID: {
             // R9 per-step grid: show which step is selected, its gate state, and
             // its probability (or INHERIT). Label "s<NN>"; the gate is shown as a

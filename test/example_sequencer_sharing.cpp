@@ -183,17 +183,17 @@ UIState makeState(bool shared, common::PlayingOrder order) {
     for (uint8_t i = 0; i < sets; ++i) {
         PitchSetConfig& n = s.noteLib.slots[i];
         n.count = 5;
-        n.order = order;
         const uint8_t pitches[5] = {60, 62, 65, 67, 71};
         for (uint8_t j = 0; j < 5; ++j) n.pitches[j] = pitches[j];
         VelocitySetConfig& v = s.velocityLib.slots[i];
         v.count = 3;
-        v.order = order;
         v.velocities[0] = 100;
         v.velocities[1] = 70;
         v.velocities[2] = 90;
     }
     for (uint8_t p = 0; p < 3; ++p) {
+        s.patternSettings[p].pitchOrder = order;
+        s.patternSettings[p].velocityOrder = order;
         s.patternRefs[p].gate = p;
         s.patternRefs[p].note = shared ? 0 : p;
         s.patternRefs[p].velocity = shared ? 0 : p;
@@ -204,7 +204,6 @@ UIState makeState(bool shared, common::PlayingOrder order) {
 std::vector<uint8_t> runStream(bool shared, common::PlayingOrder order) {
     Rig rig;
     UIState s = makeState(shared, order);
-    syncPatternSettingsFromSets(s);  // what a boot load does
     restoreSequencerFromState(s);  // seed core1 exactly as boot does
     rig.base = rig.clock.nowMicros();
     setPlaying(s, true);
@@ -265,7 +264,6 @@ struct EditRig {
         beginGateSetEdit(s);
         commitGateSetEdit(s);
         s.patternRefs[1] = s.patternRefs[0];  // patterns 0 and 1 share every slot-0 set
-        syncPatternSettingsFromSets(s);
         restoreSequencerFromState(s);
         rig.base = rig.clock.nowMicros();
         setPlaying(s, true);

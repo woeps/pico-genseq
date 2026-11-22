@@ -29,28 +29,16 @@ void toGateRecord(const GateSetConfig& gate, persistence::GateSetRecord& g) {
     for (uint8_t j = 0; j < gridSteps; ++j) g.gateStates[j] = gate.gateStates[j];
     g.stepProbCount = gridSteps;
     for (uint8_t j = 0; j < gridSteps; ++j) g.stepProbability[j] = gate.stepProbability[j];
-    g.patternProbability = gate.patternProbability;
 }
 
 void toNoteRecord(const PitchSetConfig& pitch, persistence::NoteSetRecord& n) {
     n.count = pitch.count > persistence::MAX_SET_LEN ? persistence::MAX_SET_LEN : pitch.count;
-    n.order = static_cast<uint8_t>(pitch.order);
     for (uint8_t j = 0; j < n.count; j++) n.pitches[j] = pitch.pitches[j];
-    // Scale constraint (generative-engine-expansion R8/R10) lives with the note set.
-    n.scale = static_cast<uint8_t>(pitch.scale);
-    n.scaleRoot = pitch.scaleRoot;
-    n.quantize = static_cast<uint8_t>(pitch.quantize);
 }
 
 void toVelocityRecord(const VelocitySetConfig& vel, persistence::VelocitySetRecord& v) {
     v.count = vel.count > persistence::MAX_SET_LEN ? persistence::MAX_SET_LEN : vel.count;
-    v.order = static_cast<uint8_t>(vel.order);
     for (uint8_t j = 0; j < v.count; j++) v.velocities[j] = vel.velocities[j];
-    // humanize / seed / coupling (R3/R4/R5) live with the velocity set.
-    v.humanizeRange = vel.humanizeRange;
-    v.seedSet = vel.seedSet ? 1 : 0;
-    v.seed = vel.seed;
-    v.coupling = static_cast<uint8_t>(vel.coupling);
 }
 
 GateSetConfig fromGateRecord(const persistence::GateSetRecord& g) {
@@ -91,31 +79,20 @@ GateSetConfig fromGateRecord(const persistence::GateSetRecord& g) {
     for (uint8_t j = 0; j < g.stepProbCount && j < MAX_GRID_STEPS; ++j) {
         gate.stepProbability[j] = g.stepProbability[j];
     }
-    gate.patternProbability = g.patternProbability;
     return gate;
 }
 
 PitchSetConfig fromNoteRecord(const persistence::NoteSetRecord& n) {
     PitchSetConfig pitch{};
     pitch.count = n.count > MAX_PITCHES ? MAX_PITCHES : n.count;
-    pitch.order = static_cast<common::PlayingOrder>(n.order);
     for (uint8_t j = 0; j < pitch.count; j++) pitch.pitches[j] = n.pitches[j];
-    // A legacy record carries defaults (CHROMATIC/0/NEAREST): no scale constraint.
-    pitch.scale = static_cast<common::ScaleId>(n.scale);
-    pitch.scaleRoot = n.scaleRoot;
-    pitch.quantize = static_cast<common::QuantizeMode>(n.quantize);
     return pitch;
 }
 
 VelocitySetConfig fromVelocityRecord(const persistence::VelocitySetRecord& v) {
     VelocitySetConfig vel{};
     vel.count = v.count > MAX_VELOCITIES ? MAX_VELOCITIES : v.count;
-    vel.order = static_cast<common::PlayingOrder>(v.order);
     for (uint8_t j = 0; j < vel.count; j++) vel.velocities[j] = v.velocities[j];
-    vel.humanizeRange = v.humanizeRange;
-    vel.seedSet = v.seedSet != 0;
-    vel.seed = v.seed;
-    vel.coupling = static_cast<common::CouplingMode>(v.coupling);
     return vel;
 }
 
@@ -153,6 +130,26 @@ void toPersistableConfig(const UIState& state, persistence::PersistableConfig& c
         if ((state.velocityLib.occupied >> s) & 1u) {
             toVelocityRecord(state.velocityLib.slots[s], cfg.velocitySets[s]);
         }
+    }
+
+    // Until the save format carries the settings per pattern, the playback settings are stored in
+    // the legacy fields of the Set records a pattern references. Descending order, so the lowest
+    // pattern wins when several patterns share a Set with different settings.
+    for (uint8_t i = count; i-- > 0;) {
+        const PatternSettings& ps = state.patternSettings[i];
+        const PatternRefs& r = state.patternRefs[i];
+        persistence::NoteSetRecord& n = cfg.noteSets[r.note];
+        n.order = static_cast<uint8_t>(ps.pitchOrder);
+        n.scale = static_cast<uint8_t>(ps.scale);
+        n.scaleRoot = ps.scaleRoot;
+        n.quantize = static_cast<uint8_t>(ps.quantize);
+        cfg.gateSets[r.gate].patternProbability = ps.patternProbability;
+        persistence::VelocitySetRecord& v = cfg.velocitySets[r.velocity];
+        v.order = static_cast<uint8_t>(ps.velocityOrder);
+        v.humanizeRange = ps.humanizeRange;
+        v.seedSet = ps.seedSet ? 1 : 0;
+        v.seed = ps.seed;
+        v.coupling = static_cast<uint8_t>(ps.coupling);
     }
 
     for (uint8_t i = 0; i < count; i++) {
@@ -233,8 +230,26 @@ void applyPersistableConfig(UIState& state,
     state.selectedVelocitySlot = state.patternRefs[0].velocity;
 
     state.activePatterns = activeMask;
-    for (uint8_t i = 0; i < MAX_PATTERNS; i++) state.patternSettings[i] = PatternSettings{};
-    syncPatternSettingsFromSets(state);  // the Sets still carry the settings in the save format
+    // Inverse of the above: a pattern's settings are those stored with the Sets it references.
+    for (uint8_t i = 0; i < MAX_PATTERNS; i++) {
+        PatternSettings ps{};
+        if (i < count) {
+            const PatternRefs& r = state.patternRefs[i];
+            const persistence::NoteSetRecord& n = cfg.noteSets[r.note];
+            ps.pitchOrder = static_cast<common::PlayingOrder>(n.order);
+            ps.scale = static_cast<common::ScaleId>(n.scale);
+            ps.scaleRoot = n.scaleRoot;
+            ps.quantize = static_cast<common::QuantizeMode>(n.quantize);
+            ps.patternProbability = cfg.gateSets[r.gate].patternProbability;
+            const persistence::VelocitySetRecord& v = cfg.velocitySets[r.velocity];
+            ps.velocityOrder = static_cast<common::PlayingOrder>(v.order);
+            ps.humanizeRange = v.humanizeRange;
+            ps.seedSet = v.seedSet != 0;
+            ps.seed = v.seed;
+            ps.coupling = static_cast<common::CouplingMode>(v.coupling);
+        }
+        state.patternSettings[i] = ps;
+    }
     // Instruments. The codec guarantees a consistent record; a hand-built config with no
     // occupied Instrument (or no saved patterns) gets one Instrument on channel 1 playing every
     // pattern, the pre-Instrument behaviour.

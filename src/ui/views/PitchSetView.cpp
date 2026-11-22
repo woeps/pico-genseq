@@ -14,10 +14,6 @@ namespace {
 constexpr char NOTE_LETTERS[] = {'c', 'c', 'd', 'd', 'e', 'f', 'f', 'g', 'g', 'a', 'a', 'b'};
 constexpr bool NOTE_SHARPS[]  = {false, true, false, true, false, false, true, false, true, false, true, false};
 
-// Pitch-class names for the scale ROOT field (0..11).
-constexpr char ROOT_LETTERS[] = {'c', 'c', 'd', 'd', 'e', 'f', 'f', 'g', 'g', 'a', 'a', 'b'};
-constexpr bool ROOT_SHARPS[]  = {false, true, false, true, false, false, true, false, true, false, true, false};
-
 void midiToNoteName(uint8_t midi, char (&out)[4]) {
     const int octave = (midi / 12) - 1;  // MIDI 60 -> octave 4, range -1..9
     const uint8_t noteIndex = midi % 12;
@@ -31,27 +27,6 @@ void midiToNoteName(uint8_t midi, char (&out)[4]) {
         out[3] = ' ';
     }
 }
-
-constexpr uint8_t ORDER_COUNT = 4;
-constexpr char ORDER_LABELS[ORDER_COUNT][4] = {
-    "Fwd",  // FORWARDS
-    "Bwd",  // BACKWARDS
-    "Pnd",  // PENDULUM
-    "Rnd",  // RANDOM
-};
-
-constexpr char SCALE_LABELS[3][4] = {
-    "cro",  // CHROMATIC (no constraint)
-    "maj",  // MAJOR
-    "min",  // MINOR_NATURAL
-};
-
-constexpr char QUANTIZE_LABELS[4][4] = {
-    "nea",  // NEAREST
-    "dwn",  // DOWN
-    "up ",  // UP
-    "skp",  // SKIP
-};
 
 } // namespace
 
@@ -102,26 +77,9 @@ void PitchSetView::render(const state::UIState& state)
     const uint8_t field = state.selectedPitchSetField;
     const auto& draft = state.pitchSetDraft;
 
-    if (field == state::PITCH_SET_FIELD_SCALE) {
-        ledMatrix.drawLabel("Scl", 0xFFFFEE00);
-        ledMatrix.drawValueText(SCALE_LABELS[static_cast<uint8_t>(draft.scale)], 0xFFFF0011);
-    } else if (field == state::PITCH_SET_FIELD_ROOT) {
-        ledMatrix.drawLabel("rut", 0xFFFFEE00);
-        // Root pitch class via drawNote's layout: [0] letter, [1] octave (none
-        // for a pitch class), [2] sharp marker -> the same sharp dot as pitches.
-        char rootName[4] = {ROOT_LETTERS[draft.scaleRoot], ' ',
-                            ROOT_SHARPS[draft.scaleRoot] ? '#' : ' ', ' '};
-        ledMatrix.drawNote(rootName, 0xFFFF0011);
-    } else if (field == state::PITCH_SET_FIELD_QUANTIZE) {
-        ledMatrix.drawLabel("qnt", 0xFFFFEE00);
-        ledMatrix.drawValueText(QUANTIZE_LABELS[static_cast<uint8_t>(draft.quantize)], 0xFFFF0011);
-    } else if (field == state::PITCH_SET_FIELD_COUNT) {
+    if (field == state::PITCH_SET_FIELD_COUNT) {
         ledMatrix.drawLabel("Cnt", 0xFFFFEE00);
         ledMatrix.drawNumber(draft.count, 0xFFFF0011);
-    } else if (field == state::PITCH_SET_FIELD_ORDER) {
-        const uint8_t orderIdx = static_cast<uint8_t>(draft.order);
-        ledMatrix.drawLabel("Ord", 0xFFFFEE00);
-        ledMatrix.drawValueText(ORDER_LABELS[orderIdx], 0xFFFF0011);
     } else {
         const uint8_t pitchIndex = field - state::PITCH_SET_FIELD_PITCH_BASE;
         if (pitchIndex < draft.count) {
@@ -137,19 +95,19 @@ void PitchSetView::render(const state::UIState& state)
             }
             ledMatrix.drawLabel(posLabel, 0xFFFFEE00);
 
-            // Read-only scale-membership cue (R8): while a pitch position is
-            // selected AND a scale is active, light a dedicated pixel showing
-            // whether the displayed pitch is in scale. Computed via the SAME
-            // common::scale library the sequencer uses at emission (R8.4), so the
-            // cue and the audible result never disagree. The pixel at (14,0) is
-            // distinct from the dirty-draft pixel at (15,0) (R8.2). When no scale
-            // is active the render is byte-identical to before (R8.5): no cue.
-            if (draft.scale != common::ScaleId::CHROMATIC) {
-                const uint16_t mask =
-                    common::scale::membershipMask(draft.scale, draft.scaleRoot);
-                const bool inScale = common::scale::inScale(mask, draft.pitches[pitchIndex]);
-                // Green = in scale, red = out of scale (pixels are 0x00GGRRBB).
-                ledMatrix.setPixel(14, 0, inScale ? 0x00FF0000 : 0x0000FF00);
+            // Read-only scale-membership cue (R8): the scale comes from the Pattern the editor
+            // was opened from. Hidden without one (F4 to F6) or while the scale is CHROMATIC.
+            // Computed with the same common::scale library the sequencer uses at emission, so
+            // the cue and the audible result never disagree. Pixel (14,0) is distinct from the
+            // dirty-draft pixel at (15,0).
+            if (state.setContextPattern < state.patternCount) {
+                const state::PatternSettings& ps = state.patternSettings[state.setContextPattern];
+                if (ps.scale != common::ScaleId::CHROMATIC) {
+                    const uint16_t mask = common::scale::membershipMask(ps.scale, ps.scaleRoot);
+                    const bool inScale = common::scale::inScale(mask, draft.pitches[pitchIndex]);
+                    // Green = in scale, red = out of scale (pixels are 0x00GGRRBB).
+                    ledMatrix.setPixel(14, 0, inScale ? 0x00FF0000 : 0x0000FF00);
+                }
             }
         }
     }

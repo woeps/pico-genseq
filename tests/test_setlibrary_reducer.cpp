@@ -108,7 +108,7 @@ TEST(edit_of_unused_set_sends_nothing) {
     CHECK_EQ(commands::testing::sentCommands().size(), 0);
 }
 
-TEST(commit_stores_into_the_slot_and_sends_gen_params_to_every_user) {
+TEST(commit_stores_into_the_slot_and_a_velocity_set_sends_no_gen_params) {
     state::UIState s = sharedState();
     s.selectedVelocitySlot = 0;
     state::beginVelocitySetEdit(s);
@@ -122,8 +122,24 @@ TEST(commit_stores_into_the_slot_and_sends_gen_params_to_every_user) {
     CHECK_EQ(s.velocityLib.slots[0].velocities[0], 105);
     CHECK_EQ(s.velocitySetOf(1).velocities[0], 105);  // pattern 1 shares the slot
     CHECK_EQ(s.velocitySetOf(2).velocities[0], 100);  // pattern 2 owns another slot
-    CHECK_EQ(commands::testing::countOf(Command::GEN_PARAMS_SET), 2);
+    CHECK_EQ(commands::testing::countOf(Command::GEN_PARAMS_SET), 0);  // no gen-param field left
+}
+
+TEST(gate_commit_sends_gen_params_to_every_user_in_one_batch) {
+    state::UIState s = sharedState();
+    s.selectedGateSlot = 0;
+    state::beginGateSetEdit(s);
+    s.selectedGateSetProperty = state::GateSetProperty::NOTE_LENGTH;
+    state::adjustGateSetValue(s, 1);  // EIGHTH: the step length changes
+    commands::testing::reset();
+
+    state::commitGateSetEdit(s);
+
+    CHECK_EQ(commands::testing::countOf(Command::GEN_PARAMS_SET), 2);  // patterns 0 and 1
     CHECK_EQ(commands::testing::countOf(Command::BATCH_BEGIN), 1);
+    const auto& sent = commands::testing::sentGenParams();
+    CHECK_EQ(sent.size(), 2);
+    if (sent.size() == 2) CHECK_EQ(sent[0].params.stepLength, 12);
 }
 
 TEST(selecting_another_slot_discards_the_draft_and_resends_the_committed_set) {
@@ -272,25 +288,31 @@ TEST(add_pattern_sends_gen_params_for_its_referenced_sets) {
     CHECK_EQ(commands::testing::countOf(Command::GEN_PARAMS_SET), 1);
 }
 
-// Pattern settings follow a Set reference: assigning, committing and undoing send the committed
-// settings of the pattern.
-TEST(assign_ref_and_commit_send_the_committed_pattern_settings) {
+// A reference change sends the pattern's own settings (taken from patternSettings) to core1.
+TEST(assign_ref_sends_the_patterns_own_settings) {
     state::UIState s = sharedState();
+    s.patternSettings[2].pitchOrder = common::PlayingOrder::PENDULUM;
+    s.patternSettings[0].pitchOrder = common::PlayingOrder::BACKWARDS;
     commands::testing::reset();
-    state::assignSetRef(s, 2, state::SetType::NOTE, 1);
+    state::assignSetRef(s, 2, state::SetType::NOTE, 0);
     const auto& sent = commands::testing::sentGenParams();
     CHECK_EQ(sent.size(), 1);
-    if (!sent.empty()) CHECK_EQ(sent[0].pattern, 2);
+    if (!sent.empty()) {
+        CHECK_EQ(sent[0].pattern, 2);
+        CHECK(sent[0].params.pitchOrder == common::PlayingOrder::PENDULUM);
+    }
+}
 
-    // A committed Set edit keeps playback unchanged: the Set's settings reach patternSettings.
+TEST(committing_a_set_edit_leaves_pattern_settings_alone) {
+    state::UIState s = sharedState();
+    s.patternSettings[1].humanizeRange = 7;
     s.selectedVelocitySlot = 0;
     state::beginVelocitySetEdit(s);
-    s.selectedVelocitySetField = state::VELOCITY_SET_FIELD_HUMANIZE;
-    state::adjustVelocitySetValue(s, 3);
+    s.selectedVelocitySetField = state::VELOCITY_SET_FIELD_VELOCITY_BASE;
+    state::adjustVelocitySetValue(s, 5);
+    CHECK(s.velocitySetDirty);
     state::commitVelocitySetEdit(s);
-    CHECK_EQ(s.patternSettings[0].humanizeRange, 3);
-    CHECK_EQ(s.patternSettings[1].humanizeRange, 3);
-    CHECK_EQ(s.patternSettings[2].humanizeRange, 0);
+    CHECK_EQ(s.patternSettings[1].humanizeRange, 7);
 }
 
 // --- Go to pattern (task 5) ---------------------------------------------------

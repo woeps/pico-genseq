@@ -62,7 +62,7 @@ UIState freshState() {
 void test_navigation_into_grid() {
     UIState s = freshState();
     check(s.selectedGateSetProperty == GateSetProperty::ALGORITHM, "begins on ALGORITHM");
-    for (int i = 0; i < 7; ++i) moveGateSetProperty(s, 1);  // -> STEP_GRID (8th property)
+    for (int i = 0; i < 6; ++i) moveGateSetProperty(s, 1);  // -> STEP_GRID (7th property)
     check(s.selectedGateSetProperty == GateSetProperty::STEP_GRID, "reaches STEP_GRID");
     check(s.selectedGateStep == 0, "grid lands on step 0");
     moveGateSetProperty(s, 1);
@@ -70,8 +70,8 @@ void test_navigation_into_grid() {
     moveGateSetProperty(s, -1);
     check(s.selectedGateStep == 0, "LEFT walks back");
     moveGateSetProperty(s, -1);
-    check(s.selectedGateSetProperty == GateSetProperty::PROBABILITY,
-          "LEFT past step 0 exits the grid to PROBABILITY");
+    check(s.selectedGateSetProperty == GateSetProperty::LENGTH,
+          "LEFT past step 0 exits the grid to LENGTH");
 }
 
 // ENTER toggles the selected step's gate.
@@ -171,26 +171,12 @@ void test_persist_roundtrip() {
           "manual gate state survives save/load");
 }
 
-// Per-Pattern PROBABILITY field: 0..100, clear-to-100 (R2/R10).
-void test_pattern_probability_field() {
-    UIState s = freshState();
-    s.selectedGateSetProperty = GateSetProperty::PROBABILITY;
-    check(s.gateSetDraft.patternProbability == 100, "per-Pattern probability default 100");
-    adjustGateSetValue(s, -30, false);
-    check(s.gateSetDraft.patternProbability == 70, "-30 -> 70");
-    adjustGateSetValue(s, 100, false);
-    check(s.gateSetDraft.patternProbability == 100, "clamps at 100 (clear-to-default)");
-    adjustGateSetValue(s, -100, false);
-    check(s.gateSetDraft.patternProbability == 0, "clamps at 0");
-}
-
 }  // namespace
 
 int main() {
     test_navigation_into_grid();
     test_gate_toggle();
     test_probability_ladder();
-    test_pattern_probability_field();
     test_generator_reseeds_gates_keeps_probability();
     test_generator_only_byte_identical();
     test_persist_roundtrip();

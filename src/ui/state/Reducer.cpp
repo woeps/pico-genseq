@@ -14,8 +14,6 @@ namespace {
 // Gen-params senders (defined further down, used by the restore helpers).
 void sendPatternGenParams(const UIState& state, uint8_t patternIndex);
 void previewGateGenParams(const UIState& s);
-void previewPitchGenParams(const UIState& s);
-void previewVelocityGenParams(const UIState& s);
 void sendPitchSetConfig(uint8_t patternIndex, const PitchSetConfig& config);
 void sendVelocitySetConfig(uint8_t patternIndex, const VelocitySetConfig& config);
 void sendGenParamsFrom(uint8_t patternIndex, const PatternSettings& settings,
@@ -28,7 +26,6 @@ constexpr GateSetProperty EUCLIDEAN_PROPERTIES[] = {
     GateSetProperty::ROTATION,
     GateSetProperty::NOTE_LENGTH,
     GateSetProperty::LENGTH,
-    GateSetProperty::PROBABILITY,  // R2/R10 per-Pattern probability
     GateSetProperty::STEP_GRID,  // R9 per-step grid, last so it sits after the generator
 };
 
@@ -168,31 +165,14 @@ bool slotOccupied(const UIState& s, SetType type, uint8_t slot) {
     return slot < SET_LIBRARY_SIZE && ((occupiedMask(s, type) >> slot) & 1u);
 }
 
-// Generation Parameters for every user pattern of the slot. A non-null draft pointer
-// replaces that stream's committed config (live preview); null uses the committed one.
-void sendGenParamsToUsers(const UIState& s, SetType type, uint8_t slot,
-                          const GateSetConfig* gateDraft, const PitchSetConfig* pitchDraft,
-                          const VelocitySetConfig* velocityDraft) {
-    const uint16_t users = usersOf(s, type, slot);
+// Generation Parameters for every user pattern of a Gate Set slot (stepLength and per-step
+// probability are Gate Set values). A non-null draft replaces the committed Gate Set (live
+// preview); null uses the committed one.
+void sendGenParamsToUsers(const UIState& s, uint8_t slot, const GateSetConfig* gateDraft) {
+    const uint16_t users = usersOf(s, SetType::GATE, slot);
     for (uint8_t p = 0; p < s.patternCount; ++p) {
         if (!((users >> p) & 1u)) continue;
-        // Transitional: a Set draft still carries playback settings; overlay them for the preview.
-        PatternSettings settings = s.patternSettings[p];
-        if (pitchDraft) {
-            settings.pitchOrder = pitchDraft->order;
-            settings.scale = pitchDraft->scale;
-            settings.scaleRoot = pitchDraft->scaleRoot;
-            settings.quantize = pitchDraft->quantize;
-        }
-        if (gateDraft) settings.patternProbability = gateDraft->patternProbability;
-        if (velocityDraft) {
-            settings.velocityOrder = velocityDraft->order;
-            settings.humanizeRange = velocityDraft->humanizeRange;
-            settings.seedSet = velocityDraft->seedSet;
-            settings.seed = velocityDraft->seed;
-            settings.coupling = velocityDraft->coupling;
-        }
-        sendGenParamsFrom(p, settings, gateDraft ? *gateDraft : s.gateSetOf(p));
+        sendGenParamsFrom(p, s.patternSettings[p], gateDraft ? *gateDraft : s.gateSetOf(p));
     }
 }
 
@@ -259,16 +239,13 @@ void restoreGateSetDraft(UIState& state) {
     BatchScope batch(setCommandCount(state, SetType::GATE, slot) + userCount(state, SetType::GATE, slot));
     sendGateToUsers(state, slot, state.gateSetDraft);
     // drop the previewed draft gen-params
-    sendGenParamsToUsers(state, SetType::GATE, slot, nullptr, nullptr, nullptr);
+    sendGenParamsToUsers(state, slot, nullptr);
 }
 
 void sendPitchSetConfig(uint8_t patternIndex, const PitchSetConfig& config) {
     std::vector<uint8_t> pitches(config.pitches.begin(),
                                  config.pitches.begin() + config.count);
     commands::sendPitchSet(patternIndex, config.count, pitches);
-    // NOTE (task 8/10.4): the scale fields (scale/scaleRoot/quantize) are carried
-    // to core1 by sendPatternGenParams() on commit (GEN_PARAMS_SET transport),
-    // not here — this function sends only the pitch set itself.
 }
 
 
@@ -276,8 +253,6 @@ void sendVelocitySetConfig(uint8_t patternIndex, const VelocitySetConfig& config
     std::vector<uint8_t> velocities(config.velocities.begin(),
                                     config.velocities.begin() + config.count);
     commands::sendVelocitySet(patternIndex, config.count, velocities);
-    // NOTE (task 10/10.4): humanize/seed/coupling are carried to core1 by
-    // sendPatternGenParams() on commit (GEN_PARAMS_SET transport), not here.
 }
 
 // Assemble the GenerationParameters of a pattern from its settings plus the Gate Set's
@@ -314,24 +289,12 @@ void sendPatternGenParams(const UIState& state, uint8_t patternIndex) {
                       state.gateSetOf(patternIndex));
 }
 
-// Live preview while editing: the one stream being edited contributes its DRAFT,
-// the other two their committed configs. Gen-param fields then sound as soon as
-// they change, exactly like gate/pitch/velocity material edits already do; ENTER
-// keeps them, ESC sends the committed values back.
+// Live preview while editing a Gate Set: its draft contributes stepLength and the per-step
+// probabilities. ENTER keeps them, ESC sends the committed values back.
 void previewGateGenParams(const UIState& s) {
     const uint8_t slot = s.selectedGateSlot;
     BatchScope batch(userCount(s, SetType::GATE, slot));
-    sendGenParamsToUsers(s, SetType::GATE, slot, &s.gateSetDraft, nullptr, nullptr);
-}
-void previewPitchGenParams(const UIState& s) {
-    const uint8_t slot = s.selectedNoteSlot;
-    BatchScope batch(userCount(s, SetType::NOTE, slot));
-    sendGenParamsToUsers(s, SetType::NOTE, slot, nullptr, &s.pitchSetDraft, nullptr);
-}
-void previewVelocityGenParams(const UIState& s) {
-    const uint8_t slot = s.selectedVelocitySlot;
-    BatchScope batch(userCount(s, SetType::VELOCITY, slot));
-    sendGenParamsToUsers(s, SetType::VELOCITY, slot, nullptr, nullptr, &s.velocitySetDraft);
+    sendGenParamsToUsers(s, slot, &s.gateSetDraft);
 }
 
 void restorePitchSetDraft(UIState& state) {
@@ -339,9 +302,7 @@ void restorePitchSetDraft(UIState& state) {
     if (!state.pitchSetDirty || !slotOccupied(state, SetType::NOTE, slot)) return;
     state.pitchSetDraft = state.noteLib.slots[slot];
     state.pitchSetDirty = false;
-    BatchScope batch(setCommandCount(state, SetType::NOTE, slot) + userCount(state, SetType::NOTE, slot));
     sendPitchToUsers(state, slot, state.pitchSetDraft);
-    sendGenParamsToUsers(state, SetType::NOTE, slot, nullptr, nullptr, nullptr);
 }
 
 void restoreVelocitySetDraft(UIState& state) {
@@ -349,9 +310,7 @@ void restoreVelocitySetDraft(UIState& state) {
     if (!state.velocitySetDirty || !slotOccupied(state, SetType::VELOCITY, slot)) return;
     state.velocitySetDraft = state.velocityLib.slots[slot];
     state.velocitySetDirty = false;
-    BatchScope batch(setCommandCount(state, SetType::VELOCITY, slot) + userCount(state, SetType::VELOCITY, slot));
     sendVelocityToUsers(state, slot, state.velocitySetDraft);
-    sendGenParamsToUsers(state, SetType::VELOCITY, slot, nullptr, nullptr, nullptr);
 }
 
 }
@@ -372,6 +331,10 @@ void setPlaying(UIState& state, bool playing) {
 
 void setCurrentView(UIState& state, ViewId viewId) {
     state.gotoPicker.active = false;  // a view change always closes the go-to picker
+    const bool leavingSetView = state.currentView == ViewId::GATE_SET ||
+                                state.currentView == ViewId::PITCH_SET ||
+                                state.currentView == ViewId::VELOCITY_SET;
+    if (leavingSetView && viewId != state.currentView) state.setContextPattern = UIState::NO_CONTEXT_PATTERN;
     if (state.currentView == ViewId::GATE_SET && viewId != ViewId::GATE_SET) {
         restoreGateSetDraft(state);
     }
@@ -470,11 +433,6 @@ void adjustGateSetValue(UIState& state, int delta, bool coarse) {
                 case GateSetProperty::LENGTH:
                     next.gateLength = std::clamp(static_cast<int>(next.gateLength) + step, 0, 100);
                     break;
-                case GateSetProperty::PROBABILITY:
-                    // Per-Pattern Step Probability (R2/R10), 0..100; 100 == today.
-                    next.patternProbability = static_cast<uint8_t>(
-                        std::clamp(static_cast<int>(next.patternProbability) + step, 0, 100));
-                    break;
                 case GateSetProperty::STEP_GRID: {
                     // UP/DOWN cycles the SELECTED step's probability through the
                     // ladder INHERIT -> 0 -> 10 -> ... -> 100 (R9.4). INHERIT is a
@@ -512,17 +470,17 @@ void adjustGateSetValue(UIState& state, int delta, bool coarse) {
     state.gateSetDraft = next;
     state.gateSetDirty = next != state.gateLib.slots[state.selectedGateSlot];
     const GateSetProperty prop = state.selectedGateSetProperty;
-    // Probability edits (per-Pattern PRB, per-step grid probability) do not change
+    // Probability edits (per-step grid probability) do not change
     // the gate array. Resending it would rebuild core1's GateSet at step 0 and
     // fire that step's note on every scrub (bench report 2026-11-20), so only a
     // gate-structure change sends the array.
-    if (prop != GateSetProperty::PROBABILITY && prop != GateSetProperty::STEP_GRID) {
+    if (prop != GateSetProperty::STEP_GRID) {
         sendGateToUsers(state, state.selectedGateSlot, next);  // one command, no frame needed
     }
     // Fields that feed the gen-params (probabilities; STEPS bounds the per-step
     // array; NOTE_LENGTH sets stepLength) preview live instead of on ENTER only.
-    if (prop == GateSetProperty::PROBABILITY || prop == GateSetProperty::STEP_GRID ||
-        prop == GateSetProperty::STEPS || prop == GateSetProperty::NOTE_LENGTH) {
+    if (prop == GateSetProperty::STEP_GRID || prop == GateSetProperty::STEPS ||
+        prop == GateSetProperty::NOTE_LENGTH) {
         previewGateGenParams(state);
     }
 }
@@ -547,11 +505,9 @@ void commitGateSetEdit(UIState& state) {
     if (!slotOccupied(state, SetType::GATE, slot)) return;
     state.gateLib.slots[slot] = state.gateSetDraft;
     state.gateSetDirty = false;
-    syncPatternSettingsFromSets(state);  // transitional: Sets still carry the settings
-    // task 10.4: transmit the full gen-params of every pattern using this set on commit
-    // (gate carries per-Pattern/per-step probability + stepLength).
+    // Transmit the gen-params of every pattern using this set (stepLength, per-step probability).
     BatchScope batch(userCount(state, SetType::GATE, slot));
-    sendGenParamsToUsers(state, SetType::GATE, slot, nullptr, nullptr, nullptr);
+    sendGenParamsToUsers(state, slot, nullptr);
 }
 
 void undoGateSetEdit(UIState& state) {
@@ -572,7 +528,7 @@ void beginPitchSetEdit(UIState& state) {
 void movePitchSetField(UIState& state, int direction) {
     const uint8_t lastField = PITCH_SET_FIELD_PITCH_BASE + state.pitchSetDraft.count - 1;
     int next = static_cast<int>(state.selectedPitchSetField) + direction;
-    next = std::clamp(next, static_cast<int>(PITCH_SET_FIELD_SCALE),
+    next = std::clamp(next, static_cast<int>(PITCH_SET_FIELD_COUNT),
                       static_cast<int>(lastField));
     state.selectedPitchSetField = static_cast<uint8_t>(next);
 }
@@ -581,23 +537,7 @@ void adjustPitchSetValue(UIState& state, int delta, bool coarse) {
     if (!slotOccupied(state, SetType::NOTE, state.selectedNoteSlot) || delta == 0) return;
     PitchSetConfig next = state.pitchSetDraft;
 
-    if (state.selectedPitchSetField == PITCH_SET_FIELD_SCALE) {
-        // SCALE cycles the enum one position at a time (coarse has no effect).
-        // CHROMATIC (0) is the behavior-preserving default / clear-to-off.
-        constexpr int kScaleCount = 3;  // CHROMATIC, MAJOR, MINOR_NATURAL
-        const int s = std::clamp(static_cast<int>(next.scale) + delta, 0, kScaleCount - 1);
-        next.scale = static_cast<common::ScaleId>(s);
-    } else if (state.selectedPitchSetField == PITCH_SET_FIELD_ROOT) {
-        // ROOT wraps 0..11; coarse has no effect (12 values only).
-        int r = (static_cast<int>(next.scaleRoot) + delta) % 12;
-        if (r < 0) r += 12;
-        next.scaleRoot = static_cast<uint8_t>(r);
-    } else if (state.selectedPitchSetField == PITCH_SET_FIELD_QUANTIZE) {
-        // QUANTIZE cycles NEAREST/DOWN/UP/SKIP; NEAREST (0) is the default.
-        constexpr int kQuantCount = 4;
-        const int q = std::clamp(static_cast<int>(next.quantize) + delta, 0, kQuantCount - 1);
-        next.quantize = static_cast<common::QuantizeMode>(q);
-    } else if (state.selectedPitchSetField == PITCH_SET_FIELD_COUNT) {
+    if (state.selectedPitchSetField == PITCH_SET_FIELD_COUNT) {
         const int step = coarse ? delta * 10 : delta;
         next.count = std::clamp(static_cast<int>(next.count) + step, 1,
                                 static_cast<int>(MAX_PITCHES));
@@ -607,13 +547,6 @@ void adjustPitchSetValue(UIState& state, int delta, bool coarse) {
                 next.pitches[i] = fillPitch;
             }
         }
-    } else if (state.selectedPitchSetField == PITCH_SET_FIELD_ORDER) {
-        // ORDER is an enum stepped one position at a time; coarse has no effect.
-        const int orderInt = static_cast<int>(next.order) + delta;
-        next.order = static_cast<common::PlayingOrder>(
-            std::clamp(orderInt,
-                       static_cast<int>(common::PlayingOrder::FORWARDS),
-                       static_cast<int>(common::PlayingOrder::RANDOM)));
     } else {
         // Coarse shifts by a full octave (12 semitones).
         const int step = coarse ? delta * 12 : delta;
@@ -626,12 +559,7 @@ void adjustPitchSetValue(UIState& state, int delta, bool coarse) {
     if (next == state.pitchSetDraft) return;
     state.pitchSetDraft = next;
     state.pitchSetDirty = next != state.noteLib.slots[state.selectedNoteSlot];
-    if (state.selectedPitchSetField <= PITCH_SET_FIELD_QUANTIZE ||
-        state.selectedPitchSetField == PITCH_SET_FIELD_ORDER) {
-        previewPitchGenParams(state);  // scale/root/quantize/order: gen-params, audible immediately
-    } else {
-        sendPitchToUsers(state, state.selectedNoteSlot, next);  // one command, no frame needed
-    }
+    sendPitchToUsers(state, state.selectedNoteSlot, next);  // one command, no frame needed
 }
 
 void commitPitchSetEdit(UIState& state) {
@@ -639,10 +567,6 @@ void commitPitchSetEdit(UIState& state) {
     if (!slotOccupied(state, SetType::NOTE, slot)) return;
     state.noteLib.slots[slot] = state.pitchSetDraft;
     state.pitchSetDirty = false;
-    syncPatternSettingsFromSets(state);  // transitional: Sets still carry the settings
-    // task 10.4: pitch carries the scale constraint; transmit gen-params on commit.
-    BatchScope batch(userCount(state, SetType::NOTE, slot));
-    sendGenParamsToUsers(state, SetType::NOTE, slot, nullptr, nullptr, nullptr);
 }
 
 void undoPitchSetEdit(UIState& state) {
@@ -663,7 +587,7 @@ void beginVelocitySetEdit(UIState& state) {
 void moveVelocitySetField(UIState& state, int direction) {
     const uint8_t lastField = VELOCITY_SET_FIELD_VELOCITY_BASE + state.velocitySetDraft.count - 1;
     int next = static_cast<int>(state.selectedVelocitySetField) + direction;
-    next = std::clamp(next, static_cast<int>(VELOCITY_SET_FIELD_HUMANIZE),
+    next = std::clamp(next, static_cast<int>(VELOCITY_SET_FIELD_COUNT),
                       static_cast<int>(lastField));
     state.selectedVelocitySetField = static_cast<uint8_t>(next);
 }
@@ -672,33 +596,7 @@ void adjustVelocitySetValue(UIState& state, int delta, bool coarse) {
     if (!slotOccupied(state, SetType::VELOCITY, state.selectedVelocitySlot) || delta == 0) return;
     VelocitySetConfig next = state.velocitySetDraft;
 
-    if (state.selectedVelocitySetField == VELOCITY_SET_FIELD_HUMANIZE) {
-        // HUMANIZE range 0..64; 0 == off (behavior-preserving, clear-to-default).
-        const int step = coarse ? delta * 10 : delta;
-        next.humanizeRange = static_cast<uint8_t>(
-            std::clamp(static_cast<int>(next.humanizeRange) + step, 0, 64));
-    } else if (state.selectedVelocitySetField == VELOCITY_SET_FIELD_SEED) {
-        // SEED: a single control that spans "no seed" (seedSet=false) then an
-        // explicit seed 0,1,2,... Going below 0 clears to no-seed (R10.3 / R4).
-        // coarse steps by 10. The displayed/stored seed is the low byte space
-        // here; the full 32-bit seed is set via the host/transport path, but the
-        // UI exposes a simple incrementing seed sufficient to make a Pattern
-        // deterministic and to clear it.
-        const int step = coarse ? delta * 10 : delta;
-        if (!next.seedSet) {
-            if (delta > 0) { next.seedSet = true; next.seed = 0; }
-            // delta < 0 while already no-seed: stay cleared.
-        } else {
-            const long s = static_cast<long>(next.seed) + step;
-            if (s < 0) { next.seedSet = false; next.seed = 0; }  // clear to no-seed
-            else next.seed = static_cast<uint32_t>(s);
-        }
-    } else if (state.selectedVelocitySetField == VELOCITY_SET_FIELD_COUPLING) {
-        // COUPLING cycles INDEPENDENT/LOCKED; INDEPENDENT (0) is the default.
-        constexpr int kCouplingCount = 2;
-        const int c = std::clamp(static_cast<int>(next.coupling) + delta, 0, kCouplingCount - 1);
-        next.coupling = static_cast<common::CouplingMode>(c);
-    } else if (state.selectedVelocitySetField == VELOCITY_SET_FIELD_COUNT) {
+    if (state.selectedVelocitySetField == VELOCITY_SET_FIELD_COUNT) {
         const int step = coarse ? delta * 10 : delta;
         next.count = static_cast<uint8_t>(std::clamp(
             static_cast<int>(next.count) + step, 1, static_cast<int>(MAX_VELOCITIES)));
@@ -708,13 +606,6 @@ void adjustVelocitySetValue(UIState& state, int delta, bool coarse) {
                 next.velocities[i] = fillVel;
             }
         }
-    } else if (state.selectedVelocitySetField == VELOCITY_SET_FIELD_ORDER) {
-        // ORDER is an enum stepped one position at a time; coarse has no effect.
-        const int orderInt = static_cast<int>(next.order) + delta;
-        next.order = static_cast<common::PlayingOrder>(
-            std::clamp(orderInt,
-                       static_cast<int>(common::PlayingOrder::FORWARDS),
-                       static_cast<int>(common::PlayingOrder::RANDOM)));
     } else {
         const int step = coarse ? delta * 10 : delta;
         const uint8_t velIndex = state.selectedVelocitySetField - VELOCITY_SET_FIELD_VELOCITY_BASE;
@@ -726,12 +617,7 @@ void adjustVelocitySetValue(UIState& state, int delta, bool coarse) {
     if (next == state.velocitySetDraft) return;
     state.velocitySetDraft = next;
     state.velocitySetDirty = next != state.velocityLib.slots[state.selectedVelocitySlot];
-    if (state.selectedVelocitySetField <= VELOCITY_SET_FIELD_COUPLING ||
-        state.selectedVelocitySetField == VELOCITY_SET_FIELD_ORDER) {
-        previewVelocityGenParams(state);  // humanize/seed/coupling/order: gen-params, audible immediately
-    } else {
-        sendVelocityToUsers(state, state.selectedVelocitySlot, next);  // one command, no frame needed
-    }
+    sendVelocityToUsers(state, state.selectedVelocitySlot, next);  // one command, no frame needed
 }
 
 void commitVelocitySetEdit(UIState& state) {
@@ -739,10 +625,6 @@ void commitVelocitySetEdit(UIState& state) {
     if (!slotOccupied(state, SetType::VELOCITY, slot)) return;
     state.velocityLib.slots[slot] = state.velocitySetDraft;
     state.velocitySetDirty = false;
-    syncPatternSettingsFromSets(state);  // transitional: Sets still carry the settings
-    // task 10.4: velocity carries humanize/seed/coupling; transmit on commit.
-    BatchScope batch(userCount(state, SetType::VELOCITY, slot));
-    sendGenParamsToUsers(state, SetType::VELOCITY, slot, nullptr, nullptr, nullptr);
 }
 
 void undoVelocitySetEdit(UIState& state) {
@@ -770,15 +652,14 @@ void addPattern(UIState& state) {
                                                 lowestOccupied(state, SetType::VELOCITY)};
     state.patternSettings[newPattern] = PatternSettings{};
     state.patternCount++;
-    syncPatternSettingsFromSets(state);  // transitional: the referenced Sets still carry the settings
     state.activePatterns |= (1 << newPattern);
     state.selectedPattern = newPattern;
     commands::sendCommand(commands::Command::PATTERN_ADD);
     syncGateSet(state, newPattern);
     syncPitchSet(state, newPattern);
     syncVelocitySet(state, newPattern);
-    // The new pattern may reference sets carrying non-default gen-params (scale, humanize,
-    // probability); core1 starts it on defaults, so send the referenced ones (R9.3).
+    // core1 starts the pattern on default gen-params; send its settings and its Gate Set's
+    // step values (R9.3).
     sendPatternGenParams(state, newPattern);
     // The new pattern joins the selected Instrument (R3.6). core1 holds it without a route until
     // this command arrives, so it is silent until its material is in place.
@@ -866,7 +747,7 @@ void selectSlotsOfSelectedPattern(UIState& state) {
     state.selectedVelocitySlot = refs.velocity;
 }
 
-void openSetView(UIState& state, SetType type) {
+void openSetView(UIState& state, SetType type, bool fromPattern) {
     if (state.selectedPattern >= state.patternCount) return;
     ViewId target = ViewId::VELOCITY_SET;
     PatternSet kind = PatternSet::VELOCITY;
@@ -874,6 +755,7 @@ void openSetView(UIState& state, SetType type) {
     if (type == SetType::NOTE) { target = ViewId::PITCH_SET; kind = PatternSet::PITCH; }
     if (state.currentView == target) return;
     setCurrentView(state, target);  // leave the old view first: drops its uncommitted draft
+    state.setContextPattern = fromPattern ? state.selectedPattern : UIState::NO_CONTEXT_PATTERN;
     state.selectedPatternSet = kind;
     selectSlotsOfSelectedPattern(state);
     beginEdit(state, type);
@@ -944,7 +826,6 @@ void assignSetRef(UIState& state, uint8_t pattern, SetType type, uint8_t slot) {
     if (!assignRef(state, pattern, type, slot)) {
         return;  // free or out-of-range slot: the previous reference is kept (R2.3)
     }
-    syncPatternSettingsFromSets(state);  // transitional: the new Set still carries the settings
     // One atomic update for this pattern: the new set's material plus its gen-params, which
     // combine all three of its sets (R5.3, R8.3).
     BatchScope batch(2);

@@ -348,7 +348,6 @@ TEST(sync_pitch_set_sends_configured_pitches) {
     s.pitchSetOf(0).pitches[0] = 55;
     s.pitchSetOf(0).pitches[1] = 57;
     s.pitchSetOf(0).pitches[2] = 59;
-    s.pitchSetOf(0).order = common::PlayingOrder::BACKWARDS;
 
     state::syncPitchSet(s, 0);
 
@@ -426,4 +425,35 @@ TEST(gen_params_are_built_from_pattern_settings_and_the_gate_sets_step_values) {
     CHECK(gp.coupling == common::CouplingMode::LOCKED);
     CHECK_EQ(gp.stepLength, 12);
     CHECK_EQ(gp.stepProbability[2], 30);
+}
+
+// --- Set editor context pattern (task 7.2) ---------------------------------------
+
+TEST(set_context_pattern_is_set_by_enter_in_patterns_and_cleared_by_f_keys_and_closing) {
+    state::UIState s;
+    s.currentView = state::ViewId::PATTERNS;
+    s.patternCount = 2;
+    s.selectedPattern = 1;
+    CHECK_EQ(s.setContextPattern, state::UIState::NO_CONTEXT_PATTERN);
+
+    state::openSetView(s, state::SetType::NOTE, true);  // Enter in the Patterns view
+    CHECK(s.currentView == state::ViewId::PITCH_SET);
+    CHECK_EQ(s.setContextPattern, 1);
+
+    // another F-key opens the next set editor without a context
+    const auto viaF6 = test::reduced(s, press(KeyId::F6), nullptr);
+    CHECK(viaF6.currentView == state::ViewId::VELOCITY_SET);
+    CHECK_EQ(viaF6.setContextPattern, state::UIState::NO_CONTEXT_PATTERN);
+
+    // closing the editor clears it
+    const auto closed = test::reduced(s, press(KeyId::F3), nullptr);
+    CHECK(closed.currentView == state::ViewId::PATTERNS);
+    CHECK_EQ(closed.setContextPattern, state::UIState::NO_CONTEXT_PATTERN);
+
+    // F5 from the Patterns view has no context
+    state::UIState t;
+    t.currentView = state::ViewId::PATTERNS;
+    const auto viaF5 = test::reduced(t, press(KeyId::F5), nullptr);
+    CHECK(viaF5.currentView == state::ViewId::PITCH_SET);
+    CHECK_EQ(viaF5.setContextPattern, state::UIState::NO_CONTEXT_PATTERN);
 }

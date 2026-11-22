@@ -53,11 +53,12 @@ UIState sharedState() {
     s.patternRefs[1] = {0, 0, 0};
     s.patternRefs[2] = {1, 1, 1};
     s.noteLib.slots[0].pitches[0] = 50;
-    s.noteLib.slots[0].scale = common::ScaleId::MAJOR;
+    s.patternSettings[0].scale = common::ScaleId::MAJOR;
+    s.patternSettings[1].scale = common::ScaleId::MAJOR;  // patterns 0 and 1 share note set 0
     s.noteLib.slots[1].pitches[0] = 51;
     s.noteLib.slots[2].pitches[0] = 52;  // orphan
     s.gateLib.slots[1].steps = 12;
-    s.velocityLib.slots[1].humanizeRange = 7;
+    s.patternSettings[2].humanizeRange = 7;
     return s;
 }
 
@@ -82,10 +83,11 @@ void test_shared_refs_and_orphans_survive() {
               loaded.patternRefs[2].note == 1,
           "references restored");
     check(&loaded.pitchSetOf(0) == &loaded.pitchSetOf(1), "patterns 0 and 1 still share one note set");
-    check(loaded.pitchSetOf(0).pitches[0] == 50 && loaded.pitchSetOf(0).scale == common::ScaleId::MAJOR,
+    check(loaded.pitchSetOf(0).pitches[0] == 50 && loaded.patternSettings[0].scale == common::ScaleId::MAJOR &&
+              loaded.patternSettings[1].scale == common::ScaleId::MAJOR,
           "shared note set contents restored");
     check(loaded.noteLib.slots[2].pitches[0] == 52, "orphaned set survives the save");
-    check(loaded.gateSetOf(2).steps == 12 && loaded.velocitySetOf(2).humanizeRange == 7,
+    check(loaded.gateSetOf(2).steps == 12 && loaded.patternSettings[2].humanizeRange == 7,
           "per-set generation parameters restored");
     check(loaded.activePatterns == 0b101, "active mask restored");
 }
@@ -117,11 +119,11 @@ void test_v2_migrates_to_one_set_per_pattern() {
         check(s.patternRefs[i].gate == i && s.patternRefs[i].note == i && s.patternRefs[i].velocity == i,
               "pattern i references set i");
         check(s.pitchSetOf(i).pitches[0] == 60 + i, "note set holds the pattern's pitches");
-        check(s.pitchSetOf(i).scale == common::ScaleId::MAJOR && s.pitchSetOf(i).scaleRoot == i,
-              "scale moved to the note set");
-        check(s.gateSetOf(i).patternProbability == 80 && s.gateSetOf(i).stepProbability[1] == 40,
-              "probability moved to the gate set");
-        check(s.velocitySetOf(i).humanizeRange == 3 + i, "humanize moved to the velocity set");
+        check(s.patternSettings[i].scale == common::ScaleId::MAJOR && s.patternSettings[i].scaleRoot == i,
+              "scale moved to the pattern");
+        check(s.patternSettings[i].patternProbability == 80 && s.gateSetOf(i).stepProbability[1] == 40,
+              "pattern probability moved to the pattern, step probability stays in the gate set");
+        check(s.patternSettings[i].humanizeRange == 3 + i, "humanize moved to the pattern");
     }
     check(s.gateLib.occupied == 0b111 && s.noteLib.occupied == 0b111, "slots 0..2 occupied");
     check((s.activePatterns & 0b111) == 0b101, "active flags preserved");

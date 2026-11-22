@@ -95,11 +95,11 @@ void PatternsView::handleEvent(state::UIState& state, const events::Event& event
             }
             // Open the set the selected pattern references (R4.2).
             if (state.selectedPatternSet == state::PatternSet::GATE) {
-                state::openSetView(newState, state::SetType::GATE);
+                state::openSetView(newState, state::SetType::GATE, true);
             } else if (state.selectedPatternSet == state::PatternSet::PITCH) {
-                state::openSetView(newState, state::SetType::NOTE);
+                state::openSetView(newState, state::SetType::NOTE, true);
             } else {
-                state::openSetView(newState, state::SetType::VELOCITY);
+                state::openSetView(newState, state::SetType::VELOCITY, true);
             }
             break;
         case combo(KeyId::DELETE_KEY):

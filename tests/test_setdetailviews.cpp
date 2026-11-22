@@ -49,9 +49,7 @@ TEST(gatesetview_starts_on_euclidean_algorithm_and_navigates_properties) {
     CHECK(s.selectedGateSetProperty == state::GateSetProperty::NOTE_LENGTH);
     s = test::handle(view, s, press(KeyId::RIGHT));
     CHECK(s.selectedGateSetProperty == state::GateSetProperty::LENGTH);
-    CHECK(test::handle(view, s, press(KeyId::RIGHT)).selectedGateSetProperty == state::GateSetProperty::PROBABILITY);
     CHECK(test::handle(view, s, press(KeyId::LEFT)).selectedGateSetProperty == state::GateSetProperty::NOTE_LENGTH);
-    s = test::handle(view, s, press(KeyId::RIGHT));
     s = test::handle(view, s, press(KeyId::RIGHT));
     CHECK(s.selectedGateSetProperty == state::GateSetProperty::STEP_GRID);
 }
@@ -202,15 +200,13 @@ TEST(pitchsetview_renders_count_field_by_default_and_escape_returns_to_patterns)
     checkEscapeReturnsToPatterns(view, state::ViewId::PITCH_SET);
 }
 
-TEST(pitchsetview_navigates_through_count_order_and_pitches) {
+TEST(pitchsetview_navigates_through_count_and_pitches) {
     hardware::LedMatrix matrix{0};
     PitchSetView view{matrix};
     state::UIState s;
     s.currentView = state::ViewId::PITCH_SET;
     s.selectedPitchSetField = state::PITCH_SET_FIELD_COUNT;
 
-    s = test::handle(view, s, press(KeyId::RIGHT));
-    CHECK_EQ(s.selectedPitchSetField, state::PITCH_SET_FIELD_ORDER);
     s = test::handle(view, s, press(KeyId::RIGHT));
     CHECK_EQ(s.selectedPitchSetField, state::PITCH_SET_FIELD_PITCH_BASE + 0);
     s = test::handle(view, s, press(KeyId::RIGHT));
@@ -228,17 +224,10 @@ TEST(pitchsetview_navigates_through_count_order_and_pitches) {
     s = test::handle(view, s, press(KeyId::LEFT));
     s = test::handle(view, s, press(KeyId::LEFT));
     s = test::handle(view, s, press(KeyId::LEFT));
-    CHECK_EQ(s.selectedPitchSetField, state::PITCH_SET_FIELD_ORDER);
-    s = test::handle(view, s, press(KeyId::LEFT));
     CHECK_EQ(s.selectedPitchSetField, state::PITCH_SET_FIELD_COUNT);
-    // the scale controls sit to the left of COUNT; navigation clamps at SCALE
-    s = test::handle(view, s, press(KeyId::LEFT));
-    CHECK_EQ(s.selectedPitchSetField, state::PITCH_SET_FIELD_QUANTIZE);
-    s = test::handle(view, s, press(KeyId::LEFT));
-    s = test::handle(view, s, press(KeyId::LEFT));
-    CHECK_EQ(s.selectedPitchSetField, state::PITCH_SET_FIELD_SCALE);
+    // COUNT is the first field; navigation clamps there
     CHECK_EQ(test::handle(view, s, press(KeyId::LEFT)).selectedPitchSetField,
-             state::PITCH_SET_FIELD_SCALE);
+             state::PITCH_SET_FIELD_COUNT);
 }
 
 TEST(pitchsetview_edits_count_and_duplicates_last_pitch) {
@@ -282,36 +271,38 @@ TEST(pitchsetview_clamps_count_to_1_and_16) {
     CHECK_EQ(test::handle(view, s, press(KeyId::UP)).pitchSetDraft.count, 16);
 }
 
-TEST(pitchsetview_edits_order_and_renders_label) {
+// The scale-membership cue reads the scale from the Pattern the editor was opened from.
+TEST(pitchsetview_scale_cue_follows_the_context_pattern) {
     hardware::LedMatrix matrix{0};
     PitchSetView view{matrix};
     state::UIState s;
     s.currentView = state::ViewId::PITCH_SET;
-    s.selectedPitchSetField = state::PITCH_SET_FIELD_ORDER;
-    commands::testing::reset();
+    s.selectedPitchSetField = state::PITCH_SET_FIELD_PITCH_BASE;  // pitch 60 = C
+    s.patternSettings[0].scale = common::ScaleId::MAJOR;          // C major: C is in scale
+    s.patternSettings[0].scaleRoot = 0;
 
-    s = test::handle(view, s, press(KeyId::UP));
-    CHECK(s.pitchSetDraft.order == common::PlayingOrder::BACKWARDS);
-    CHECK(s.pitchSetDirty);
-    CHECK_EQ(commands::testing::sentCommands().size(), 1);
-    // The order travels in GEN_PARAMS_SET; set commands no longer carry it.
-    CHECK(commands::testing::sentCommands()[0].cmd == commands::Command::GEN_PARAMS_SET);
-
-    s = test::handle(view, s, press(KeyId::UP));
-    CHECK(s.pitchSetDraft.order == common::PlayingOrder::PENDULUM);
-
-    s = test::handle(view, s, press(KeyId::UP));
-    CHECK(s.pitchSetDraft.order == common::PlayingOrder::RANDOM);
-
-    // clamp at RANDOM
-    CHECK(test::handle(view, s, press(KeyId::UP)).pitchSetDraft.order == common::PlayingOrder::RANDOM);
-
-    s = test::handle(view, s, press(KeyId::DOWN));
-    CHECK(s.pitchSetDraft.order == common::PlayingOrder::PENDULUM);
-
+    // opened with F4 to F6: no context pattern, no cue
     hardware::testing::resetMatrix();
     view.render(s);
-    CHECK_STREQ(hardware::testing::lastValueText(), "Pnd");
+    CHECK_EQ(hardware::testing::pixelAt(14, 0), 0);
+
+    // opened from pattern 0: in-scale pitch lights the green cue
+    s.setContextPattern = 0;
+    hardware::testing::resetMatrix();
+    view.render(s);
+    CHECK_EQ(hardware::testing::pixelAt(14, 0), 0x00FF0000u);
+
+    // C# is out of C major: red cue
+    s.pitchSetDraft.pitches[0] = 61;
+    hardware::testing::resetMatrix();
+    view.render(s);
+    CHECK_EQ(hardware::testing::pixelAt(14, 0), 0x0000FF00u);
+
+    // a chromatic Pattern shows no cue
+    s.patternSettings[0].scale = common::ScaleId::CHROMATIC;
+    hardware::testing::resetMatrix();
+    view.render(s);
+    CHECK_EQ(hardware::testing::pixelAt(14, 0), 0);
 }
 
 TEST(pitchsetview_edits_pitch_and_renders_note_name) {

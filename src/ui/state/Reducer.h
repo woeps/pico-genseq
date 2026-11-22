@@ -54,8 +54,9 @@ void selectSetSlot(UIState& state, SetType type, uint8_t slot);
 // Open the set view of `type` for the selected pattern (F4-F6 and Enter in the Patterns view): leaves
 // the current view (an uncommitted draft there is dropped), points the set views at the sets the
 // pattern references and begins the edit. No-op without a selected pattern or when that set view
-// is already open.
-void openSetView(UIState& state, SetType type);
+// is already open. `fromPattern` (Enter in the Patterns view) records the selected pattern as
+// state.setContextPattern; F4 to F6 leave it cleared.
+void openSetView(UIState& state, SetType type, bool fromPattern = false);
 // Step the selected slot to the previous/next occupied slot (wraps).
 void stepSetSlot(UIState& state, SetType type, int direction);
 // Library actions for the set views. A refused action leaves the libraries untouched and

@@ -459,15 +459,14 @@ void HostControl::emitDump() {
     {
         const uint8_t p = s.selectedPattern < s.patternCount ? s.selectedPattern : 0;
         const auto& g = s.gateSetOf(p);
-        const auto& pi = s.pitchSetOf(p);
-        const auto& v = s.velocitySetOf(p);
+        const auto& ps = s.patternSettings[p];
         printf("D:gateSteps=%u\n", static_cast<unsigned>(g.steps));
         printf("D:gatePulses=%u\n", static_cast<unsigned>(g.pulses));
         printf("D:gateNoteLength=%u\n", static_cast<unsigned>(g.noteLength));
-        printf("D:genScale=%u\n", static_cast<unsigned>(pi.scale));
-        printf("D:genRoot=%u\n", static_cast<unsigned>(pi.scaleRoot));
-        printf("D:genQuantize=%u\n", static_cast<unsigned>(pi.quantize));
-        printf("D:genProb=%u\n", static_cast<unsigned>(g.patternProbability));
+        printf("D:genScale=%u\n", static_cast<unsigned>(ps.scale));
+        printf("D:genRoot=%u\n", static_cast<unsigned>(ps.scaleRoot));
+        printf("D:genQuantize=%u\n", static_cast<unsigned>(ps.quantize));
+        printf("D:genProb=%u\n", static_cast<unsigned>(ps.patternProbability));
         printf("D:genStepProb=");
         for (uint8_t i = 0; i < ui::state::MAX_GRID_STEPS; ++i) {
             printf("%02x", static_cast<unsigned>(g.stepProbability[i]));
@@ -478,10 +477,10 @@ void HostControl::emitDump() {
             printf("%u", g.gateStates[i] ? 1u : 0u);
         }
         printf("\n");
-        printf("D:genHumanize=%u\n", static_cast<unsigned>(v.humanizeRange));
-        printf("D:genSeedSet=%u\n", v.seedSet ? 1u : 0u);
-        printf("D:genSeed=%lu\n", static_cast<unsigned long>(v.seed));
-        printf("D:genCoupling=%u\n", static_cast<unsigned>(v.coupling));
+        printf("D:genHumanize=%u\n", static_cast<unsigned>(ps.humanizeRange));
+        printf("D:genSeedSet=%u\n", ps.seedSet ? 1u : 0u);
+        printf("D:genSeed=%lu\n", static_cast<unsigned long>(ps.seed));
+        printf("D:genCoupling=%u\n", static_cast<unsigned>(ps.coupling));
     }
     // Set libraries (separate-velocity-set-gate-set-and-note-set): slot occupancy per library and
     // each pattern's three references as "gate.note.velocity", e.g. "D:refs=0.0.0,0.1.2".

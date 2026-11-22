@@ -3,20 +3,11 @@
 #include "SetViewCommon.h"
 #include "../state/UIState.h"
 #include "../Types.h"
-#include "../../common/GenerationParameters.h"
 #include <cstdio>
 
 namespace ui {
 
 namespace {
-
-constexpr uint8_t ORDER_COUNT = 4;
-constexpr char ORDER_LABELS[ORDER_COUNT][4] = {
-    "Fwd",  // FORWARDS
-    "Bwd",  // BACKWARDS
-    "Pnd",  // PENDULUM
-    "Rnd",  // RANDOM
-};
 
 } // namespace
 
@@ -67,28 +58,9 @@ void VelocitySetView::render(const state::UIState& state)
     const uint8_t field = state.selectedVelocitySetField;
     const auto& draft = state.velocitySetDraft;
 
-    if (field == state::VELOCITY_SET_FIELD_HUMANIZE) {
-        ledMatrix.drawLabel("Hmn", 0xFFFFEE00);
-        ledMatrix.drawNumber(draft.humanizeRange, 0xFFFF0011);
-    } else if (field == state::VELOCITY_SET_FIELD_SEED) {
-        ledMatrix.drawLabel("Sed", 0xFFFFEE00);
-        if (draft.seedSet) {
-            ledMatrix.drawNumber(static_cast<uint8_t>(draft.seed & 0xFF), 0xFFFF0011);
-        } else {
-            // "no seed" is distinct from seed 0 ("000"): shown as "off".
-            ledMatrix.drawValueText("off", 0xFFFF0011);
-        }
-    } else if (field == state::VELOCITY_SET_FIELD_COUPLING) {
-        ledMatrix.drawLabel("Cpl", 0xFFFFEE00);
-        ledMatrix.drawValueText(draft.coupling == common::CouplingMode::LOCKED ? "Lck" : "Ind",
-                                0xFFFF0011);
-    } else if (field == state::VELOCITY_SET_FIELD_COUNT) {
+    if (field == state::VELOCITY_SET_FIELD_COUNT) {
         ledMatrix.drawLabel("Cnt", 0xFFFFEE00);
         ledMatrix.drawNumber(draft.count, 0xFFFF0011);
-    } else if (field == state::VELOCITY_SET_FIELD_ORDER) {
-        const uint8_t orderIdx = static_cast<uint8_t>(draft.order);
-        ledMatrix.drawLabel("Ord", 0xFFFFEE00);
-        ledMatrix.drawValueText(ORDER_LABELS[orderIdx], 0xFFFF0011);
     } else {
         const uint8_t velIndex = field - state::VELOCITY_SET_FIELD_VELOCITY_BASE;
         if (velIndex < draft.count) {
