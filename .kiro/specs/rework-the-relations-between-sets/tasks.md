@@ -49,9 +49,9 @@ and design references are in brackets (`R` = requirements.md, `D` = design.md se
   - [x] 10.1 Build the firmware and every host test target; run all tests. Run `example_sequencer_integration` and `example_stream_coupling` and confirm no output change for default settings. [R5.3]
   - [x] 10.2 Update the host-control bench verbs, if any set the order or scale through a Set (`HostControl.cpp`, `test/bench`), so a bench script can set the Pattern settings instead. Grep for the removed fields first; skip if none are used.
 
-- [ ] 11. Documentation
-  - [ ] 11.1 Update `docs/user/user-manual.md`: the Pattern settings page (keys, fields, draft and commit, use as a performance control), the Sets section without the removed fields, the structure overview (Instrument, Pattern, Set), and the legacy-save section for v4 to v5. Generate the new LED screenshots with the `genseq-led-matrix-doc-screenshots` skill. [R7.1]
-  - [ ] 11.2 Update `docs/architecture` and `README.md` to the new structure. Verify that no document mentions this spec, a plan or later iterations. [R7.2]
+- [x] 11. Documentation
+  - [x] 11.1 Update `docs/user/user-manual.md`: the Pattern settings page (keys, fields, draft and commit, use as a performance control), the Sets section without the removed fields, the structure overview (Instrument, Pattern, Set), and the legacy-save section for v4 to v5. Generate the new LED screenshots with the `genseq-led-matrix-doc-screenshots` skill. [R7.1]
+  - [x] 11.2 Update `docs/architecture` and `README.md` to the new structure. Verify that no document mentions this spec, a plan or later iterations. [R7.2]
 
 - [ ] 12. Hardware verification (needs you at the board)
   - [ ] 12.1 Flash the firmware. Load a v4 save from before the change and confirm by ear that every pattern plays as before, then Ctrl+S and reboot to confirm v5 loads. Report the result before continuing.

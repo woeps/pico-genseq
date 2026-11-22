@@ -30,10 +30,9 @@ is the multicore FIFO command channel; core1 publishes a few read-only telemetry
 
 ```
 Instrument (16 slots)              Pattern (up to 15)                Set libraries (16 slots each)
- channel 1..16 (unique)             active flag                       Gate Sets   (rhythm)
- muted                              gate / note / velocity reference ─► Note Sets   (pitches, scale)
- members  (pattern bitmask)  ──►                                      Velocity Sets (velocities,
-                                                                                    humanize, seed)
+ channel 1..16 (unique)             active flag                       Gate Sets     (rhythm steps)
+ muted                              gate / note / velocity reference ─► Note Sets     (pitches)
+ members  (pattern bitmask)  ──►    PatternSettings                   Velocity Sets (velocities)
 ```
 
 - **Sets** live in three global libraries (`SetLibrary<…>` in `UIState.h`). A pattern holds one
@@ -45,8 +44,14 @@ Instrument (16 slots)              Pattern (up to 15)                Set librari
 - A note sounds on an Instrument's channel only if the pattern is active, assigned to the
   Instrument, and the Instrument is not muted. core0 folds `members & !muted` into one effective
   mask per Instrument before sending it to core1.
-- Generation parameters (probability, scale, humanize, seed, coupling) are stored with the set
-  that hosts them and reach core1 per pattern through `GEN_PARAMS_SET`.
+- A set holds values only. The playback settings (`PatternSettings`: a playing order for each of
+  the three sets, scale, root, quantize, probability, humanize, seed, coupling) belong to the
+  pattern, so patterns that share a set can walk it differently. They reach core1 per pattern
+  through `GEN_PARAMS_SET`, built from the pattern's settings (`GenerationParameters`), and core1
+  applies the orders when it reads a set, with its own position per pattern.
+- The Patterns view has a settings page (Tab). It edits a draft that is sent to core1 at once and
+  becomes part of `patternSettings` on commit; Esc sends the committed settings again.
+  `setContextPattern` tells the pitch editor which pattern's scale to use for its scale cue.
 
 The pure helpers that edit this model are in `src/ui/state/SetLibrary.*` and
 `src/ui/state/Instruments.*`; the reducer (`Reducer.cpp`) calls them and sends the commands.
@@ -62,7 +67,7 @@ followed by payload words for set data.
 | `PATTERN_ADD`, `PATTERN_REMOVE`, `PATTERN_ACTIVATE`, `PATTERN_DEACTIVATE` | pattern index | pattern list and active flag |
 | `PATTERN_GATE_SET`, `PATTERN_PITCH_SET`, `PATTERN_VELOCITY_SET` | set data | material of one pattern |
 | `*_SET_MULTI` | mask word + set data | one set applied to every pattern in a mask (shared sets) |
-| `GEN_PARAMS_SET` | parameter block | generation parameters of one pattern |
+| `GEN_PARAMS_SET` | parameter block | playback settings of one pattern |
 | `BATCH_BEGIN`, `BATCH_END` | count | core1 holds ticks until a multi-command update has landed |
 | `INSTRUMENT_SET` | mask word | replace one Instrument route slot: protocol channel + effective pattern mask |
 
@@ -112,10 +117,11 @@ which acknowledges the fault on core1.
 
 Ctrl+S takes a `PersistableConfig` snapshot of `UIState` and writes a CRC-protected, versioned
 record to an external MB85RS2MTA SPI FRAM through an A/B transactional `RecordStore`. Saving does
-not pause playback (core1 keeps running). The current record is format v4 (set libraries,
-pattern references, Instruments). v1 to v3 records still load: v1/v2 patterns become one set of
-each kind per pattern, and the per-pattern MIDI channels of v1-v3 become one Instrument per
-channel. An inconsistent record (bad references, duplicate channels, …) is rejected and the device
+not pause playback (core1 keeps running). The current record is format v5 (set libraries
+with values only, pattern references and settings, Instruments). v1 to v4 records still load:
+v1/v2 patterns become one set of each kind per pattern, the per-pattern MIDI channels of v1-v3
+become one Instrument per channel, and in v1 to v4 the playback settings that were stored in the
+sets are copied to every pattern that references the set (gate order forwards). An inconsistent record (bad references, duplicate channels, …) is rejected and the device
 boots with defaults.
 
 ## UI architecture

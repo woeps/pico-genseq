@@ -4,8 +4,8 @@ GenSeq is a standalone generative MIDI sequencer. You play it with a USB keyboar
 everything on a 16×16 LED matrix, and it sends notes and MIDI Clock to your synths through one
 MIDI OUT socket.
 
-This manual covers firmware milestone M3 (generative engine expansion) with shared sets and
-Instruments. It follows the order in which you meet things when you start the device: connect it,
+This manual covers firmware milestone M3 (generative engine expansion) with shared sets,
+Pattern settings and Instruments. It follows the order in which you meet things when you start the device: connect it,
 hear the first pattern, learn to read the display, then work through the views from the top of the
 structure (Instruments) down to the editors.
 
@@ -15,7 +15,7 @@ GenSeq has three levels. Each level has its own view and function key.
 
 ```
  Instruments  (F2)   which MIDI channel plays what
-   └─ Patterns (F3)  up to 15 patterns, each built from three sets
+   └─ Patterns (F3)  up to 15 patterns: three sets plus the settings for playing them
         └─ Sets      the material: GATE (F4, rhythm), PITCH (F5, notes), VELOCITY (F6)
 ```
 
@@ -23,19 +23,22 @@ GenSeq has three levels. Each level has its own view and function key.
   example "bass on channel 2" and "drums on channel 10". A pattern can belong to several
   Instruments and then plays the same notes on each of their channels.
 - A **pattern** combines one **gate set** (the rhythm), one **pitch set** (the notes) and one
-  **velocity set**.
-- The sets live in three libraries of 16 sets each, and a pattern only points at one set of each
-  kind. Several patterns can use the same set, for example three patterns playing one melody in
-  three different rhythms. Editing a set changes it for every pattern that uses it.
-- The sets also carry **generation parameters** that shape the material while it plays: step
-  probability (gate set), a scale constraint (pitch set), velocity humanization, a deterministic
-  seed and stream coupling (velocity set).
+  **velocity set**, and it carries the **Pattern settings** that say how those sets are played.
+- A **set** holds only material: the gate steps, the pitches or the velocities. The sets live in
+  three libraries of 16 sets each, and a pattern only points at one set of each kind. Several
+  patterns can use the same set, for example three patterns playing one melody in three different
+  rhythms. Editing the material of a set changes it for every pattern that uses it.
+- The **Pattern settings** belong to the single pattern, so patterns that share a set can still
+  play it differently: the playing order of each of the three sets (forwards, backwards,
+  pendulum, random), a scale constraint (scale, root, quantize), the step probability, velocity
+  humanization, a deterministic seed and the coupling of pitch and velocity. They are edited on
+  the settings page of the PATTERNS view (section 7).
 
 | Key | View | Section |
 |---|---|---|
 | F1 | SETTINGS: tempo | 8 |
 | F2 | INSTRUMENTS: MIDI channels, mute, which patterns play where | 6 |
-| F3 | PATTERNS: the 15 patterns and the sets they use | 7 |
+| F3 | PATTERNS: the 15 patterns, the sets they use, and (Tab) their settings | 7 |
 | F4 / F5 / F6 | GATE / PITCH / VELOCITY editor of the selected pattern's set | 10 / 11 / 12 |
 
 ## 2. Connecting and starting up
@@ -61,11 +64,13 @@ read, and GenSeq started with the defaults (section 14).
 2. Press **Space**. You hear the default pattern: four notes (C4 G4 A4 C5) on a 4-of-16 Euclidean
    rhythm. Press **F1** and Up/Down to change the tempo, then **F2** to come back.
 3. Press **F4** to open the gate editor of pattern 1: Right twice to `PLS`, Up to add hits.
-   Right four more times to `Prb`, Down to 70: the rhythm starts to breathe. Press **Enter** to keep it.
-4. Press **F5** for the pitch editor: Left three times to `Scl`, Up to `maj`. Now edit the
-   pitches freely (Right to `p0` …): they always land in C major. Press **Enter**.
-5. Press **F6** for the velocity editor: Left three times to `Hmn`, set it to 15 for a looser
-   feel, then Right to `Sed` and set a number once you like what you hear. Press **Enter**.
+   Press **Enter** to keep it.
+4. Press **F3**, then **Tab** for the settings page of pattern 1 (section 7). Right three times
+   to `Scl`, Up to `maj`, and press **Enter**. Now press **F5** and edit the pitches freely
+   (Right to `p0` ...): they always land in C major. Press **Enter** in the pitch editor.
+5. Press **F3**; the PATTERNS view opens on the page you left. Right to `Prb`, Down to 70: the
+   rhythm starts to breathe. Right to `Hum`, Up to 15 for a looser feel, then Right to `Seed`
+   and set a number once you like what you hear. Press **Enter** to keep the settings.
 6. Send the pattern to a second synth: press **F2**, then **Ctrl+N**. A new Instrument appears
    on channel 2 (label `c02`). With the cursor on pattern 1 press **Enter**: pattern 1 now
    plays on channel 1 and channel 2.
@@ -75,7 +80,8 @@ read, and GenSeq started with the defaults (section 14).
    on the same sets, so it plays in unison. Press **F4**, then
    **Ctrl+D** to copy the gate set, go Right twice to `PLS`, change it and press **Enter**. Then
    Esc and **Shift+Right** switch the pattern to the copy (section 13). Both patterns still share
-   the pitch set, so every note you change is heard in both rhythms.
+   the pitch set, so every note you change is heard in both rhythms. On the settings page (F3,
+   Tab) you can also give the new pattern its own pitch order without touching the shared set.
 
 ## 4. Reading the display
 
@@ -86,7 +92,7 @@ firmware's own display code.
 layout:
 
 ```
- rows 0-4   LABEL  (yellow)   which field you are editing, e.g. Prb, Scl, Hmn
+ rows 0-4   LABEL  (yellow)   which field you are editing, e.g. PLS, Cnt, p0
             status pixels in the top-right corner (see below)
  rows 6-10  VALUE  (green)    the field's current value: a number, a note or text
 ```
@@ -244,11 +250,81 @@ squares. Pattern 6 belongs to no Instrument, so it has the magenta pixel in both
 | Up / Down / Left / Right | Choose the stream: from GATE, Right = PITCH and Down = VELOCITY; Left or Up returns to GATE |
 | Shift+Left / Shift+Right | Switch the selected stream of this pattern to the previous / next existing set (wraps around). You hear the change at once; the pattern keeps its place in the bar. |
 | Enter | Open the editor on the set this pattern uses for the selected stream. On the add slot: add a new pattern. |
+| Tab (or F3) | Switch between this grid page and the settings page of the selected pattern |
 | Delete | Delete the selected pattern. Its sets stay in the libraries. |
 
 A **new pattern** joins the Instrument selected in the INSTRUMENTS view and starts on the
 lowest-numbered existing set of each kind, so at first it shares those sets with other patterns.
-To give it its own material, see "Giving a pattern its own set" in section 13.
+To give it its own material, see "Giving a pattern its own set" in section 13. It starts with
+neutral Pattern settings (forwards, no scale, probability 100, no humanization, no seed).
+
+### Pattern settings page (Tab)
+
+Tab, or F3 while the PATTERNS view is shown, switches between the grid page and the settings
+page of the selected pattern. Pressing F3 from another view opens the PATTERNS view on the page
+you saw last. Tab on the add slot does nothing. The settings page shows one field at a time, in
+the same layout as the editors (section 4): the label in yellow, the value in green. Row 11 holds
+one pixel per pattern in the grid's column layout; the pattern being edited is white, the others
+red (active) or blue (stopped). The settings page never changes which pattern is selected; use
+Ctrl+Left / Ctrl+Right (which drop an uncommitted change) to go to another pattern.
+
+![Pattern settings: GOrd, POrd, VOrd, Scl](img/pattern-settings-1.svg)
+
+![Pattern settings: Root, Qnt, Prb, Hum](img/pattern-settings-2.svg)
+
+![Pattern settings: Seed, Cpl, uncommitted change](img/pattern-settings-3.svg)
+
+The examples show pattern 2 with gate order pendulum, pitch order random, velocity order
+backwards, a C# major scale, probability 70, humanize 15, seed 7 (and off) and locked coupling.
+The last picture shows the red pixel at the top right that marks an uncommitted change.
+
+| Key | Action |
+|---|---|
+| Left / Right | Previous / next field |
+| Up / Down | Change the value by one. Shift: by 10 for `Prb` and `Hum`, by 16 for `Seed`. |
+| Enter | Commit: the draft becomes the pattern's settings (and is saved by the next Ctrl+S) |
+| Esc | Undo an uncommitted change and restore the committed settings at once. With nothing to undo, return to the grid page. |
+| Tab / F3 | Back to the grid page. An uncommitted change is undone. |
+
+| Label | Values | Meaning |
+|---|---|---|
+| `GOrd` | `Fwd`, `Bwd`, `Pnd` | Playing order of the gate set: forwards, backwards, pendulum (forwards, then back) |
+| `POrd` | `Fwd`, `Bwd`, `Pnd`, `Rnd` | Playing order of the pitch set; `Rnd` can pick the same pitch twice in a row |
+| `VOrd` | `Fwd`, `Bwd`, `Pnd`, `Rnd` | Playing order of the velocity set |
+| `Scl` | `cro`, `maj`, `min` | **Scale constraint**: chromatic (off), major, natural minor |
+| `Root` | C ... B | Root of the scale (sharp dot for C#, D#, F#, G#, A#); wraps around |
+| `Qnt` | `nea`, `dwn`, `up`, `skp` | What happens to a pitch outside the scale: snap to the nearest scale note, snap down, snap up, or skip the step (silent) |
+| `Prb` | 0-100 | **Step probability** for the whole pattern, in percent. 100 = every hit plays; 50 = each hit has an even chance; 0 = silent. A step's own probability in the gate editor overrides it for that step. |
+| `Hum` | 0-64 | **Humanization**: each note's velocity varies randomly by up to this amount either way. Results stay between 1 and 127. 0 = off. |
+| `Seed` | `off`, 0, 1, 2 ... | **Deterministic seed** (see below). Up from `off` gives 0; below 0 goes back to `off`. |
+| `Cpl` | `Ind`, `Lck` | **Coupling**: `Ind` = velocities run on their own; `Lck` = each pitch position always gets the same velocity |
+
+**Draft and commit.** Like in the set editors, a change is **heard immediately** but is only a
+draft until you press Enter. Esc puts the committed settings back at once, and leaving the page
+undoes the draft. Ctrl+S saves the committed settings only. This makes the page usable as a
+performance control: switch a pattern to `Bwd` or `Pnd`, listen, then press Esc to go back or
+Enter to keep it. A change of the gate order never cuts a sounding note.
+
+**Playing orders.** The order only changes which entry of a set is used next. The set itself is
+not changed, so two patterns can play the same pitch set in different orders at the same time.
+Each pattern keeps its own position in each set.
+
+**Seed.** Everything random in a pattern (step probability, humanization and `Rnd` playing order)
+comes from that pattern's random generator.
+
+- With `Seed off`, the pattern is different every time you press Play.
+- With a seed number, the pattern plays **the same "random" performance every time**: after Stop
+  and Play, after saving, and after a power cycle. Different numbers give different performances.
+  Changing the seed while playing restarts the sequence from that seed.
+- Each pattern has its own seed, also when patterns share sets.
+
+**Scale constraint.** It changes what is **played**, never what is **stored**: the pitch set stays
+as you entered it, and turning the scale back to `cro` restores the sound exactly. Patterns that
+share a pitch set can use different scales.
+
+**Coupling** matters when the pitch and velocity sets have different lengths. With 4 pitches and
+3 velocities, `Ind` lets the accents drift across the melody (a 12-step cycle), while `Lck` ties
+velocity to the pitch position so the first pitch is always accented the same way.
 
 ## 8. SETTINGS view (F1), label `bPM`
 
@@ -287,9 +363,10 @@ Every editor works the same way:
 In this example gate set 0 is used by patterns 1 and 2 (two red pixels), and three gate sets
 exist (set 0 is white). How to create, copy and switch sets is described in section 13.
 
-Each generation parameter has a "neutral" value that switches the feature off (probability 100,
-scale `cro`, humanize 0, seed `off`, coupling `Ind`). A pattern with every parameter neutral
-plays exactly like a plain step sequence.
+Each Pattern setting has a "neutral" value that switches the feature off (orders `Fwd`,
+probability 100, scale `cro`, humanize 0, seed `off`, coupling `Ind`). A pattern with every
+setting neutral plays exactly like a plain step sequence. The sets do not carry any of these
+settings; they are on the pattern's settings page (section 7).
 
 ## 10. GATE editor (F4, the rhythm)
 
@@ -303,20 +380,20 @@ Opens on `Alg`. Fields from left to right:
 | `rot` | 0–steps-1 | Rotation: shifts the hits around the pattern |
 | `nLn` | 32, 16, 8, 4, 2, 1 | Step length as a note value: 16 = sixteenth notes, 4 = quarter notes |
 | `LEn` | 0–100 | Gate length, percent of a step that the note is held |
-| `Prb` | 0–100 | **Step probability** for the whole pattern, in percent. 100 = every hit plays; 50 = each hit has an even chance; 0 = silent. |
 | `s0`, `s1`, ... | grid | **Per-step grid**, one field per step (up to 16) |
 
 ![GATE fields Alg, StP, PLS, rot](img/gate-fields-1.svg)
 
-![GATE fields nLn, LEn, Prb](img/gate-fields-2.svg)
+![GATE fields nLn, LEn](img/gate-fields-2.svg)
 
-**The per-step grid.** Moving right from `Prb` enters the grid at step `s0`. Left/Right walks the
-steps; Left from `s0` goes back to `Prb`.
+**The per-step grid.** Moving right from `LEn` enters the grid at step `s0`. Left/Right walks the
+steps; Left from `s0` goes back to `LEn`.
 
 - **Enter** toggles the selected step's gate on or off (pixel (13,0) green = on). Because Enter
-  toggles on the grid, move Left onto `Prb` (or any other field) and press Enter there to commit.
+  toggles on the grid, move Left onto `LEn` (or any other field) and press Enter there to commit.
 - **Up / Down** sets this step's own probability: `inh`, 0, 10, 20 ... 100. `inh` (inherit) means
-  "use the pattern's `Prb`". Any number overrides `Prb` for this step only. Example: `Prb 50`
+  "use the pattern's probability" (`Prb` on the pattern's settings page). Any number overrides it
+  for this step only. Example: pattern probability 50
   with step 0 at 100 gives a solid downbeat and a sparse rest of the bar.
 
 Changing `StP`, `PLS` or `rot` regenerates the gate pattern, but keeps every per-step probability
@@ -329,60 +406,35 @@ gate off):
 
 ## 11. PITCH editor (F5)
 
-Opens on `Cnt`. The scale fields are to the left of it, the pitches to the right.
+Opens on `Cnt`, the number of pitches. The pitches are to the right of it.
 
 | Label | Value | Meaning |
 |---|---|---|
-| `Scl` | `cro`, `maj`, `min` | **Scale constraint**: chromatic (off), major, natural minor |
-| `rut` | C ... B | Root of the scale (sharp dot for C#, D#, F#, G#, A#) |
-| `qnt` | `nea`, `dwn`, `up`, `skp` | What happens to a pitch outside the scale: snap to the nearest scale note, snap down, snap up, or skip the step (silent) |
 | `Cnt` | 1–16 | How many pitches are in the set |
-| `Ord` | `Fwd`, `Bwd`, `Pnd`, `Rnd` | Playing order: forwards, backwards, pendulum, random |
 | `p0`, `p1`, ... | note | The pitches. Up/Down = semitone, Shift = octave. |
 
-The scale constraint changes what is **played**, never what is **stored**: your pitch set stays
-as you entered it, and turning the scale back to `cro` restores it exactly. While a scale is
-active, the pixel at (14,0) shows whether the pitch you are looking at is in the scale (green) or
-will be changed (red).
+![PITCH fields Cnt, p0, p1](img/pitch-fields.svg)
 
-![PITCH fields Scl, rut, qnt](img/pitch-fields-1.svg)
+The examples show the count, then plain pitches C4 and F#4 (sharp dot at the top right).
 
-![PITCH fields Cnt, Ord, p0, p1](img/pitch-fields-2.svg)
-
-The examples show a C# major scale constraint (`Scl`, `rut`), then plain pitches C4 and F#4
-(sharp dot at the top right).
+The playing order, the scale and the quantize mode are Pattern settings (section 7), not part of
+the set. When you open the editor with **Enter** from the PATTERNS view and that pattern has a
+scale, the pixel at (14,0) shows whether the pitch you are looking at is in the scale (green) or
+will be changed (red). The cue is hidden when the editor was opened with a function key, because
+then no pattern is the context, and it is hidden with the chromatic scale.
 
 ## 12. VELOCITY editor (F6)
 
-Opens on `Cnt`. The generation fields for humanize, seed and coupling are to the left of it.
+Opens on `Cnt`, the number of velocities. The velocities are to the right of it.
 
 | Label | Value | Meaning |
 |---|---|---|
-| `Hmn` | 0–64 | **Humanization**: each note's velocity varies randomly by up to ± this amount. Results stay between 1 and 127. |
-| `Sed` | `off`, 0, 1, 2 ... | **Deterministic seed** for the patterns using this set (see below) |
-| `Cpl` | `Ind`, `Lck` | **Coupling**: `Ind` = velocity set runs on its own; `Lck` = each pitch position always gets the same velocity |
 | `Cnt` | 1–16 | How many velocities are in the set |
-| `Ord` | `Fwd`, `Bwd`, `Pnd`, `Rnd` | Playing order |
 | `v0`, `v1`, ... | 0–127 | The velocities |
 
-![VELOCITY fields Hmn, Sed, Cpl](img/velocity-fields-1.svg)
+![VELOCITY fields Cnt, v0](img/velocity-fields.svg)
 
-![VELOCITY fields Cnt, Ord, v0](img/velocity-fields-2.svg)
-
-**Seed.** Everything random in a pattern (step probability, humanization and `Rnd` playing order)
-comes from that pattern's random generator.
-
-- With `Sed off`, the pattern is different every time you press Play.
-- With a seed number, the pattern plays **the same "random" performance every time**: after Stop
-  and Play, after saving, and after a power cycle. Different numbers give different performances.
-  Changing the seed while playing restarts the sequence from that seed.
-- From `off`, Up gives seed 0; below 0 goes back to `off`.
-- The seed belongs to the velocity set, so patterns that share a velocity set use the same seed
-  number. Each pattern still runs its own copy of the generator.
-
-**Coupling** matters when the pitch and velocity sets have different lengths. With 4 pitches and
-3 velocities, `Ind` lets the accents drift across the melody (a 12-step cycle), while `Lck` ties
-velocity to the pitch position so the first pitch is always accented the same way.
+The playing order, humanization, seed and coupling are Pattern settings (section 7).
 
 ## 13. Sets and sharing
 
@@ -420,9 +472,9 @@ purple, the highlighted pattern 2 white); the number shows the highlighted patte
 
 **Editing a shared set.** Two or more red pixels in row 14 mean the set is shared, so every change
 you make is heard on all of those patterns at once. The patterns still run independently: each
-one keeps its own position in the set and, in `Rnd` order, its own random sequence. Because the
-generation parameters belong to the sets, patterns that share a set also share them. For example,
-patterns using the same pitch set share its scale.
+one keeps its own position in the set and, in `Rnd` order, its own random sequence. The playing
+order, the scale and the other Pattern settings are not shared: each pattern plays the shared
+set with its own settings, for example one pattern forwards and another one backwards.
 
 **Go to a pattern (Ctrl+G).** If exactly one pattern uses the set, GenSeq jumps straight to it in
 the PATTERNS view. If several do, a picker opens: the label reads `gto`, the number is the
@@ -449,7 +501,7 @@ three on the same pitch set: every melody edit is now heard in all three rhythms
 
 - **Ctrl+S** stores the complete setup: the Instruments (channel, mute, which patterns), the
   patterns, all sets (also the ones no pattern uses), which sets each pattern
-  uses, all generation parameters and the tempo. Patterns that shared a set before saving still
+  uses, the Pattern settings and the tempo. Patterns that shared a set before saving still
   share it after loading. Only committed values are saved, so press Enter in an open editor
   first.
 - Saving does not interrupt playback.
@@ -461,6 +513,12 @@ three on the same pitch set: every melody edit is now heard in all three rhythms
 
 **Saves from earlier firmware** load normally and sound exactly as before:
 
+- From before the Pattern settings (format v4 and older): the orders, scale, root, quantize,
+  probability, humanization, seed and coupling were stored in the sets. Each pattern takes the
+  values of the sets it uses: the orders, scale, root and quantize come from its pitch and
+  velocity sets, the probability from its gate set, and the humanization, seed and coupling from
+  its velocity set. The gate order is `Fwd`. Patterns that shared a set before now have their own
+  copy of those settings, so you can change them separately.
 - From before shared sets: every pattern gets its own gate, pitch and velocity set, numbered like
   the pattern (pattern 1 uses set 0 of each kind, pattern 2 set 1, and so on).
 - From before Instruments: these saves stored a MIDI channel per pattern, so GenSeq creates one

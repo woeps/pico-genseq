@@ -16,11 +16,11 @@ See the [GenSeq v1 Product Charter](docs/product/genseq-v1-product-charter.md) f
 
 - **Dual-core architecture** — separates UI work from sequencer execution.
 - **Multi-pattern sequencing** — supports up to 15 independently configurable patterns.
-- **Shared sets** — gate, note and velocity sets live in libraries of 16 each; a pattern references one of each, and several patterns can share a set.
+- **Shared sets** — gate, note and velocity sets live in libraries of 16 each; a set holds only values, a pattern references one of each, and several patterns can share a set.
 - **Instruments** — up to 16 Instruments, each with its own MIDI channel, mute, and a selection of patterns; a pattern can play on several channels at once.
-- **Generative parameters** — step probability, scale constraint, velocity humanization, deterministic seeds and stream coupling.
+- **Pattern settings** — every pattern has its own playing order for each set, scale constraint, step probability, velocity humanization, deterministic seed and stream coupling, so patterns that share a set can play it differently; edited on a settings page with commit and undo.
 - **Euclidean rhythms** — configurable steps, pulses, rotation, note division, and gate length.
-- **Pitch and velocity play orders** — forwards, backwards, pendulum, and deterministic random traversal.
+- **Play orders** — forwards, backwards, pendulum, and deterministic random traversal, chosen per pattern for the gate, pitch and velocity sets.
 - **Live pattern editing** — instrument, pattern, gate, pitch, and velocity views provide immediate auditioning with commit and undo behavior; F1-F6 jump through the hierarchy.
 - **Serial MIDI output** — notes on up to 16 channels plus MIDI Clock, Start and Stop through one UART-based DIN output, buffered so bursts never break the beat, with a load indicator and a fail-closed overload stop.
 - **Prototype keyboard control** — uses a USB HID boot-protocol keyboard through TinyUSB host mode.

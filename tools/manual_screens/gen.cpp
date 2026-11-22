@@ -122,7 +122,7 @@ int main(int argc, char** argv) {
     // --- Section 2: layout of an editor, and the status pixels ---
     {
         UIState s = base(); s.currentView = state::ViewId::PITCH_SET;
-        s.noteLib.slots[0].scale = common::ScaleId::MAJOR;
+        s.patternSettings[0].scale = common::ScaleId::MAJOR; s.setContextPattern = 0;
         pitchEdit(s, state::PITCH_SET_FIELD_PITCH_BASE); s.pitchSetDirty = true;
         writeSvg(d, "layout", {grab("Pitch editor, field p0", pitch, s)},
                  {{{0, 4}, "label (yellow)"}, {{6, 10}, "value (green)"}, {{14, 14}, "users of this set (red)"}, {{15, 15}, "set map"}});
@@ -132,7 +132,7 @@ int main(int argc, char** argv) {
         UIState s = base(); s.currentView = state::ViewId::PITCH_SET;
         pitchEdit(s, state::PITCH_SET_FIELD_PITCH_BASE); s.pitchSetDirty = true;
         fr.push_back(grab("uncommitted change", pitch, s));
-        s = base(); s.noteLib.slots[0].scale = common::ScaleId::MAJOR; pitchEdit(s, state::PITCH_SET_FIELD_PITCH_BASE);
+        s = base(); s.patternSettings[0].scale = common::ScaleId::MAJOR; s.setContextPattern = 0; pitchEdit(s, state::PITCH_SET_FIELD_PITCH_BASE);
         fr.push_back(grab("pitch in scale", pitch, s));
         s.noteLib.slots[0].pitches[0] = 61; pitchEdit(s, state::PITCH_SET_FIELD_PITCH_BASE);
         fr.push_back(grab("pitch out of scale", pitch, s));
@@ -179,9 +179,8 @@ int main(int argc, char** argv) {
     // --- Section 7: GATE ---
     {
         UIState s = base(); s.currentView = state::ViewId::GATE_SET;
-        s.gateLib.slots[0].patternProbability = 70;
         struct { GP p; const char* c; } g[] = {{GP::ALGORITHM, "Alg"}, {GP::STEPS, "StP"}, {GP::PULSES, "PLS"}, {GP::ROTATION, "rot"},
-                                               {GP::NOTE_LENGTH, "nLn"}, {GP::LENGTH, "LEn"}, {GP::PROBABILITY, "Prb"}};
+                                               {GP::NOTE_LENGTH, "nLn"}, {GP::LENGTH, "LEn"}};
         std::vector<Frame> a, b;
         int i = 0;
         for (auto& e : g) { gateEdit(s, e.p); (i++ < 4 ? a : b).push_back(grab(e.c, gate, s)); }
@@ -198,33 +197,40 @@ int main(int argc, char** argv) {
     {
         UIState s = base(); s.currentView = state::ViewId::PITCH_SET;
         auto& c = s.noteLib.slots[0];
-        c.scale = common::ScaleId::MAJOR; c.scaleRoot = 1;  // C#
-        c.quantize = common::QuantizeMode::NEAREST;
-        std::vector<Frame> a, b;
-        pitchEdit(s, state::PITCH_SET_FIELD_SCALE); a.push_back(grab("Scl", pitch, s));
-        pitchEdit(s, state::PITCH_SET_FIELD_ROOT); a.push_back(grab("rut (C#)", pitch, s));
-        pitchEdit(s, state::PITCH_SET_FIELD_QUANTIZE); a.push_back(grab("qnt", pitch, s));
+        std::vector<Frame> b;
         pitchEdit(s, state::PITCH_SET_FIELD_COUNT); b.push_back(grab("Cnt", pitch, s));
-        pitchEdit(s, state::PITCH_SET_FIELD_ORDER); b.push_back(grab("Ord", pitch, s));
-        c.scale = common::ScaleId::CHROMATIC; c.scaleRoot = 0;
         pitchEdit(s, state::PITCH_SET_FIELD_PITCH_BASE); b.push_back(grab("p0 (C4)", pitch, s));
         c.pitches[1] = 66; pitchEdit(s, state::PITCH_SET_FIELD_PITCH_BASE + 1); b.push_back(grab("p1 (F#4)", pitch, s));
-        writeSvg(d, "pitch-fields-1", a); writeSvg(d, "pitch-fields-2", b);
+        writeSvg(d, "pitch-fields", b);
     }
     // --- Section 9: VELOCITY ---
     {
         UIState s = base(); s.currentView = state::ViewId::VELOCITY_SET;
-        auto& c = s.velocityLib.slots[0];
-        c.humanizeRange = 15; c.seedSet = true; c.seed = 7; c.coupling = common::CouplingMode::LOCKED;
-        std::vector<Frame> a, b;
-        velEdit(s, state::VELOCITY_SET_FIELD_HUMANIZE); a.push_back(grab("Hmn", velocity, s));
-        velEdit(s, state::VELOCITY_SET_FIELD_SEED); a.push_back(grab("Sed 7", velocity, s));
-        c.seedSet = false; velEdit(s, state::VELOCITY_SET_FIELD_SEED); a.push_back(grab("Sed off", velocity, s));
-        velEdit(s, state::VELOCITY_SET_FIELD_COUPLING); a.push_back(grab("Cpl", velocity, s));
+        std::vector<Frame> b;
         velEdit(s, state::VELOCITY_SET_FIELD_COUNT); b.push_back(grab("Cnt", velocity, s));
-        velEdit(s, state::VELOCITY_SET_FIELD_ORDER); b.push_back(grab("Ord", velocity, s));
         velEdit(s, state::VELOCITY_SET_FIELD_VELOCITY_BASE); b.push_back(grab("v0", velocity, s));
-        writeSvg(d, "velocity-fields-1", a); writeSvg(d, "velocity-fields-2", b);
+        writeSvg(d, "velocity-fields", b);
+    }
+    // --- Pattern settings page (PATTERNS view, Tab) ---
+    {
+        using F = state::PatternSettingField;
+        UIState s = base(); s.currentView = state::ViewId::PATTERNS; s.selectedPattern = 1;
+        s.patternPage = state::PatternPage::SETTINGS;
+        auto& c = s.patternSettingsDraft;
+        c.gateOrder = common::PlayingOrder::PENDULUM; c.pitchOrder = common::PlayingOrder::RANDOM;
+        c.velocityOrder = common::PlayingOrder::BACKWARDS;
+        c.scale = common::ScaleId::MAJOR; c.scaleRoot = 1; c.quantize = common::QuantizeMode::NEAREST;
+        c.patternProbability = 70; c.humanizeRange = 15; c.seedSet = true; c.seed = 7;
+        c.coupling = common::CouplingMode::LOCKED;
+        auto at = [&](F f, const char* cap) { s.selectedPatternSettingField = f; return grab(cap, patterns, s); };
+        writeSvg(d, "pattern-settings-1", {at(F::GATE_ORDER, "GOrd"), at(F::PITCH_ORDER, "POrd"), at(F::VELOCITY_ORDER, "VOrd"), at(F::SCALE, "Scl")});
+        writeSvg(d, "pattern-settings-2", {at(F::ROOT, "Root (C#)"), at(F::QUANTIZE, "Qnt"), at(F::PROBABILITY, "Prb"), at(F::HUMANIZE, "Hum")});
+        std::vector<Frame> t = {at(F::SEED, "Seed 7")};
+        c.seedSet = false; t.push_back(at(F::SEED, "Seed off"));
+        t.push_back(at(F::COUPLING, "Cpl"));
+        s.patternSettingsDirty = true; t.push_back(at(F::COUPLING, "uncommitted change"));
+        writeSvg(d, "pattern-settings-3", t,
+                 {{{11, 11}, "patterns (selected: white)"}});
     }
     // --- Instruments (section 5a) ---
     {
