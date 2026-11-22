@@ -29,8 +29,8 @@ GenSeq has three levels. Each level has its own view and function key.
   patterns can use the same set, for example three patterns playing one melody in three different
   rhythms. Editing the material of a set changes it for every pattern that uses it.
 - The **Pattern settings** belong to the single pattern, so patterns that share a set can still
-  play it differently: the playing order of each of the three sets (forwards, backwards,
-  pendulum, random), a scale constraint (scale, root, quantize), the step probability, velocity
+  play it differently: the playing order of each of the three sets (forwards, backwards and
+  pendulum for the gate set; also random for the pitch and velocity sets), a scale constraint (scale, root, quantize), the step probability, velocity
   humanization, a deterministic seed and the coupling of pitch and velocity. They are edited on
   the settings page of the PATTERNS view (section 7).
 
@@ -68,8 +68,8 @@ read, and GenSeq started with the defaults (section 14).
 4. Press **F3**, then **Tab** for the settings page of pattern 1 (section 7). Right three times
    to `Scl`, Up to `maj`, and press **Enter**. Now press **F5** and edit the pitches freely
    (Right to `p0` ...): they always land in C major. Press **Enter** in the pitch editor.
-5. Press **F3**; the PATTERNS view opens on the page you left. Right to `Prb`, Down to 70: the
-   rhythm starts to breathe. Right to `Hum`, Up to 15 for a looser feel, then Right to `Seed`
+5. Press **F3**; the PATTERNS view opens on the page you left. Right three times to `Prb` and Shift+Down three times to 70: the
+   rhythm starts to breathe. Right to `Hum`, Shift+Up and Up five times for 15 (a looser feel), then Right to `Seed`
    and set a number once you like what you hear. Press **Enter** to keep the settings.
 6. Send the pattern to a second synth: press **F2**, then **Ctrl+N**. A new Instrument appears
    on channel 2 (label `c02`). With the cursor on pattern 1 press **Enter**: pattern 1 now
@@ -88,8 +88,8 @@ read, and GenSeq started with the defaults (section 14).
 The matrix shows one view at a time. All screenshots in this manual are rendered from the
 firmware's own display code.
 
-**Editor layout.** The GATE, PITCH and VELOCITY editors and the SETTINGS view use the same
-layout:
+**Editor layout.** The GATE, PITCH and VELOCITY editors, the SETTINGS view and the Pattern
+settings page (section 7) use the same layout:
 
 ```
  rows 0-4   LABEL  (yellow)   which field you are editing, e.g. PLS, Cnt, p0
@@ -102,7 +102,8 @@ the right, and a single dot at the right edge for a sharp (`C#4` = letter C, dot
 
 ![Editor layout on the LED matrix](img/layout.svg)
 
-The picture shows the pitch editor on field `p0` (note C4) with a scale active. The two bottom
+The picture shows the pitch editor on field `p0` (note C4), opened from PATTERNS on a pattern
+that has a scale (green pixel: in scale). The two bottom
 rows are the set rows, explained in section 9.
 
 **Status pixels** (top row, right side):
@@ -247,7 +248,7 @@ squares. Pattern 6 belongs to no Instrument, so it has the magenta pixel in both
 |---|---|
 | Ctrl+Left / Ctrl+Right | Select the previous / next pattern |
 | Ctrl+Up / Ctrl+Down | Select the pattern one row up / down |
-| Up / Down / Left / Right | Choose the stream: from GATE, Right = PITCH and Down = VELOCITY; Left or Up returns to GATE |
+| Up / Down / Left / Right | Choose the stream: from GATE, Right = PITCH and Down = VELOCITY; Left (from PITCH) or Up (from VELOCITY) returns to GATE |
 | Shift+Left / Shift+Right | Switch the selected stream of this pattern to the previous / next existing set (wraps around). You hear the change at once; the pattern keeps its place in the bar. |
 | Enter | Open the editor on the set this pattern uses for the selected stream. On the add slot: add a new pattern. |
 | Tab (or F3) | Switch between this grid page and the settings page of the selected pattern |
@@ -263,9 +264,9 @@ neutral Pattern settings (forwards, no scale, probability 100, no humanization, 
 Tab, or F3 while the PATTERNS view is shown, switches between the grid page and the settings
 page of the selected pattern. Pressing F3 from another view opens the PATTERNS view on the page
 you saw last. Tab on the add slot does nothing. The settings page shows one field at a time, in
-the same layout as the editors (section 4): the label in yellow, the value in green. Row 11 holds
-one pixel per pattern in the grid's column layout; the pattern being edited is white, the others
-red (active) or blue (stopped). The settings page never changes which pattern is selected; use
+the same layout as the editors (section 4): the label in yellow, the value in green. Rows 11, 13
+and 15 hold one pixel per pattern, laid out like the grid (5 per row, every third column, every
+second row); the pattern being edited is white, the others red (active) or blue (stopped). The settings page never changes which pattern is selected; use
 Ctrl+Left / Ctrl+Right (which drop an uncommitted change) to go to another pattern.
 
 ![Pattern settings: GOrd, POrd, VOrd, Scl](img/pattern-settings-1.svg)
@@ -296,7 +297,7 @@ The last picture shows the red pixel at the top right that marks an uncommitted 
 | `Qnt` | `nea`, `dwn`, `up`, `skp` | What happens to a pitch outside the scale: snap to the nearest scale note, snap down, snap up, or skip the step (silent) |
 | `Prb` | 0-100 | **Step probability** for the whole pattern, in percent. 100 = every hit plays; 50 = each hit has an even chance; 0 = silent. A step's own probability in the gate editor overrides it for that step. |
 | `Hum` | 0-64 | **Humanization**: each note's velocity varies randomly by up to this amount either way. Results stay between 1 and 127. 0 = off. |
-| `Seed` | `off`, 0, 1, 2 ... | **Deterministic seed** (see below). Up from `off` gives 0; below 0 goes back to `off`. |
+| `Seed` | `off`, 0, 1, 2 ... | **Deterministic seed** (see below). Up from `off` gives 0; below 0 goes back to `off`. Numbers above 255 are shown modulo 256. |
 | `Cpl` | `Ind`, `Lck` | **Coupling**: `Ind` = velocities run on their own; `Lck` = each pitch position always gets the same velocity |
 
 **Draft and commit.** Like in the set editors, a change is **heard immediately** but is only a

@@ -30,7 +30,7 @@ pico-genseq/
 | File | Content |
 |---|---|
 | `pattern.*` | `Pattern`: gate, pitch and velocity set plus active flag and the pattern's playback settings (no MIDI channel) |
-| `gate_set.*`, `pitch_set.*`, `velocity_set.*` | runtime sets (values); the play order (forwards, backwards, pendulum, random) is applied per pattern |
+| `gate_set.*`, `pitch_set.*`, `velocity_set.*` | runtime sets (values); the play order is applied per pattern (forwards, backwards, pendulum; random for pitch and velocity only) |
 | `GenerationParameters.h`, `Scale.*` | the per-pattern settings sent to core1: playing orders, probability, scale, humanize, seed, coupling |
 | `InstrumentRouting.h` | `RouteTable` (core1's Instrument routes) and `removePatternBit` |
 | `MidiChannel.h`, `PatternId.h`, `TimeSignature.h` | canonical channel, stable pattern identity, meter |
