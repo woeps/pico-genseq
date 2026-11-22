@@ -76,6 +76,7 @@ public:
                                         const common::GenerationParameters& params);
 
 private:
+    friend struct GateOrderTestAccess;  // tests set a gate order before the command path exists
     IMidiOutput& output;
     IMonotonicClock& clock;
     PerformanceMetrics metrics{};

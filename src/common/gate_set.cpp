@@ -67,6 +67,9 @@ namespace common {
     }
 
     void GateSet::continueFrom(const GateSet& previous) {
+        order_ = previous.order_;
+        stepLength_ = previous.stepLength_;
+        stepDirection_ = previous.stepDirection_;
         if (gates.empty() || previous.gates.empty() ||
             previous.position == previous.previousPosition) {
             reset();  // nothing played yet (or no material): normal start
@@ -87,6 +90,34 @@ namespace common {
         position = 0;
         previousPosition = 0;
         flank = getInitFlank(this->gates);
+        stepDirection_ = 1;
+    }
+
+    void GateSet::setOrder(PlayingOrder order) { order_ = order; }
+    PlayingOrder GateSet::getOrder() const { return order_; }
+    void GateSet::setStepLength(uint8_t stepLength) { stepLength_ = stepLength; }
+    uint8_t GateSet::getStepLength() const { return stepLength_; }
+
+    void GateSet::advance() {
+        const uint32_t size = static_cast<uint32_t>(gates.size());
+        if (size == 0) return;
+        const uint32_t L = stepLength_;
+        const bool forward = order_ == PlayingOrder::FORWARDS || order_ == PlayingOrder::RANDOM ||
+                             L == 0 || size % L != 0 || size / L < 2;
+        if (forward || position % L != L - 1) {
+            setPosition(position + 1);
+            return;
+        }
+        const uint32_t n = size / L;
+        uint32_t block = position / L;
+        if (order_ == PlayingOrder::BACKWARDS) {
+            block = (block + n - 1) % n;
+        } else {  // PENDULUM: end blocks are visited once per sweep, as in PitchSet
+            if (stepDirection_ > 0 && block >= n - 1) stepDirection_ = -1;
+            else if (stepDirection_ < 0 && block == 0) stepDirection_ = 1;
+            block = static_cast<uint32_t>(static_cast<int32_t>(block) + stepDirection_);
+        }
+        setPosition(block * L);
     }
 
     bool GateSet::getGate() const {

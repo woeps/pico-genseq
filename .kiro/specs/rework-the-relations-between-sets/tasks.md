@@ -12,10 +12,10 @@ and design references are in brackets (`R` = requirements.md, `D` = design.md se
 - [x] 2. Extract `PlayingOrder`
   - [x] 2.1 Move `common::PlayingOrder` from `src/common/pitch_set.h` to a new header-only `src/common/PlayingOrder.h`; `pitch_set.h` and `GenerationParameters.h` include it. No behaviour change. Build firmware and host tests. [D2.3]
 
-- [ ] 3. Gate playing order in the engine
-  - [ ] 3.1 Add to `GateSet` (`src/common/gate_set.h/.cpp`): `setOrder`, `getOrder`, `setStepLength`, a step direction, and `advance()` with the rules of D4.2 (forward fast path when order is FORWARDS, `L == 0`, `size % L != 0` or fewer than 2 steps; backwards and pendulum at block boundaries only). `reset()` restores direction +1; `continueFrom()` copies direction and order. [R2.7, R2.8, D4.2]
-  - [ ] 3.2 Replace the inline `(position + 1) % size` in `Sequencer::serviceTick` with `gateSet.advance()`. Verify the existing golden stream test (`example_golden_stream.cpp`) is unchanged.
-  - [ ] 3.3 Write host tests: backwards and pendulum onset sequences on a 16-step Euclidean set; gate length 100 percent holds the note across a block jump (flank HIGH); a set whose size is not a multiple of `L` falls back to forwards; order change mid-block takes effect at the next block boundary; `example_note_balance` shows every Note On has a Note Off across an order change.
+- [x] 3. Gate playing order in the engine
+  - [x] 3.1 Add to `GateSet` (`src/common/gate_set.h/.cpp`): `setOrder`, `getOrder`, `setStepLength`, a step direction, and `advance()` with the rules of D4.2 (forward fast path when order is FORWARDS, `L == 0`, `size % L != 0` or fewer than 2 steps; backwards and pendulum at block boundaries only). `reset()` restores direction +1; `continueFrom()` copies direction and order. [R2.7, R2.8, D4.2]
+  - [x] 3.2 Replace the inline `(position + 1) % size` in `Sequencer::serviceTick` with `gateSet.advance()`. Verify the existing golden stream test (`example_golden_stream.cpp`) is unchanged.
+  - [x] 3.3 Write host tests: backwards and pendulum onset sequences on a 16-step Euclidean set; gate length 100 percent holds the note across a block jump (flank HIGH); a set whose size is not a multiple of `L` falls back to forwards; order change mid-block takes effect at the next block boundary; `example_note_balance` shows every Note On has a Note Off across an order change.
 
 - [ ] 4. Orders travel in `GEN_PARAMS_SET`
   - [ ] 4.1 Add `gateOrder`, `pitchOrder`, `velocityOrder` to `common::GenerationParameters` (not part of `isDefault()`, with a comment saying why). Add word 8 to `commands::sendGenParams` and `decodeGenParamsPayload`; update `PatternSnapshot::footprintBytes()` and the test that pins it. [D3.1]

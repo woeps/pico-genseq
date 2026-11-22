@@ -2,6 +2,7 @@
 
 #include <vector>
 #include <cstdint>
+#include "PlayingOrder.h"
 
 namespace common {
 
@@ -32,6 +33,19 @@ namespace common {
 
         void reset();
 
+        // Playing order of the programmed steps (blocks of stepLength ticks).
+        // FORWARDS plays tick by tick as always; BACKWARDS and PENDULUM move
+        // between blocks at block boundaries only. RANDOM is not supported for
+        // gates and plays forwards. A change takes effect at the next block end.
+        void setOrder(PlayingOrder order);
+        PlayingOrder getOrder() const;
+        void setStepLength(uint8_t stepLength);
+        uint8_t getStepLength() const;
+
+        // Move to the next tick according to the order (replaces the inline
+        // (position + 1) % size of the sequencer).
+        void advance();
+
         // Take over the playback phase of the gate set this one replaces while
         // playing: keep the position (wrapped to the new length) and derive the
         // pending flank from the gate that actually sounded last, so a mid-play
@@ -56,5 +70,8 @@ namespace common {
         uint32_t position;
         uint32_t previousPosition;
         Flank flank;
+        PlayingOrder order_ = PlayingOrder::FORWARDS;
+        uint8_t stepLength_ = 0;
+        int8_t stepDirection_ = 1;
     };
 } // namespace common

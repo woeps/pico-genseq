@@ -25,6 +25,16 @@
 #include <random>
 #include <vector>
 
+namespace sequencer {
+// Befriended by Sequencer: sets a pattern's gate order directly (the command path comes later).
+struct GateOrderTestAccess {
+    static void set(Sequencer& s, size_t p, common::PlayingOrder o, uint8_t stepLength) {
+        s.patterns[p].getGateSet().setOrder(o);
+        s.patterns[p].getGateSet().setStepLength(stepLength);
+    }
+};
+}  // namespace sequencer
+
 namespace {
 
 int failures = 0;
@@ -235,9 +245,50 @@ void test_unison_patterns_alternate_on_off() {
     check(out.keysOn() == 0, "nothing held after Stop");
 }
 
+// Gate order changes while playing (also mid-block) never strand a Note On.
+void test_gate_order_changes_keep_notes_balanced() {
+    long ons = 0;
+    for (unsigned seed = 1; seed <= 40; ++seed) {
+        std::mt19937 rng(seed);
+        auto R = [&](int lo, int hi) { return std::uniform_int_distribution<int>(lo, hi)(rng); };
+        FakeMonotonicClock clock{1000};
+        CheckingOut out;
+        sequencer::Sequencer seq{out, clock};
+        seq.processCommand(cmd(commands::Command::PATTERN_ADD));
+        seq.applyInstrument(0, 0, 0b11);
+        const uint8_t L = 6;
+        auto gateCmd = [&](uint8_t p, uint8_t gateLen) {
+            commands::CommandMessage g = cmd(commands::Command::PATTERN_GATE_SET, p);
+            g.gates = common::GateSet::createEuclidean(
+                static_cast<uint8_t>(R(4, 16)), static_cast<uint8_t>(R(1, 8)), 0, L, gateLen).getGates();
+            g.gateCount = static_cast<uint16_t>(g.gates.size());
+            seq.processCommand(g);
+        };
+        for (uint8_t p = 0; p < 2; ++p) gateCmd(p, static_cast<uint8_t>(R(1, 4) * 25));
+        const uint64_t base = clock.nowMicros();
+        seq.processCommand(cmd(commands::Command::PLAY));
+        for (uint64_t t = 1; t <= 1500; ++t) {
+            if (R(0, 99) < 10) {
+                sequencer::GateOrderTestAccess::set(seq, static_cast<size_t>(R(0, 1)),
+                    static_cast<common::PlayingOrder>(R(0, 2)), L);
+            }
+            if (R(0, 99) < 3) gateCmd(static_cast<uint8_t>(R(0, 1)), 50);  // keeps order and phase
+            clock.setMicros(base + (t * 60ULL * 1000000ULL) / (120ULL * 24ULL));
+            seq.update();
+        }
+        seq.processCommand(cmd(commands::Command::STOP));
+        ons += out.ons;
+        check(out.ons == out.offs, "gate order change: every Note On has a Note Off");
+        check(out.doubleOns == 0 && out.strayOffs == 0, "gate order change: On/Off alternate");
+        check(out.keysOn() == 0, "gate order change: nothing held after Stop");
+    }
+    check(ons > 2000, "the gate order runs actually play notes");
+}
+
 }  // namespace
 
 int main() {
+    test_gate_order_changes_keep_notes_balanced();
     test_unison_patterns_alternate_on_off();
     test_random_edits_never_hang_a_note();
     if (failures) { std::printf("%d failure(s)\n", failures); return 1; }

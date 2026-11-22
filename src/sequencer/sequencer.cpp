@@ -296,9 +296,7 @@ void Sequencer::serviceTick(bool reconcileOnly) {
             noteLifecycle.releasePattern(id);
             advanceStreams(i, pitchSet, velocitySet);
         }
-        const uint32_t nextGatePosition = static_cast<uint32_t>(
-            (gateSet.getPosition() + 1) % gateSet.getGates().size());
-        gateSet.setPosition(nextGatePosition);
+        gateSet.advance();
     }
 }
 
