@@ -9,7 +9,11 @@ std::vector<CommandMessage>& sentCommands() {
     static std::vector<CommandMessage> v;
     return v;
 }
-void reset() { sentCommands().clear(); }
+std::vector<SentGenParams>& sentGenParams() {
+    static std::vector<SentGenParams> v;
+    return v;
+}
+void reset() { sentCommands().clear(); sentGenParams().clear(); }
 size_t countOf(Command cmd) {
     size_t n = 0;
     for (const auto& m : sentCommands()) if (m.cmd == cmd) ++n;
@@ -57,7 +61,8 @@ void sendVelocitySet(uint8_t patternIndex, uint8_t count, const std::vector<uint
     testing::sentCommands().push_back(msg);
 }
 
-void sendGenParams(uint8_t patternIndex, const common::GenerationParameters&) {
+void sendGenParams(uint8_t patternIndex, const common::GenerationParameters& gp) {
+    testing::sentGenParams().push_back({patternIndex, gp});
     CommandMessage msg;
     msg.cmd = Command::GEN_PARAMS_SET;
     msg.param1 = patternIndex;

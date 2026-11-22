@@ -204,6 +204,7 @@ UIState makeState(bool shared, common::PlayingOrder order) {
 std::vector<uint8_t> runStream(bool shared, common::PlayingOrder order) {
     Rig rig;
     UIState s = makeState(shared, order);
+    syncPatternSettingsFromSets(s);  // what a boot load does
     restoreSequencerFromState(s);  // seed core1 exactly as boot does
     rig.base = rig.clock.nowMicros();
     setPlaying(s, true);
@@ -264,6 +265,7 @@ struct EditRig {
         beginGateSetEdit(s);
         commitGateSetEdit(s);
         s.patternRefs[1] = s.patternRefs[0];  // patterns 0 and 1 share every slot-0 set
+        syncPatternSettingsFromSets(s);
         restoreSequencerFromState(s);
         rig.base = rig.clock.nowMicros();
         setPlaying(s, true);

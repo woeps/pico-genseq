@@ -18,8 +18,8 @@ void previewPitchGenParams(const UIState& s);
 void previewVelocityGenParams(const UIState& s);
 void sendPitchSetConfig(uint8_t patternIndex, const PitchSetConfig& config);
 void sendVelocitySetConfig(uint8_t patternIndex, const VelocitySetConfig& config);
-void sendGenParamsFrom(uint8_t patternIndex, const PitchSetConfig& pitch,
-                       const GateSetConfig& gate, const VelocitySetConfig& vel);
+void sendGenParamsFrom(uint8_t patternIndex, const PatternSettings& settings,
+                       const GateSetConfig& gate);
 
 constexpr GateSetProperty EUCLIDEAN_PROPERTIES[] = {
     GateSetProperty::ALGORITHM,
@@ -176,9 +176,23 @@ void sendGenParamsToUsers(const UIState& s, SetType type, uint8_t slot,
     const uint16_t users = usersOf(s, type, slot);
     for (uint8_t p = 0; p < s.patternCount; ++p) {
         if (!((users >> p) & 1u)) continue;
-        sendGenParamsFrom(p, pitchDraft ? *pitchDraft : s.pitchSetOf(p),
-                          gateDraft ? *gateDraft : s.gateSetOf(p),
-                          velocityDraft ? *velocityDraft : s.velocitySetOf(p));
+        // Transitional: a Set draft still carries playback settings; overlay them for the preview.
+        PatternSettings settings = s.patternSettings[p];
+        if (pitchDraft) {
+            settings.pitchOrder = pitchDraft->order;
+            settings.scale = pitchDraft->scale;
+            settings.scaleRoot = pitchDraft->scaleRoot;
+            settings.quantize = pitchDraft->quantize;
+        }
+        if (gateDraft) settings.patternProbability = gateDraft->patternProbability;
+        if (velocityDraft) {
+            settings.velocityOrder = velocityDraft->order;
+            settings.humanizeRange = velocityDraft->humanizeRange;
+            settings.seedSet = velocityDraft->seedSet;
+            settings.seed = velocityDraft->seed;
+            settings.coupling = velocityDraft->coupling;
+        }
+        sendGenParamsFrom(p, settings, gateDraft ? *gateDraft : s.gateSetOf(p));
     }
 }
 
@@ -266,18 +280,15 @@ void sendVelocitySetConfig(uint8_t patternIndex, const VelocitySetConfig& config
     // sendPatternGenParams() on commit (GEN_PARAMS_SET transport), not here.
 }
 
-// task 10.4: assemble the full GenerationParameters for a pattern from its three
-// per-stream configs (scale lives in PitchSet, probability+stepLength in GateSet,
-// humanize/seed/coupling in VelocitySet) and transmit them to core1 as one
-// GEN_PARAMS_SET command. Called after any gen-param edit so the engine's view
-// stays in sync with Working State through the real cross-core path.
-void sendGenParamsFrom(uint8_t patternIndex, const PitchSetConfig& pitch,
-                       const GateSetConfig& gate, const VelocitySetConfig& vel) {
+// Assemble the GenerationParameters of a pattern from its settings plus the Gate Set's
+// stepLength and per-step probability, and transmit them to core1 as one GEN_PARAMS_SET command.
+void sendGenParamsFrom(uint8_t patternIndex, const PatternSettings& settings,
+                       const GateSetConfig& gate) {
     common::GenerationParameters gp;
-    gp.scale = pitch.scale;
-    gp.scaleRoot = pitch.scaleRoot;
-    gp.quantize = pitch.quantize;
-    gp.patternProbability = gate.patternProbability;
+    gp.scale = settings.scale;
+    gp.scaleRoot = settings.scaleRoot;
+    gp.quantize = settings.quantize;
+    gp.patternProbability = settings.patternProbability;
     gp.stepLength = noteLengthTicks(gate.noteLength);
     const uint8_t n = gate.steps < common::GenerationParameters::kMaxSteps
                           ? gate.steps : common::GenerationParameters::kMaxSteps;
@@ -285,14 +296,13 @@ void sendGenParamsFrom(uint8_t patternIndex, const PitchSetConfig& pitch,
         gp.stepProbability[i] =
             (i < n) ? gate.stepProbability[i] : common::STEP_PROB_INHERIT;
     }
-    gp.humanizeRange = vel.humanizeRange;
-    gp.seedSet = vel.seedSet;
-    gp.seed = vel.seed;
-    gp.coupling = vel.coupling;
-    // Orders: until the Pattern settings take over (task 6) they still live in the Sets.
-    gp.gateOrder = common::PlayingOrder::FORWARDS;
-    gp.pitchOrder = pitch.order;
-    gp.velocityOrder = vel.order;
+    gp.humanizeRange = settings.humanizeRange;
+    gp.seedSet = settings.seedSet;
+    gp.seed = settings.seed;
+    gp.coupling = settings.coupling;
+    gp.gateOrder = settings.gateOrder;
+    gp.pitchOrder = settings.pitchOrder;
+    gp.velocityOrder = settings.velocityOrder;
 
     commands::sendGenParams(patternIndex, gp);
 }
@@ -300,9 +310,8 @@ void sendGenParamsFrom(uint8_t patternIndex, const PitchSetConfig& pitch,
 // Committed gen-params (commit, ESC/undo, leaving an editor, boot restore).
 void sendPatternGenParams(const UIState& state, uint8_t patternIndex) {
     if (patternIndex >= state.patternCount) return;
-    sendGenParamsFrom(patternIndex, state.pitchSetOf(patternIndex),
-                      state.gateSetOf(patternIndex),
-                      state.velocitySetOf(patternIndex));
+    sendGenParamsFrom(patternIndex, state.patternSettings[patternIndex],
+                      state.gateSetOf(patternIndex));
 }
 
 // Live preview while editing: the one stream being edited contributes its DRAFT,
@@ -538,6 +547,7 @@ void commitGateSetEdit(UIState& state) {
     if (!slotOccupied(state, SetType::GATE, slot)) return;
     state.gateLib.slots[slot] = state.gateSetDraft;
     state.gateSetDirty = false;
+    syncPatternSettingsFromSets(state);  // transitional: Sets still carry the settings
     // task 10.4: transmit the full gen-params of every pattern using this set on commit
     // (gate carries per-Pattern/per-step probability + stepLength).
     BatchScope batch(userCount(state, SetType::GATE, slot));
@@ -629,6 +639,7 @@ void commitPitchSetEdit(UIState& state) {
     if (!slotOccupied(state, SetType::NOTE, slot)) return;
     state.noteLib.slots[slot] = state.pitchSetDraft;
     state.pitchSetDirty = false;
+    syncPatternSettingsFromSets(state);  // transitional: Sets still carry the settings
     // task 10.4: pitch carries the scale constraint; transmit gen-params on commit.
     BatchScope batch(userCount(state, SetType::NOTE, slot));
     sendGenParamsToUsers(state, SetType::NOTE, slot, nullptr, nullptr, nullptr);
@@ -728,6 +739,7 @@ void commitVelocitySetEdit(UIState& state) {
     if (!slotOccupied(state, SetType::VELOCITY, slot)) return;
     state.velocityLib.slots[slot] = state.velocitySetDraft;
     state.velocitySetDirty = false;
+    syncPatternSettingsFromSets(state);  // transitional: Sets still carry the settings
     // task 10.4: velocity carries humanize/seed/coupling; transmit on commit.
     BatchScope batch(userCount(state, SetType::VELOCITY, slot));
     sendGenParamsToUsers(state, SetType::VELOCITY, slot, nullptr, nullptr, nullptr);
@@ -756,7 +768,9 @@ void addPattern(UIState& state) {
     state.patternRefs[newPattern] = PatternRefs{lowestOccupied(state, SetType::GATE),
                                                 lowestOccupied(state, SetType::NOTE),
                                                 lowestOccupied(state, SetType::VELOCITY)};
+    state.patternSettings[newPattern] = PatternSettings{};
     state.patternCount++;
+    syncPatternSettingsFromSets(state);  // transitional: the referenced Sets still carry the settings
     state.activePatterns |= (1 << newPattern);
     state.selectedPattern = newPattern;
     commands::sendCommand(commands::Command::PATTERN_ADD);
@@ -784,6 +798,10 @@ void removePattern(UIState& state, uint8_t index) {
         state.patternRefs[i] = state.patternRefs[i + 1];
     }
     state.patternRefs[state.patternCount - 1] = PatternRefs{};
+    for (uint8_t i = index; i + 1 < state.patternCount; i++) {
+        state.patternSettings[i] = state.patternSettings[i + 1];
+    }
+    state.patternSettings[state.patternCount - 1] = PatternSettings{};
     // Instrument masks shift the same way; core1 does the same inside PATTERN_REMOVE (R3.7).
     removePatternFromInstruments(state, index);
     state.patternCount--;
@@ -926,6 +944,7 @@ void assignSetRef(UIState& state, uint8_t pattern, SetType type, uint8_t slot) {
     if (!assignRef(state, pattern, type, slot)) {
         return;  // free or out-of-range slot: the previous reference is kept (R2.3)
     }
+    syncPatternSettingsFromSets(state);  // transitional: the new Set still carries the settings
     // One atomic update for this pattern: the new set's material plus its gen-params, which
     // combine all three of its sets (R5.3, R8.3).
     BatchScope batch(2);

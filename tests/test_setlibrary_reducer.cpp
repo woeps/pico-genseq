@@ -272,6 +272,27 @@ TEST(add_pattern_sends_gen_params_for_its_referenced_sets) {
     CHECK_EQ(commands::testing::countOf(Command::GEN_PARAMS_SET), 1);
 }
 
+// Pattern settings follow a Set reference: assigning, committing and undoing send the committed
+// settings of the pattern.
+TEST(assign_ref_and_commit_send_the_committed_pattern_settings) {
+    state::UIState s = sharedState();
+    commands::testing::reset();
+    state::assignSetRef(s, 2, state::SetType::NOTE, 1);
+    const auto& sent = commands::testing::sentGenParams();
+    CHECK_EQ(sent.size(), 1);
+    if (!sent.empty()) CHECK_EQ(sent[0].pattern, 2);
+
+    // A committed Set edit keeps playback unchanged: the Set's settings reach patternSettings.
+    s.selectedVelocitySlot = 0;
+    state::beginVelocitySetEdit(s);
+    s.selectedVelocitySetField = state::VELOCITY_SET_FIELD_HUMANIZE;
+    state::adjustVelocitySetValue(s, 3);
+    state::commitVelocitySetEdit(s);
+    CHECK_EQ(s.patternSettings[0].humanizeRange, 3);
+    CHECK_EQ(s.patternSettings[1].humanizeRange, 3);
+    CHECK_EQ(s.patternSettings[2].humanizeRange, 0);
+}
+
 // --- Go to pattern (task 5) ---------------------------------------------------
 
 namespace {

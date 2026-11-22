@@ -195,6 +195,7 @@ static void test_restore_sends_genparams() {
     s.velocitySetOf(1).coupling = common::CouplingMode::LOCKED;
 
     commands::g_sentGenParams.clear();
+    syncPatternSettingsFromSets(s);  // what a boot load does
     restoreSequencerFromState(s);
 
     bool saw0 = false, saw1 = false;

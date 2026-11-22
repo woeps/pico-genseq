@@ -360,3 +360,70 @@ TEST(sync_pitch_set_sends_configured_pitches) {
         CHECK_EQ(cmd.pitches[0], 55);
     }
 }
+
+// --- Pattern settings (rework-the-relations-between-sets task 6) ---------------
+
+TEST(new_pattern_gets_default_pattern_settings_and_sends_them) {
+    state::UIState s;
+    s.patternSettings[1].scale = common::ScaleId::MAJOR;  // stale value in the unused entry
+    commands::testing::reset();
+    state::addPattern(s);
+    CHECK(s.patternSettings[1] == state::PatternSettings{});
+    const auto& sent = commands::testing::sentGenParams();
+    CHECK_EQ(sent.size(), 1);
+    if (!sent.empty()) {
+        CHECK_EQ(sent[0].pattern, 1);
+        CHECK(sent[0].params.scale == common::ScaleId::CHROMATIC);
+        CHECK_EQ(sent[0].params.patternProbability, 100);
+    }
+}
+
+TEST(remove_pattern_shifts_pattern_settings_down) {
+    state::UIState s;
+    s.patternCount = 3;
+    s.patternSettings[0].scaleRoot = 1;
+    s.patternSettings[1].scaleRoot = 2;
+    s.patternSettings[2].scaleRoot = 3;
+    state::removePattern(s, 1);
+    CHECK_EQ(s.patternSettings[0].scaleRoot, 1);
+    CHECK_EQ(s.patternSettings[1].scaleRoot, 3);
+    CHECK(s.patternSettings[2] == state::PatternSettings{});
+}
+
+TEST(gen_params_are_built_from_pattern_settings_and_the_gate_sets_step_values) {
+    state::UIState s;
+    s.patternSettings[0].gateOrder = common::PlayingOrder::PENDULUM;
+    s.patternSettings[0].pitchOrder = common::PlayingOrder::BACKWARDS;
+    s.patternSettings[0].velocityOrder = common::PlayingOrder::RANDOM;
+    s.patternSettings[0].scale = common::ScaleId::MAJOR;
+    s.patternSettings[0].scaleRoot = 7;
+    s.patternSettings[0].quantize = common::QuantizeMode::UP;
+    s.patternSettings[0].patternProbability = 40;
+    s.patternSettings[0].humanizeRange = 9;
+    s.patternSettings[0].seedSet = true;
+    s.patternSettings[0].seed = 1234;
+    s.patternSettings[0].coupling = common::CouplingMode::LOCKED;
+    s.gateLib.slots[0].noteLength = state::NoteLength::EIGHTH;
+    s.gateLib.slots[0].stepProbability[2] = 30;
+    commands::testing::reset();
+
+    state::restoreSequencerFromState(s);
+
+    const auto& sent = commands::testing::sentGenParams();
+    CHECK_EQ(sent.size(), 1);
+    if (sent.empty()) return;
+    const common::GenerationParameters& gp = sent[0].params;
+    CHECK(gp.gateOrder == common::PlayingOrder::PENDULUM);
+    CHECK(gp.pitchOrder == common::PlayingOrder::BACKWARDS);
+    CHECK(gp.velocityOrder == common::PlayingOrder::RANDOM);
+    CHECK(gp.scale == common::ScaleId::MAJOR);
+    CHECK_EQ(gp.scaleRoot, 7);
+    CHECK(gp.quantize == common::QuantizeMode::UP);
+    CHECK_EQ(gp.patternProbability, 40);
+    CHECK_EQ(gp.humanizeRange, 9);
+    CHECK(gp.seedSet);
+    CHECK_EQ(gp.seed, 1234u);
+    CHECK(gp.coupling == common::CouplingMode::LOCKED);
+    CHECK_EQ(gp.stepLength, 12);
+    CHECK_EQ(gp.stepProbability[2], 30);
+}

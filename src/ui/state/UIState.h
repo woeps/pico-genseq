@@ -250,6 +250,31 @@ struct PatternRefs {
     uint8_t velocity = 0;
 };
 
+// Playback settings of one Pattern. The defaults equal the values the Set configs carried
+// before, so a default Pattern plays as it always did. gateOrder uses FORWARDS..PENDULUM only.
+struct PatternSettings {
+    common::PlayingOrder gateOrder = common::PlayingOrder::FORWARDS;
+    common::PlayingOrder pitchOrder = common::PlayingOrder::FORWARDS;
+    common::PlayingOrder velocityOrder = common::PlayingOrder::FORWARDS;
+    common::ScaleId scale = common::ScaleId::CHROMATIC;
+    uint8_t scaleRoot = 0;  // 0..11 (0 == C)
+    common::QuantizeMode quantize = common::QuantizeMode::NEAREST;
+    uint8_t patternProbability = 100;  // 0..100
+    uint8_t humanizeRange = 0;
+    bool seedSet = false;
+    uint32_t seed = 0;
+    common::CouplingMode coupling = common::CouplingMode::INDEPENDENT;
+};
+
+inline bool operator==(const PatternSettings& a, const PatternSettings& b) {
+    return a.gateOrder == b.gateOrder && a.pitchOrder == b.pitchOrder &&
+           a.velocityOrder == b.velocityOrder && a.scale == b.scale &&
+           a.scaleRoot == b.scaleRoot && a.quantize == b.quantize &&
+           a.patternProbability == b.patternProbability && a.humanizeRange == b.humanizeRange &&
+           a.seedSet == b.seedSet && a.seed == b.seed && a.coupling == b.coupling;
+}
+inline bool operator!=(const PatternSettings& a, const PatternSettings& b) { return !(a == b); }
+
 template <class Cfg>
 struct SetLibrary {
     std::array<Cfg, SET_LIBRARY_SIZE> slots{};
@@ -275,6 +300,8 @@ struct UIState {
     // Per-pattern set references (one slot per library) and the slot each set
     // view is editing.
     std::array<PatternRefs, MAX_PATTERNS> patternRefs{};
+    // Per-pattern playback settings, parallel to patternRefs.
+    std::array<PatternSettings, MAX_PATTERNS> patternSettings{};
     uint8_t selectedGateSlot = 0;
     uint8_t selectedNoteSlot = 0;
     uint8_t selectedVelocitySlot = 0;
@@ -339,5 +366,27 @@ struct UIState {
     // a sequencer include. 0 == NONE.
     uint8_t timingFaultCause = 0;
 };
+
+// Transitional (removed with the Set fields): the Sets still carry the playback settings, so the
+// single place that loads or changes a Set's settings copies them into patternSettings. The gate
+// order has no Set field and is left alone.
+inline void syncPatternSettingsFromSets(UIState& s) {
+    for (uint8_t p = 0; p < s.patternCount; ++p) {
+        const PitchSetConfig& pi = s.pitchSetOf(p);
+        const GateSetConfig& ga = s.gateSetOf(p);
+        const VelocitySetConfig& ve = s.velocitySetOf(p);
+        PatternSettings& ps = s.patternSettings[p];
+        ps.pitchOrder = pi.order;
+        ps.scale = pi.scale;
+        ps.scaleRoot = pi.scaleRoot;
+        ps.quantize = pi.quantize;
+        ps.patternProbability = ga.patternProbability;
+        ps.velocityOrder = ve.order;
+        ps.humanizeRange = ve.humanizeRange;
+        ps.seedSet = ve.seedSet;
+        ps.seed = ve.seed;
+        ps.coupling = ve.coupling;
+    }
+}
 
 } // namespace ui::state

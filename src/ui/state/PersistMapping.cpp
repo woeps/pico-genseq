@@ -233,6 +233,8 @@ void applyPersistableConfig(UIState& state,
     state.selectedVelocitySlot = state.patternRefs[0].velocity;
 
     state.activePatterns = activeMask;
+    for (uint8_t i = 0; i < MAX_PATTERNS; i++) state.patternSettings[i] = PatternSettings{};
+    syncPatternSettingsFromSets(state);  // the Sets still carry the settings in the save format
     // Instruments. The codec guarantees a consistent record; a hand-built config with no
     // occupied Instrument (or no saved patterns) gets one Instrument on channel 1 playing every
     // pattern, the pre-Instrument behaviour.
