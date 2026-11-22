@@ -7,6 +7,25 @@
 
 namespace ui {
 
+namespace {
+
+// Field labels fill the whole 4-glyph label row, so they carry no terminator.
+constexpr char FIELD_LABELS[static_cast<uint8_t>(state::PatternSettingField::COUNT)][4] = {
+    {'G', 'O', 'r', 'd'}, {'P', 'O', 'r', 'd'}, {'V', 'O', 'r', 'd'}, {'S', 'c', 'l', ' '},
+    {'R', 'o', 'o', 't'}, {'Q', 'n', 't', ' '}, {'P', 'r', 'b', ' '}, {'H', 'u', 'm', ' '},
+    {'S', 'e', 'e', 'd'}, {'C', 'p', 'l', ' '},
+};
+constexpr char ORDER_LABELS[4][4] = {"Fwd", "Bwd", "Pnd", "Rnd"};
+constexpr char SCALE_LABELS[3][4] = {"cro", "maj", "min"};
+constexpr char QUANTIZE_LABELS[4][4] = {"nea", "dwn", "up ", "skp"};
+constexpr char ROOT_LETTERS[] = {'c', 'c', 'd', 'd', 'e', 'f', 'f', 'g', 'g', 'a', 'a', 'b'};
+constexpr bool ROOT_SHARPS[] = {false, true, false, true, false, false, true, false, true, false, true, false};
+
+constexpr uint32_t LABEL_COLOR = 0xFFFFEE00;
+constexpr uint32_t VALUE_COLOR = 0xFFFF0011;
+
+}  // namespace
+
 PatternsView::PatternsView(hardware::LedMatrix& ledMatrix)
     : ledMatrix(ledMatrix) {}
 
@@ -140,9 +159,54 @@ void PatternsView::handleEvent(state::UIState& state, const events::Event& event
     return;
 }
 
+void PatternsView::renderSettings(const state::UIState& state)
+{
+    const state::PatternSettings& d = state.patternSettingsDraft;
+    const auto field = state.selectedPatternSettingField;
+    ledMatrix.drawLabel(FIELD_LABELS[static_cast<uint8_t>(field)], LABEL_COLOR);
+    using F = state::PatternSettingField;
+    switch (field) {
+        case F::GATE_ORDER:     ledMatrix.drawValueText(ORDER_LABELS[static_cast<uint8_t>(d.gateOrder)], VALUE_COLOR); break;
+        case F::PITCH_ORDER:    ledMatrix.drawValueText(ORDER_LABELS[static_cast<uint8_t>(d.pitchOrder)], VALUE_COLOR); break;
+        case F::VELOCITY_ORDER: ledMatrix.drawValueText(ORDER_LABELS[static_cast<uint8_t>(d.velocityOrder)], VALUE_COLOR); break;
+        case F::SCALE:          ledMatrix.drawValueText(SCALE_LABELS[static_cast<uint8_t>(d.scale)], VALUE_COLOR); break;
+        case F::ROOT: {
+            // drawNote layout: [0] letter, [2] sharp marker.
+            const char name[4] = {ROOT_LETTERS[d.scaleRoot % 12], ' ', ROOT_SHARPS[d.scaleRoot % 12] ? '#' : ' ', ' '};
+            ledMatrix.drawNote(name, VALUE_COLOR);
+            break;
+        }
+        case F::QUANTIZE:       ledMatrix.drawValueText(QUANTIZE_LABELS[static_cast<uint8_t>(d.quantize)], VALUE_COLOR); break;
+        case F::PROBABILITY:    ledMatrix.drawNumber(d.patternProbability, VALUE_COLOR); break;
+        case F::HUMANIZE:       ledMatrix.drawNumber(d.humanizeRange, VALUE_COLOR); break;
+        case F::SEED:
+            if (d.seedSet) ledMatrix.drawNumber(static_cast<uint8_t>(d.seed & 0xFF), VALUE_COLOR);
+            else ledMatrix.drawValueText("off", VALUE_COLOR);  // "no seed" differs from seed 0
+            break;
+        case F::COUPLING:
+            ledMatrix.drawValueText(d.coupling == common::CouplingMode::LOCKED ? "Lck" : "Ind", VALUE_COLOR);
+            break;
+        default: break;
+    }
+    // Which Pattern is edited: the grid's 5-column layout as one pixel per Pattern (every third
+    // column, every second row from row 11); the selected Pattern is bright.
+    for (uint8_t i = 0; i < state.patternCount; i++) {
+        const uint8_t x = (i % GRID_COLS) * (SQUARE_SIZE + GRID_GAP);
+        const uint8_t y = MAP_ROW_BASE + (i / GRID_COLS) * 2;
+        const uint32_t color = i == state.selectedPattern ? COLOR_SELECTED
+                             : (state.activePatterns & (1 << i)) ? COLOR_ACTIVE : COLOR_INACTIVE;
+        ledMatrix.setPixel(x, y, color);
+    }
+    if (state.patternSettingsDirty) ledMatrix.setPixel(15, 0, 0x0000FF00);  // as in the Set editors
+}
+
 void PatternsView::render(const state::UIState& state)
 {
     ledMatrix.clear();
+    if (state.patternPage == state::PatternPage::SETTINGS) {
+        renderSettings(state);
+        return;
+    }
     ledMatrix.drawLabel("PTN", 0xFFFFEE00);
 
     const uint8_t slotsToShow = state.patternCount < state::MAX_PATTERNS

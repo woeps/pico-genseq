@@ -1,3 +1,4 @@
+#include <cstring>
 #include "framework.h"
 #include "helpers.h"
 #include "stubs/command_stub.h"
@@ -213,4 +214,75 @@ TEST(patternsview_grid_keys_are_unchanged_on_the_grid_page_and_ctrl_arrows_work_
     p = test::handle(f.view, p, press(KeyId::RIGHT, mod::CTRL));
     CHECK_EQ(p.selectedPattern, 1);
     CHECK(p.selectedPatternSet == state::PatternSet::GATE);
+}
+
+// --- Pattern settings page rendering (task 9.3) ---------------------------------------------
+
+TEST(patternsview_settings_page_renders_label_value_pattern_map_and_dirty_pixel) {
+    Fixture f;
+    state::UIState s;
+    s.patternCount = 7;
+    s.activePatterns = 0x7F & ~(1u << 6);
+    s.selectedPattern = 6;
+    s.patternSettings[6].gateOrder = common::PlayingOrder::PENDULUM;
+    s.patternSettings[6].scale = common::ScaleId::MAJOR;
+    s.patternSettings[6].scaleRoot = 6;  // F#
+    s.patternSettings[6].humanizeRange = 12;
+    s.patternSettings[6].seedSet = true;
+    s.patternSettings[6].seed = 0x105;
+    s.patternSettings[6].coupling = common::CouplingMode::LOCKED;
+    auto p = test::handle(f.view, s, press(KeyId::TAB));
+
+    struct Case { state::PatternSettingField field; const char* label; const char* text; int number; };
+    const Case cases[] = {
+        {state::PatternSettingField::GATE_ORDER, "GOrd", "Pnd", -1},
+        {state::PatternSettingField::PITCH_ORDER, "POrd", "Fwd", -1},
+        {state::PatternSettingField::VELOCITY_ORDER, "VOrd", "Fwd", -1},
+        {state::PatternSettingField::SCALE, "Scl ", "maj", -1},
+        {state::PatternSettingField::QUANTIZE, "Qnt ", "nea", -1},
+        {state::PatternSettingField::PROBABILITY, "Prb ", "", 100},
+        {state::PatternSettingField::HUMANIZE, "Hum ", "", 12},
+        {state::PatternSettingField::SEED, "Seed", "", 5},
+        {state::PatternSettingField::COUPLING, "Cpl ", "Lck", -1},
+    };
+    for (const auto& c : cases) {
+        p.selectedPatternSettingField = c.field;
+        hardware::testing::resetMatrix();
+        f.view.render(p);
+        CHECK(std::strncmp(hardware::testing::lastLabel(), c.label, 4) == 0);
+        CHECK_STREQ(hardware::testing::lastValueText(), c.text);
+        CHECK_EQ(hardware::testing::lastNumber(), c.number);
+    }
+
+    p.selectedPatternSettingField = state::PatternSettingField::ROOT;
+    hardware::testing::resetMatrix();
+    f.view.render(p);
+    CHECK(std::strncmp(hardware::testing::lastLabel(), "Root", 4) == 0);
+    CHECK(hardware::testing::lastNote()[0] == 'f');
+    CHECK(hardware::testing::lastNote()[2] == '#');
+
+    p.selectedPatternSettingField = state::PatternSettingField::SEED;
+    p.patternSettingsDraft.seedSet = false;
+    hardware::testing::resetMatrix();
+    f.view.render(p);
+    CHECK_STREQ(hardware::testing::lastValueText(), "off");
+
+    // Pattern map: pattern 6 is column 1 of row 1 -> (3, 13), selected; pattern 0 -> (0, 11), active
+    CHECK_EQ(hardware::testing::pixelAt(3, 13), 0x00FFFFFF);
+    CHECK_EQ(hardware::testing::pixelAt(0, 11), 0x0000FF00);
+    CHECK_EQ(hardware::testing::pixelAt(6, 13), 0);
+    CHECK_EQ(hardware::testing::pixelAt(15, 0), 0);  // no pending draft
+
+    p.patternSettingsDirty = true;
+    hardware::testing::resetMatrix();
+    f.view.render(p);
+    CHECK_EQ(hardware::testing::pixelAt(15, 0), 0x0000FF00);
+}
+
+TEST(patternsview_grid_page_render_is_unchanged_by_the_settings_page_state) {
+    Fixture f;
+    state::UIState s;
+    hardware::testing::resetMatrix();
+    f.view.render(s);
+    CHECK(std::strncmp(hardware::testing::lastLabel(), "PTN", 3) == 0);
 }

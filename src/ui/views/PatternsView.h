@@ -14,6 +14,7 @@ public:
     void render(const state::UIState& state) override;
 
 private:
+    void renderSettings(const state::UIState& state);
     hardware::LedMatrix& ledMatrix;
 
     static constexpr uint8_t GRID_COLS = 5;
@@ -29,6 +30,7 @@ private:
     static constexpr uint32_t COLOR_NEW_SLOT = 0x00FFFF00;
     static constexpr uint32_t COLOR_UNASSIGNED = 0x0000FFFF;  // magenta: pattern in no Instrument
     static constexpr uint32_t COLOR_SLOT_OCCUPIED = 0x00200000;
+    static constexpr uint8_t MAP_ROW_BASE = 11;  // settings page: Pattern map rows 11, 13, 15
     static constexpr uint8_t REF_ROW_BASE = 13;  // rows 13..15: gate, note, velocity maps
 };
 
