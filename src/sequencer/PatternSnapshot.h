@@ -3,7 +3,7 @@
 #include <cstdint>
 
 #include "../common/PatternId.h"
-#include "../common/pitch_set.h"  // common::PlayingOrder (header-only enum)
+#include "../common/PlayingOrder.h"
 #include "../common/GenerationParameters.h"  // common::GenerationParameters (POD)
 
 // Fixed-capacity Pattern snapshot for core1 command handling (performance-safe-

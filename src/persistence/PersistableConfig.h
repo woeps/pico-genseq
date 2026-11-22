@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include "../common/pitch_set.h"  // common::PlayingOrder
+#include "../common/PlayingOrder.h"
 
 namespace persistence {
 

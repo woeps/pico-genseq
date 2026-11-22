@@ -9,8 +9,8 @@ and design references are in brackets (`R` = requirements.md, `D` = design.md se
   - [x] 1.1 Create `feature/pattern-settings` from `master`. Build and run all host tests (`test/`, `tests/`) and the firmware build; record the result as the baseline.
   - [x] 1.2 List every use of `order`, `scale`, `scaleRoot`, `quantize`, `patternProbability`, `humanizeRange`, `seedSet`, `seed` and `coupling` on `PitchSetConfig`, `VelocitySetConfig`, `GateSetConfig`, `PitchSet`, `VelocitySet`, `CommandMessage` and `PatternSnapshot` (grep over `src/`, `test/`, `tests/`) in the commit message of the audit commit, so later tasks can tick them off. Confirm that Tab is unused in `src/ui` apart from `KeyNames.cpp`. [D1, D6.1]
 
-- [ ] 2. Extract `PlayingOrder`
-  - [ ] 2.1 Move `common::PlayingOrder` from `src/common/pitch_set.h` to a new header-only `src/common/PlayingOrder.h`; `pitch_set.h` and `GenerationParameters.h` include it. No behaviour change. Build firmware and host tests. [D2.3]
+- [x] 2. Extract `PlayingOrder`
+  - [x] 2.1 Move `common::PlayingOrder` from `src/common/pitch_set.h` to a new header-only `src/common/PlayingOrder.h`; `pitch_set.h` and `GenerationParameters.h` include it. No behaviour change. Build firmware and host tests. [D2.3]
 
 - [ ] 3. Gate playing order in the engine
   - [ ] 3.1 Add to `GateSet` (`src/common/gate_set.h/.cpp`): `setOrder`, `getOrder`, `setStepLength`, a step direction, and `advance()` with the rules of D4.2 (forward fast path when order is FORWARDS, `L == 0`, `size % L != 0` or fewer than 2 steps; backwards and pendulum at block boundaries only). `reset()` restores direction +1; `continueFrom()` copies direction and order. [R2.7, R2.8, D4.2]

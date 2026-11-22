@@ -17,6 +17,7 @@
 // only <cstdint>.
 
 #include <cstdint>
+#include "PlayingOrder.h"
 
 namespace common {
 

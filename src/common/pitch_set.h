@@ -2,16 +2,9 @@
 
 #include <vector>
 #include <cstdint>
+#include "PlayingOrder.h"
 
 namespace common {
-
-    // Playing order for pitch traversal
-    enum class PlayingOrder : uint8_t {
-        FORWARDS,
-        BACKWARDS,
-        PENDULUM,
-        RANDOM,
-    };
 
     // Class to represent a set of pitches (notes)
     class PitchSet {
