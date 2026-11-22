@@ -289,6 +289,10 @@ void sendGenParamsFrom(uint8_t patternIndex, const PitchSetConfig& pitch,
     gp.seedSet = vel.seedSet;
     gp.seed = vel.seed;
     gp.coupling = vel.coupling;
+    // Orders: until the Pattern settings take over (task 6) they still live in the Sets.
+    gp.gateOrder = common::PlayingOrder::FORWARDS;
+    gp.pitchOrder = pitch.order;
+    gp.velocityOrder = vel.order;
 
     commands::sendGenParams(patternIndex, gp);
 }

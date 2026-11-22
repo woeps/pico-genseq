@@ -645,6 +645,7 @@ set(EXAMPLE_SET_PERSISTENCE_SRC "${TEST_DIR}/example_set_persistence.cpp")
 set(EXAMPLE_SEQUENCER_SHARING_SRC "${TEST_DIR}/example_sequencer_sharing.cpp")
 set(EXAMPLE_MULTICAST_SETS_SRC "${TEST_DIR}/example_multicast_sets.cpp")
 set(EXAMPLE_INSTRUMENT_ROUTING_SRC "${TEST_DIR}/example_instrument_routing.cpp")
+set(EXAMPLE_PATTERN_ORDERS_SRC "${TEST_DIR}/example_pattern_orders.cpp")
 set(EXAMPLE_INSTRUMENT_PERSISTENCE_SRC "${TEST_DIR}/example_instrument_persistence.cpp")
 set(EXAMPLE_MIDI_BYTE_QUEUE_SRC "${TEST_DIR}/example_midi_byte_queue.cpp")
 set(EXAMPLE_GATE_ORDER_SRC "${TEST_DIR}/example_gate_order.cpp")
@@ -971,6 +972,7 @@ if(RAPIDCHECK_AVAILABLE)
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_SEQUENCER_SHARING_SRC}")
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_MULTICAST_SETS_SRC}")
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_INSTRUMENT_ROUTING_SRC}")
+    list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_PATTERN_ORDERS_SRC}")
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_INSTRUMENT_PERSISTENCE_SRC}")
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_MIDI_BYTE_QUEUE_SRC}")
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_NOTE_BALANCE_SRC}")
@@ -1285,6 +1287,18 @@ target_include_directories(genseq_example_instrument_routing PRIVATE
 )
 target_link_libraries(genseq_example_instrument_routing PRIVATE genseq_emission)
 add_test(NAME genseq_example_instrument_routing COMMAND genseq_example_instrument_routing)
+
+# Pattern settings task 4: playing orders in GEN_PARAMS_SET, per-pattern order on a shared Set.
+add_executable(genseq_example_pattern_orders
+    "${EXAMPLE_PATTERN_ORDERS_SRC}"
+    "${SRC_DIR}/commands/command.cpp"
+)
+target_include_directories(genseq_example_pattern_orders PRIVATE
+    ${EMISSION_INCLUDE_DIRS}
+    "${SRC_DIR}/commands"
+)
+target_link_libraries(genseq_example_pattern_orders PRIVATE genseq_emission)
+add_test(NAME genseq_example_pattern_orders COMMAND genseq_example_pattern_orders)
 
 # Hanging-note regression: random edits while playing keep On/Off alternating per key.
 add_executable(genseq_example_note_balance "${EXAMPLE_NOTE_BALANCE_SRC}")

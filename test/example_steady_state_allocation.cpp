@@ -225,6 +225,61 @@ void test_lens_nondefault_zero_alloc() {
                                  static_cast<unsigned long long>(allocs));
 }
 
+// Order changes (GEN_PARAMS_SET through the snapshot path) and gate BACKWARDS/PENDULUM
+// playback are allocation-free (pattern settings task 4.3, R5.1).
+void test_orders_zero_alloc() {
+    FakeMonotonicClock clock{1000};
+    CountingMidiOutput out;
+    sequencer::Sequencer seq{out, clock};
+    sequencer::PatternSnapshot snap;
+
+    // Warm-up material (ALLOWED to allocate): 16 ticks, programmed steps of 4 ticks.
+    commands::CommandMessage g = cmd(commands::Command::PATTERN_GATE_SET, 0);
+    g.gateCount = 16;
+    g.gates = std::vector<bool>(16, false);
+    for (size_t i = 0; i < 16; i += 4) { g.gates[i] = true; g.gates[i + 1] = true; }
+    seq.processCommand(g);
+    commands::CommandMessage p = cmd(commands::Command::PATTERN_PITCH_SET, 0);
+    p.pitchCount = 4; p.pitchOrder = common::PlayingOrder::FORWARDS; p.pitches = {60, 62, 64, 65};
+    seq.processCommand(p);
+    commands::CommandMessage v = cmd(commands::Command::PATTERN_VELOCITY_SET, 0);
+    v.velocityCount = 2; v.velocityOrder = common::PlayingOrder::FORWARDS; v.velocities = {100, 60};
+    seq.processCommand(v);
+
+    common::GenerationParameters gp;
+    gp.stepLength = 4;
+    snap.setGenerationParameters(gp);
+    seq.processCommand(cmd(commands::Command::GEN_PARAMS_SET, 0), snap);  // warm-up
+
+    const uint64_t base = clock.nowMicros();
+    seq.processCommand(cmd(commands::Command::PLAY));
+    const auto deadline = [&](uint64_t n) { return base + (n * 60ULL * 1000000ULL) / (120 * 24ULL); };
+    clock.setMicros(deadline(1)); seq.update();
+
+    const common::PlayingOrder cycle[] = {common::PlayingOrder::BACKWARDS,
+                                          common::PlayingOrder::PENDULUM,
+                                          common::PlayingOrder::RANDOM,
+                                          common::PlayingOrder::FORWARDS};
+    const uint64_t before = g_allocCount;
+    uint64_t n = 2;
+    for (int round = 0; round < 40; ++round) {
+        gp.gateOrder = cycle[round % 4];
+        gp.pitchOrder = cycle[(round + 1) % 4];
+        gp.velocityOrder = cycle[(round + 2) % 4];
+        snap.setGenerationParameters(gp);
+        seq.processCommand(cmd(commands::Command::GEN_PARAMS_SET, 0), snap);
+        for (int t = 0; t < 50; ++t, ++n) {
+            clock.setMicros(deadline(n));
+            seq.update();
+        }
+    }
+    const uint64_t allocs = g_allocCount - before;
+    check(out.bytes() > 0, "order test actually emitted MIDI");
+    check(allocs == 0, "order changes and gate backwards/pendulum playback perform ZERO heap allocations");
+    if (allocs != 0) std::printf("  observed %llu allocations across the order test\n",
+                                 static_cast<unsigned long long>(allocs));
+}
+
 // Documents the fixed queue/inbox budgets (Req 7.2) so the gate records them.
 void test_documented_budgets() {
     check(sequencer::CommandInbox::capacity() == 32, "CommandInbox capacity is 32 slots");
@@ -248,6 +303,7 @@ int main() {
     test_nonset_command_zero_alloc();
     test_set_application_allocates_documented();
     test_lens_nondefault_zero_alloc();
+    test_orders_zero_alloc();
     test_documented_budgets();
 
     if (failures == 0) {

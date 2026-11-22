@@ -138,10 +138,15 @@ namespace commands {
             }
             multicore_fifo_push_blocking(word);
         }
+        // Word 8: gateOrder | pitchOrder<<8 | velocityOrder<<16.
+        multicore_fifo_push_blocking(
+            static_cast<uint32_t>(p.gateOrder) |
+            (static_cast<uint32_t>(p.pitchOrder) << 8) |
+            (static_cast<uint32_t>(p.velocityOrder) << 16));
     }
 
     namespace {
-    // Decode the 6 payload words (after the header) of a GEN_PARAMS_SET command
+    // Decode the 7 payload words (after the header) of a GEN_PARAMS_SET command
     // into a GenerationParameters. Shared by receiveCommand / receiveCommandInto.
     common::GenerationParameters decodeGenParamsPayload() {
         common::GenerationParameters p;
@@ -162,6 +167,10 @@ namespace commands {
                 p.stepProbability[w * 4 + b] = (word >> (b * 8)) & 0xFF;
             }
         }
+        const uint32_t w8 = multicore_fifo_pop_blocking();
+        p.gateOrder = static_cast<common::PlayingOrder>(w8 & 0xFF);
+        p.pitchOrder = static_cast<common::PlayingOrder>((w8 >> 8) & 0xFF);
+        p.velocityOrder = static_cast<common::PlayingOrder>((w8 >> 16) & 0xFF);
         return p;
     }
     }  // namespace
@@ -236,7 +245,7 @@ namespace commands {
                 }
             }
             if (msg.cmd == Command::GEN_PARAMS_SET) {
-                // Drain the fixed 6-word payload so the FIFO stays aligned. The
+                // Drain the fixed 7-word payload so the FIFO stays aligned. The
                 // heap CommandMessage has no gen-params field; the engine applies
                 // gen-params via the snapshot path (receiveCommandInto), so here
                 // we only consume the words.

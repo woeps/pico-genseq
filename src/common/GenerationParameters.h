@@ -82,6 +82,14 @@ struct GenerationParameters {
     // --- Coupling (Req 5) ---
     CouplingMode coupling = CouplingMode::INDEPENDENT;  // default
 
+    // --- Playing orders (per Pattern, one per Set) ---
+    // Which step, pitch or velocity comes next. They do NOT take part in
+    // isDefault(): isDefault() is the emission-lens short-circuit and an order
+    // changes only which element is played next, never what a step emits.
+    PlayingOrder gateOrder = PlayingOrder::FORWARDS;
+    PlayingOrder pitchOrder = PlayingOrder::FORWARDS;
+    PlayingOrder velocityOrder = PlayingOrder::FORWARDS;
+
     GenerationParameters() {
         for (uint8_t i = 0; i < kMaxSteps; ++i) {
             stepProbability[i] = STEP_PROB_INHERIT;

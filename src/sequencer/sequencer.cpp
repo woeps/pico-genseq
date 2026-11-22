@@ -746,6 +746,13 @@ void Sequencer::setPatternGenParamsFromSnapshot(size_t patternIndex,
     // Routes through the same application point as the test/UI setter so a
     // freshly-set seed is honored (allocation-free: POD copy only).
     setPatternGenerationParameters(patternIndex, snap.generationParameters());
+    if (patternIndex >= patterns.size()) return;
+    // The three playing orders belong to the Pattern; the sets only hold values.
+    const common::GenerationParameters& gp = snap.generationParameters();
+    patterns[patternIndex].getGateSet().setOrder(gp.gateOrder);
+    patterns[patternIndex].getGateSet().setStepLength(gp.stepLength);
+    patterns[patternIndex].getPitchSet().setOrder(gp.pitchOrder);
+    patterns[patternIndex].getVelocitySet().setOrder(gp.velocityOrder);
 }
 
 void Sequencer::resetPerformanceMetrics() {

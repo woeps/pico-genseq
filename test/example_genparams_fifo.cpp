@@ -55,6 +55,9 @@ int main() {
     in.seed = 0xDEADBEEFu;
     in.coupling = common::CouplingMode::LOCKED;
     in.stepLength = 6;
+    in.gateOrder = common::PlayingOrder::PENDULUM;
+    in.pitchOrder = common::PlayingOrder::RANDOM;
+    in.velocityOrder = common::PlayingOrder::BACKWARDS;
     for (uint8_t i = 0; i < GenerationParameters::kMaxSteps; ++i) {
         in.stepProbability[i] = (i % 2 == 0) ? static_cast<uint8_t>(i * 5)
                                              : common::STEP_PROB_INHERIT;
@@ -78,6 +81,9 @@ int main() {
     check(out.seed == in.seed, "seed (full u32) round-trips");
     check(out.coupling == in.coupling, "coupling round-trips");
     check(out.stepLength == in.stepLength, "stepLength round-trips");
+    check(out.gateOrder == in.gateOrder, "gateOrder round-trips");
+    check(out.pitchOrder == in.pitchOrder, "pitchOrder round-trips");
+    check(out.velocityOrder == in.velocityOrder, "velocityOrder round-trips");
     bool stepsOk = true;
     for (uint8_t i = 0; i < GenerationParameters::kMaxSteps; ++i) {
         if (out.stepProbability[i] != in.stepProbability[i]) stepsOk = false;

@@ -17,10 +17,10 @@ and design references are in brackets (`R` = requirements.md, `D` = design.md se
   - [x] 3.2 Replace the inline `(position + 1) % size` in `Sequencer::serviceTick` with `gateSet.advance()`. Verify the existing golden stream test (`example_golden_stream.cpp`) is unchanged.
   - [x] 3.3 Write host tests: backwards and pendulum onset sequences on a 16-step Euclidean set; gate length 100 percent holds the note across a block jump (flank HIGH); a set whose size is not a multiple of `L` falls back to forwards; order change mid-block takes effect at the next block boundary; `example_note_balance` shows every Note On has a Note Off across an order change.
 
-- [ ] 4. Orders travel in `GEN_PARAMS_SET`
-  - [ ] 4.1 Add `gateOrder`, `pitchOrder`, `velocityOrder` to `common::GenerationParameters` (not part of `isDefault()`, with a comment saying why). Add word 8 to `commands::sendGenParams` and `decodeGenParamsPayload`; update `PatternSnapshot::footprintBytes()` and the test that pins it. [D3.1]
-  - [ ] 4.2 In `Sequencer::setPatternGenParamsFromSnapshot` apply the three orders with `setOrder` on the pattern's gate, pitch and velocity objects and set the gate step length from `stepLength`. Extend `property7_genparams_roundtrip` and add a host test with two patterns on one Note Set and different `pitchOrder`: each follows its own order and a change to one leaves the other unchanged. [R2.2, R2.3, D4.1]
-  - [ ] 4.3 Extend `example_steady_state_allocation` with order changes and gate backwards/pendulum playback. [R5.1]
+- [x] 4. Orders travel in `GEN_PARAMS_SET`
+  - [x] 4.1 Add `gateOrder`, `pitchOrder`, `velocityOrder` to `common::GenerationParameters` (not part of `isDefault()`, with a comment saying why). Add word 8 to `commands::sendGenParams` and `decodeGenParamsPayload`; update `PatternSnapshot::footprintBytes()` and the test that pins it. [D3.1]
+  - [x] 4.2 In `Sequencer::setPatternGenParamsFromSnapshot` apply the three orders with `setOrder` on the pattern's gate, pitch and velocity objects and set the gate step length from `stepLength`. Extend `property7_genparams_roundtrip` and add a host test with two patterns on one Note Set and different `pitchOrder`: each follows its own order and a change to one leaves the other unchanged. [R2.2, R2.3, D4.1]
+  - [x] 4.3 Extend `example_steady_state_allocation` with order changes and gate backwards/pendulum playback. [R5.1]
 
 - [ ] 5. Set commands no longer carry an order
   - [ ] 5.1 Remove the `order` parameter from `sendPitchSet`, `sendVelocitySet` and the `_MULTI` variants, the `order << 24` packing, `CommandMessage::pitchOrder/velocityOrder` and `PatternSnapshot::pitchOrder_/velocityOrder_`. When core1 applies a Set to a pattern it constructs the new `PitchSet`, `VelocitySet` (and `GateSet` via `continueFrom`) with the order of the object it replaces. Update `tests/stubs/command_stub.cpp` and every test that passed an order. [D3.2]
