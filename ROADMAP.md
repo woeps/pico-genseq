@@ -55,6 +55,8 @@ The implementation proceeds through independently verifiable safety slices and i
 
 ### 3. Generative Engine Expansion
 
+**Status: Implemented and tested on the host and on hardware.** Per-pattern generation parameters (scale, root, quantize, pattern probability, step probability, humanize, deterministic seed, stream coupling), playing orders for gate, pitch and velocity (forwards, backwards, pendulum; random for pitch and velocity), shared gate, pitch and velocity set libraries, and the Pattern settings page. Saves use format v5; older formats migrate.
+
 Build the musical vocabulary that makes GenSeq distinctive.
 
 The current independent gate, pitch, and velocity streams are a strong basis. This milestone evolves them into a coherent generative system rather than a collection of unrelated algorithms.
@@ -76,6 +78,8 @@ The primary design principle is:
 
 ### 4. Musician Workflow
 
+**Status: In progress.** The F1 to F6 view hierarchy, the Instruments view, the Patterns view with its settings page are in place, with undo of uncommitted edits on the settings page. The performance screen, quick-access operations and the overview-to-detail flow have not been designed as a whole yet.
+
 Shape the capabilities into an intentional live-performance interaction model.
 
 The workflow will be designed and tested using the keyboard first, allowing us to learn which operations deserve dedicated hardware controls later. The LED matrix must communicate state without relying on text-heavy menus.
@@ -96,6 +100,8 @@ This is where the current test screen and implementation-oriented navigation bec
 
 ### 5. Scenes, Arrangement, and Projects
 
+**Status: Not started.** Saving is a single record in FRAM (format v5); there are no scenes, arrangement or named projects yet.
+
 Add structure above individual patterns without turning GenSeq into a workstation.
 
 The roadmap distinguishes three concepts:
@@ -111,6 +117,8 @@ This milestone also gives persistence a musician-facing purpose beyond a single 
 **Milestone outcome:** Performers can organize, recall, and develop complete sets while retaining live control.
 
 ### 6. MIDI Connectivity
+
+**Status: First iteration delivered.** One serial DIN output with optional Start, 24-PPQN Clock and Stop, one channel per Instrument, a non-blocking output buffer with a fail-closed overload fault, and a load indicator. MIDI input is not started.
 
 Complete the focused connectivity needed for the instrument's role.
 
@@ -133,6 +141,8 @@ A later iteration may add serial MIDI input for external clock, transport, or pe
 **Milestone outcome:** Focused, reliable integration with a synth, drum machine, or downstream MIDI chain.
 
 ### 7. Productization
+
+**Status: Not started.**
 
 Translate the proven prototype into a self-contained instrument.
 
