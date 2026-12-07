@@ -1,0 +1,292 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Create `src/sequencer/IMidiOutput.h`": [
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787952409070
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787952416808
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787956055288
+      }
+    ],
+    "2.1 Create `src/sequencer/UartMidiOutput.h`": [
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787952409121
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787956059378
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787956097247
+      }
+    ],
+    "2.2 Create `src/sequencer/UartMidiOutput.cpp`": [
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787952409209
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787956109152
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787956152515
+      }
+    ],
+    "3.1 Update `src/sequencer/sequencer.h`": [
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787952409250
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787956157650
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787959849213
+      }
+    ],
+    "3.2 Update `Sequencer` constructor and `sendMidiByte` in `src/sequencer/sequencer.cpp`": [
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787952409299
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787959852890
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787959897160
+      }
+    ],
+    "4.1 Move `createSequencerTask`, `sequencer_task`, and `globalSequencer` into a new `src/sequencer/sequencer_task.cpp`": [
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787952409341
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787959901991
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787959970637
+      }
+    ],
+    "4.2 Rewire `createSequencerTask` in `sequencer_task.cpp`": [
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787952409381
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787959978519
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787959990442
+      }
+    ],
+    "5. Checkpoint - firmware builds after refactor": [
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787952409422
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787959994852
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787961124598
+      }
+    ],
+    "6.1 Create `test/RecordingMidiOutput.h`": [
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787952409475
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787961128935
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787961158832
+      }
+    ],
+    "6.2 Create `test/CMakeLists.txt` (standalone host project)": [
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787952409525
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787961163107
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787962557877
+      }
+    ],
+    "6.3 Implement Property 2 test — sequencer musical-state equivalence and exclusive output path": [
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787952409565
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787962561435
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787963165404
+      }
+    ],
+    "7. Final checkpoint - host tests and firmware build pass": [
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787952409621
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787963169839
+      },
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787991977443
+      }
+    ],
+    "1. Define the `IMidiOutput` interface": [
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787956055340
+      }
+    ],
+    "2. Provide the UART-backed implementation": [
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787956152560
+      }
+    ],
+    "3. Refactor `Sequencer` to depend on `IMidiOutput`": [
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787959897209
+      }
+    ],
+    "4. Split the core1 bootstrap into its own translation unit": [
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787959990499
+      }
+    ],
+    "6. Stand up the host test harness": [
+      {
+        "executionId": "c5f3a952-ae6c-4944-8548-23fd608bdfcc",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787963165476
+      }
+    ],
+    "2.3 Write example test for destruction through the base interface": [
+      {
+        "executionId": "017a2ded-90ec-4802-b23a-1cf4317bdb2a",
+        "chatSessionId": "sess_537062da-a4fa-4ef7-a9c6-6671578d70e8",
+        "timestamp": 1787992500281
+      },
+      {
+        "executionId": "017a2ded-90ec-4802-b23a-1cf4317bdb2a",
+        "chatSessionId": "sess_537062da-a4fa-4ef7-a9c6-6671578d70e8",
+        "timestamp": 1787992643844
+      }
+    ],
+    "3.3 Write property test for byte-stream order and value preservation": [
+      {
+        "executionId": "3a4998b6-95ca-4156-b864-68a06e10166e",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787992794202
+      },
+      {
+        "executionId": "3a4998b6-95ca-4156-b864-68a06e10166e",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787992918239
+      }
+    ],
+    "4.3 Write example test for the exactly-once launch guard": [
+      {
+        "executionId": "3a4998b6-95ca-4156-b864-68a06e10166e",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787992924591
+      },
+      {
+        "executionId": "3a4998b6-95ca-4156-b864-68a06e10166e",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787993381492
+      }
+    ],
+    "6.4 Add a host-compilation smoke test target": [
+      {
+        "executionId": "3a4998b6-95ca-4156-b864-68a06e10166e",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787993387607
+      },
+      {
+        "executionId": "3a4998b6-95ca-4156-b864-68a06e10166e",
+        "chatSessionId": "sess_bb5c7a63-25ea-45aa-9458-0a6d2f6302ea",
+        "timestamp": 1787993480609
+      }
+    ]
+  }
+}
