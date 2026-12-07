@@ -1,4 +1,4 @@
-// performance-safe-foundation task 8.3 — snapshot + save-coordination tests.
+// Snapshot + save-coordination tests.
 //
 // Validates Requirements 8.1-8.9 across the save path (SaveSnapshot + SaveService
 // + RecordStore over the in-memory FakeFlashStore), covering the coordination

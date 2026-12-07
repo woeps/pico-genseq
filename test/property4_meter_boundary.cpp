@@ -1,4 +1,4 @@
-// performance-safe-foundation task 3.4 — exhaustive meter and boundary property.
+// Exhaustive meter and boundary property.
 //
 // Validates Requirements 1.1-1.7, 11.2 against sequencer::TransportTimeline and
 // common::TimeSignature.

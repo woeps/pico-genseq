@@ -1,9 +1,7 @@
 # Hardware Timing Baseline (Milestone 2, Task 1.4)
 
 Captured baseline of the **current** GenSeq implementation before note-ownership
-and scheduler changes, per
-[`performance-safe-foundation` task 1.4](../../../.kiro/specs/performance-safe-foundation/tasks.md)
-and Requirements 9.2, 9.3, 11.6, 11.7.
+and scheduler changes. Requirements 9.2, 9.3, 11.6, 11.7.
 
 The point of this task is to separate two things the spec insists on reporting
 independently (Req 11.7):

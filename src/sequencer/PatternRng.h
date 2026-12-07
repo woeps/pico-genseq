@@ -1,6 +1,6 @@
 #pragma once
 
-// generative-engine-expansion task 4.1 — the per-Pattern generation random
+// The per-Pattern generation random
 // state.
 //
 // One PatternRng per Pattern runtime is the single source of all stochastic

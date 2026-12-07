@@ -1,4 +1,4 @@
-// separate-velocity-set-gate-set-and-note-set task 4.5 -- reducer fan-out and library actions.
+// Reducer fan-out and library actions.
 #include "framework.h"
 #include "helpers.h"
 #include "stubs/command_stub.h"

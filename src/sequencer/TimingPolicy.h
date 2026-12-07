@@ -4,8 +4,7 @@
 
 #include "TransportTimeline.h"
 
-// Timing Policy and effective-tick resolution (performance-safe-foundation
-// task 7.1, Requirements 6.1, 6.8).
+// Timing Policy and effective-tick resolution.
 //
 // A live operation applies at one of three musical boundaries resolved against
 // the global Transport Timeline:

@@ -3,7 +3,7 @@
 #include <cstdint>
 
 // Instrument routing model shared by core0 (UI mask maintenance) and core1 (playback).
-// See .kiro/specs/help-me-brainstorm-an-additional/design.md section 1.
+// Instruments are described in the user manual.
 //
 // An Instrument owns one MIDI channel and the patterns that sound on it. core0 folds the
 // per-Instrument "members AND NOT muted" into ONE effective mask per slot and sends it

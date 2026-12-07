@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-// MIDI output load indicator policy (help-me-brainstorm-an-additional, Requirement 11.8). Pure
+// MIDI output load indicator policy. Pure
 // and SDK-free; UIController draws the result as one pixel at (15,4) in every view.
 
 namespace ui::state {

@@ -1,4 +1,4 @@
-// performance-safe-foundation tasks 11.2 / 11.3 — persistent fault indication
+// Persistent fault indication
 // and explicit-Play acknowledgement.
 //
 // Validates Requirements 10.4, 10.5, 10.6 against ui::state fault-indication

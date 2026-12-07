@@ -1,7 +1,7 @@
 #pragma once
 
 // Host model of the MB85RS2MTA FRAM as seen over SPI, for driver unit tests
-// (performance-safe-foundation task 9.3). It implements persistence::IFramSpi
+//. It implements persistence::IFramSpi
 // and emulates the device's command state machine: WREN/WRDI latch, RDSR,
 // RDID, and READ/WRITE with a 3-byte (24-bit) address and internal auto-
 // increment. A write with WEL clear is IGNORED (as the real part does), which

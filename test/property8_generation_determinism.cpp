@@ -1,4 +1,4 @@
-// generative-engine-expansion Property 8: per-Pattern generation determinism.
+// Property 8: per-Pattern generation determinism.
 //
 // Validates Requirements 4.1, 4.2, 4.3, 4.5: the per-Pattern generation random
 // state (sequencer::PatternRng) reproduces the SAME sequence of draws from the

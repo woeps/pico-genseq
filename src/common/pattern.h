@@ -25,7 +25,7 @@ namespace common {
         bool isActive() const;
         void setActive(bool active);
 
-        // Generation Parameters (generative-engine-expansion). Defaults to the
+        // Generation Parameters. Defaults to the
         // behavior-preserving value object, so an existing Pattern constructed
         // without them emits exactly as before (design invariant 1).
         GenerationParameters& getGenerationParameters();

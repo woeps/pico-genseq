@@ -67,7 +67,7 @@ public:
     PerformanceFaultCause timingFaultCause() const { return fault.cause(); }
     void resetPerformanceMetrics();
 
-    // Set a pattern's Generation Parameters (generative-engine-expansion). This
+    // Set a pattern's Generation Parameters. This
     // is the application point the command/boundary path routes through in task
     // 6; it is public so host tests can inject parameters directly before the
     // full command plumbing exists. Applying new parameters re-establishes the
@@ -89,7 +89,7 @@ private:
     // retargets another pattern's sounding note (tasks 2.2, 2.4).
     std::vector<common::PatternId> patternIds;
     common::PatternIdAllocator idAllocator;
-    // Per-Pattern generation random state (generative-engine-expansion task 4),
+    // Per-Pattern generation random state,
     // parallel to `patterns`. Drives probability/humanization always, and RANDOM
     // playing order ONLY when the Pattern has a Deterministic Seed set — the
     // unseeded path leaves the per-stream LCGs untouched so RANDOM output is
@@ -159,7 +159,7 @@ private:
     // produced. When false it is the authoritative-phase tick (normal emission).
     void serviceTick(bool reconcileOnly = false);
 
-    // Emission lens (generative-engine-expansion task 3). The single point where
+    // Emission lens. The single point where
     // a Pattern's Generation Parameters are applied between the stored stream
     // values and the MIDI note-on. Returns whether a note was emitted or the
     // step was suppressed (by SKIP-mode scale resolution, or — once wired in

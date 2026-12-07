@@ -1,6 +1,6 @@
 #pragma once
 
-// Shared helpers for the persistence tests (separate-velocity-set-gate-set-and-note-set).
+// Shared helpers for the persistence tests.
 //   - makeSentinel(): a recognisable, VALID v5 config used to prove a failed load leaves `out` alone.
 //   - LegacyConfig / serializeLegacy(): encoder for the v1 and v2 record layouts, so migration
 //     tests can build the exact bytes an older firmware wrote.

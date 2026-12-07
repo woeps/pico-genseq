@@ -35,7 +35,7 @@ struct LegacyPatternConfig {
     uint8_t midiChannel;  // 1..16 (reserved; defaulted from convention today)
     uint8_t active;       // 0/1 (from UIState::activePatterns bit)
 
-    // --- Generation Parameters (generative-engine-expansion, format v2) ------
+    // --- Generation Parameters ------
     // Behavior-preserving defaults so a v1 record decodes to today's behavior.
     uint8_t genScale = 0;            // common::ScaleId (0 == CHROMATIC)
     uint8_t genScaleRoot = 0;        // 0..11
@@ -108,7 +108,7 @@ inline bool operator!=(const LegacyPatternConfig& lhs, const LegacyPatternConfig
 }
 
 // --- Format v3: set libraries + per-pattern references --------------------------------
-// (separate-velocity-set-gate-set-and-note-set). Mirrors ui::state::SET_LIBRARY_SIZE.
+//. Mirrors ui::state::SET_LIBRARY_SIZE.
 constexpr uint8_t SET_LIBRARY_SIZE = 16;
 
 // One Gate Set (rhythm material). Playback settings live in PatternConfig since format v5.

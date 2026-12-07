@@ -11,7 +11,7 @@ public:
 
     virtual void onEnter() {}
     virtual void onExit() {}
-    // Mutate the passed UIState in place (generative-engine-expansion: UIState
+    // Mutate the passed UIState in place (the UIState
     // grew to ~1.4 KB, so the previous copy-and-return signature stacked
     // multiple 1.4 KB copies per event and overflowed core0's 2 KB stack). The
     // active view edits `state` directly; a no-op view simply leaves it alone.

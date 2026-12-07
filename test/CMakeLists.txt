@@ -22,7 +22,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 enable_testing()
 
 # ---------------------------------------------------------------------------
-# Sanitizer builds (performance-safe-foundation task 12.1, Req 11.4).
+# Sanitizer builds.
 #
 # Required host suites should run under AddressSanitizer + UndefinedBehavior-
 # Sanitizer where the toolchain supports them, to catch ownership and payload
@@ -509,8 +509,7 @@ target_link_libraries(genseq_example_route_table PRIVATE genseq_emission)
 add_test(NAME genseq_example_route_table COMMAND genseq_example_route_table)
 
 # ---------------------------------------------------------------------------
-# Example test: GenerationParameters value object (generative-engine-expansion
-# task 1.2).
+# Example test: GenerationParameters value object.
 #
 # A standalone example (not property-based) validating the behavior-preserving
 # default contract (Requirements 1.5, 2.3, 3.3): a default-constructed value
@@ -530,7 +529,7 @@ target_link_libraries(genseq_example_generation_parameters PRIVATE genseq_emissi
 add_test(NAME genseq_example_generation_parameters COMMAND genseq_example_generation_parameters)
 
 # ---------------------------------------------------------------------------
-# Example test: scale model library (generative-engine-expansion task 2.2).
+# Example test: scale model library.
 #
 # A standalone example validating Requirements 1.1, 1.2, 1.3, 1.6: membership for
 # major/natural-minor across roots, chromatic passes everything, each
@@ -546,8 +545,7 @@ target_link_libraries(genseq_example_scale PRIVATE genseq_emission)
 add_test(NAME genseq_example_scale COMMAND genseq_example_scale)
 
 # ---------------------------------------------------------------------------
-# Example test: emission-lens default-equivalence (generative-engine-expansion
-# task 3.3).
+# Example test: emission-lens default-equivalence.
 #
 # Drives the REAL Sequencer with default Generation Parameters and asserts the
 # note stream is the pre-milestone one (stored pitches/velocity unchanged),
@@ -562,7 +560,7 @@ target_link_libraries(genseq_example_emission_lens PRIVATE genseq_emission)
 add_test(NAME genseq_example_emission_lens COMMAND genseq_example_emission_lens)
 
 # ---------------------------------------------------------------------------
-# Example test: stream coupling (generative-engine-expansion task 5.4).
+# Example test: stream coupling.
 #
 # Drives the real Sequencer: INDEPENDENT == today; LOCKED drives velocity index
 # from pitch position via pitchPos % velocityCount, incl. mismatched lengths.
@@ -637,7 +635,7 @@ target_include_directories(genseq_example_sequencer_integration PRIVATE ${EMISSI
 target_link_libraries(genseq_example_sequencer_integration PRIVATE genseq_emission)
 add_test(NAME genseq_example_sequencer_integration COMMAND genseq_example_sequencer_integration)
 
-# Golden MIDI stream (separate-velocity-set-gate-set-and-note-set task 1.1): fingerprint of the
+# Golden MIDI stream: fingerprint of the
 # per-pattern-sets emission, which the set-library refactor must reproduce (Req 9.1).
 set(EXAMPLE_GOLDEN_STREAM_SRC "${TEST_DIR}/example_golden_stream.cpp")
 set(EXAMPLE_SET_LIBRARY_SRC "${TEST_DIR}/example_set_library.cpp")
@@ -655,7 +653,7 @@ target_include_directories(genseq_example_golden_stream PRIVATE ${EMISSION_INCLU
 target_link_libraries(genseq_example_golden_stream PRIVATE genseq_emission)
 add_test(NAME genseq_example_golden_stream COMMAND genseq_example_golden_stream)
 
-# Command batch framing (separate-velocity-set-gate-set-and-note-set task 3.3).
+# Command batch framing.
 set(EXAMPLE_BATCH_FRAMING_SRC "${TEST_DIR}/example_batch_framing.cpp")
 add_executable(genseq_example_batch_framing "${EXAMPLE_BATCH_FRAMING_SRC}")
 target_include_directories(genseq_example_batch_framing PRIVATE ${EMISSION_INCLUDE_DIRS})
@@ -1004,21 +1002,21 @@ if(RAPIDCHECK_AVAILABLE)
     # main(); exclude it from the shared runner.
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_PATTERN_ID_SRC}")
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_ROUTE_TABLE_SRC}")
-    # The GenerationParameters example (generative-engine-expansion task 1.2) is
+    # The GenerationParameters example is
     # its own dedicated target with its own main(); exclude it from the shared runner.
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_GENERATION_PARAMETERS_SRC}")
-    # The scale-library example (generative-engine-expansion task 2.2) is its own
+    # The scale-library example is its own
     # dedicated target with its own main(); exclude it from the shared runner.
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_SCALE_SRC}")
-    # The PitchSet scale-view example (generative-engine-expansion task 8.3)
+    # The PitchSet scale-view example
     # compiles Reducer.cpp + its own main(); exclude it from the shared runner.
     set(EXAMPLE_PITCHSET_SCALE_VIEW_SRC "${TEST_DIR}/example_pitchset_scale_view.cpp")
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_PITCHSET_SCALE_VIEW_SRC}")
-    # The GateSet grid-view example (generative-engine-expansion task 9.6)
+    # The GateSet grid-view example
     # compiles Reducer.cpp + its own main(); exclude it from the shared runner.
     set(EXAMPLE_GATESET_GRID_VIEW_SRC "${TEST_DIR}/example_gateset_grid_view.cpp")
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_GATESET_GRID_VIEW_SRC}")
-    # The VelocitySet gen-params example (generative-engine-expansion task 10)
+    # The VelocitySet gen-params example
     # compiles Reducer.cpp + its own main(); exclude it from the shared runner.
     set(EXAMPLE_VELOCITY_GENPARAMS_VIEW_SRC "${TEST_DIR}/example_velocity_genparams_view.cpp")
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_VELOCITY_GENPARAMS_VIEW_SRC}")
@@ -1026,10 +1024,10 @@ if(RAPIDCHECK_AVAILABLE)
     # std::queue FIFO double + its own main(); exclude it from the shared runner.
     set(EXAMPLE_GENPARAMS_FIFO_SRC "${TEST_DIR}/example_genparams_fifo.cpp")
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_GENPARAMS_FIFO_SRC}")
-    # The emission-lens example (generative-engine-expansion task 3.3) is its own
+    # The emission-lens example is its own
     # dedicated target with its own main(); exclude it from the shared runner.
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_EMISSION_LENS_SRC}")
-    # The stream-coupling example (generative-engine-expansion task 5.4) is its own
+    # The stream-coupling example is its own
     # dedicated target with its own main(); exclude it from the shared runner.
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_STREAM_COUPLING_SRC}")
     # The NoteLifecycle (2.3) and TransportTimeline (3.2) examples are their own
@@ -1134,8 +1132,7 @@ target_link_libraries(genseq_example_pitchset_scale_view PRIVATE genseq_emission
 add_test(NAME genseq_example_pitchset_scale_view COMMAND genseq_example_pitchset_scale_view)
 
 # ---------------------------------------------------------------------------
-# Example test: GateSet per-step grid editor (generative-engine-expansion task
-# 9.6). Compiles the real Reducer.cpp + PersistMapping.cpp with host-safe
+# Example test: GateSet per-step grid editor. Compiles the real Reducer.cpp + PersistMapping.cpp with host-safe
 # commands:: seam stubs; links genseq_emission for common::GateSet. Own main().
 # ---------------------------------------------------------------------------
 add_executable(genseq_example_gateset_grid_view
@@ -1177,7 +1174,7 @@ target_include_directories(genseq_example_velocity_genparams_view PRIVATE
 target_link_libraries(genseq_example_velocity_genparams_view PRIVATE genseq_emission)
 add_test(NAME genseq_example_velocity_genparams_view COMMAND genseq_example_velocity_genparams_view)
 
-# Set library model (separate-velocity-set-gate-set-and-note-set tasks 2.2-2.4). Compiles the real
+# Set library model. Compiles the real
 # Reducer.cpp + SetLibrary.cpp with host-safe commands:: seam stubs. Own main().
 add_executable(genseq_example_set_library
     "${EXAMPLE_SET_LIBRARY_SRC}"
@@ -1247,8 +1244,7 @@ target_link_libraries(genseq_example_sequencer_sharing PRIVATE genseq_emission)
 add_test(NAME genseq_example_sequencer_sharing COMMAND genseq_example_sequencer_sharing)
 
 # ---------------------------------------------------------------------------
-# Example test: GEN_PARAMS_SET FIFO round-trip (generative-engine-expansion task
-# 10.4). Compiles the REAL command.cpp with a std::queue-backed FIFO double so
+# Example test: GEN_PARAMS_SET FIFO round-trip. Compiles the REAL command.cpp with a std::queue-backed FIFO double so
 # sendGenParams -> receiveCommandInto round-trips a GenerationParameters through
 # the actual cross-core encode/decode. Links genseq_emission for PatternSnapshot
 # + the enums. Own main().

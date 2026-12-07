@@ -28,7 +28,7 @@
 // symbol). So each property file exposes a `bool runXxx()` entry point (true = all of that
 // file's properties passed) and the single shared test/test_main.cpp aggregates them under one
 // main(). This file therefore defines `runPersistProperty4()` and NO main(). The name is
-// distinct from the sibling midi-output-interface feature's slots.
+// distinct from the sibling MIDI output interface tests' slots.
 // -------------------------------------------------------------------------------------------
 
 #include "persistence/PersistableConfig.h"
@@ -104,7 +104,7 @@ void checkWrongMagic() {
 // the declared-length check (step 4), the header alone is enough to reach it.
 void checkBadVersion() {
     // Pick a version guaranteed to be neither the current FORMAT_VERSION nor the
-    // still-loadable legacy v1 (generative-engine-expansion: v1 is migrated, not
+    // still-loadable legacy v1 (v1 is migrated, not
     // rejected). Both valid versions are excluded so BAD_VERSION is the ONLY
     // reason this record is rejected.
     int badVersion = *rc::gen::inRange<int>(0, 256);

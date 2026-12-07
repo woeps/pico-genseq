@@ -1,4 +1,4 @@
-// separate-velocity-set-gate-set-and-note-set (10.2 follow-up) -- multicast set commands.
+// multicast set commands.
 //
 // A set shared by several patterns is sent ONCE with a pattern mask instead of once per pattern.
 // This test runs the REAL command.cpp encoder/decoder over a std::queue FIFO double and the real

@@ -24,7 +24,7 @@
 // symbol). So each property file exposes a `bool runXxx()` entry point (true = all of that
 // file's properties passed) and the single shared test/test_main.cpp aggregates them under one
 // main(). This file therefore defines `runPersistProperty3()` and NO main(). The name is
-// distinct from the sibling midi-output-interface feature's `runProperty3()` slot.
+// distinct from the sibling MIDI output interface tests' `runProperty3()` slot.
 // -------------------------------------------------------------------------------------------
 
 #include "persistence/PersistableConfig.h"

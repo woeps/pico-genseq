@@ -1,4 +1,4 @@
-// Feature: midi-output-interface, Example test: exactly-once core1 launch guard
+// Example test: exactly-once core1 launch guard
 //
 // Validates: Requirements 4.4.
 //

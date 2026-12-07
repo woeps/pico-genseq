@@ -8,8 +8,7 @@
 #include "IMidiOutput.h"
 #include "midi_messages.h"
 
-// Centralized note lifecycle (performance-safe-foundation task 2.3,
-// Requirements 5.1-5.5, 5.8).
+// Centralized note lifecycle (// Requirements 5.1-5.5, 5.8).
 //
 // Every Note On / Note Off in the system passes through ONE NoteLifecycle
 // service so that ownership and release are always consistent:

@@ -1,4 +1,4 @@
-// performance-safe-foundation task 3.2 — TransportTimeline.
+// TransportTimeline.
 //
 // Validates Requirements 1.1-1.5:
 //   - start() establishes one monotonic timeline from a given timestamp (1.1);

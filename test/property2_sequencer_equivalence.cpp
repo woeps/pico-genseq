@@ -1,4 +1,4 @@
-// Feature: midi-output-interface, Property 2: sequencer musical-state equivalence and exclusive output path
+// Property 2: sequencer musical-state equivalence and exclusive output path
 //
 // Validates: Requirements 3.1, 3.4, 5.3.
 //

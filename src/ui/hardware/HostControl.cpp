@@ -482,7 +482,7 @@ void HostControl::emitDump() {
         printf("D:genSeed=%lu\n", static_cast<unsigned long>(ps.seed));
         printf("D:genCoupling=%u\n", static_cast<unsigned>(ps.coupling));
     }
-    // Set libraries (separate-velocity-set-gate-set-and-note-set): slot occupancy per library and
+    // Set libraries: slot occupancy per library and
     // each pattern's three references as "gate.note.velocity", e.g. "D:refs=0.0.0,0.1.2".
     printf("D:gateOcc=0x%04x\n", static_cast<unsigned>(s.gateLib.occupied));
     printf("D:noteOcc=0x%04x\n", static_cast<unsigned>(s.noteLib.occupied));

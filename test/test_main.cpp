@@ -1,4 +1,4 @@
-// Feature: midi-output-interface — shared test-runner entry point.
+// Shared test-runner entry point.
 //
 // Why this file exists (shared-runner arrangement):
 //

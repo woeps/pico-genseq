@@ -4,7 +4,7 @@
 
 #include "IMidiOutput.h"
 
-// Non-blocking MIDI byte output (help-me-brainstorm-an-additional, Requirement 11, design
+// Non-blocking MIDI byte output (Requirement 11, design
 // section 11).
 //
 // The sequencer produces every byte of a tick at once, but the DIN wire carries one byte per

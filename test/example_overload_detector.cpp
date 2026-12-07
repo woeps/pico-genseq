@@ -1,4 +1,4 @@
-// performance-safe-foundation task 4.3 — output backlog accounting + overload.
+// Output backlog accounting + overload.
 //
 // Validates Requirements 4.4, 4.5, 4.6 against sequencer::OverloadDetector:
 //   - 4.4: current and maximum backlog are tracked and exposed.

@@ -1,4 +1,4 @@
-// performance-safe-foundation task 2.3 — centralized NoteLifecycle.
+// Centralized NoteLifecycle.
 //
 // Validates Requirements 5.1-5.5 and 5.8:
 //   - Note On records ownership by canonical channel+note at onset (5.1);

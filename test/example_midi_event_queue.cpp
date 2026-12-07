@@ -1,4 +1,4 @@
-// performance-safe-foundation task 4.2 — fixed-capacity MIDI event queue.
+// Fixed-capacity MIDI event queue.
 //
 // Validates Requirements 4.1, 4.2, 4.5, 4.7 against sequencer::MidiEventQueueT:
 //   - 4.1: deterministic coincident ordering. Events sharing an intended

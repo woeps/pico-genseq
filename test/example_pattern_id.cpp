@@ -1,4 +1,4 @@
-// performance-safe-foundation task 2.2 — stable PatternId runtime identity.
+// Stable PatternId runtime identity.
 //
 // Validates Requirements 5.1, 6.9, 7.8:
 //   - a PatternId is stable: removing or reordering ANOTHER pattern does not retarget it, so

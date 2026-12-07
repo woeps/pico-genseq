@@ -103,7 +103,7 @@ public:
         return index < velocityCount_ ? velocities_[index] : 0;
     }
 
-    // --- Generation Parameters (generative-engine-expansion task 6.1) --------
+    // --- Generation Parameters --------
     // A POD GenerationParameters rides the snapshot so a parameter edit reaches
     // core1 through the same allocation-free handoff as gate/pitch/velocity.
     void setGenerationParameters(const common::GenerationParameters& gp) { genParams_ = gp; }

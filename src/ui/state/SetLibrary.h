@@ -4,7 +4,7 @@
 #include "UIState.h"
 
 // Pure, SDK-free helpers for the Gate / Note / Velocity set libraries
-// (separate-velocity-set-gate-set-and-note-set). None of these send commands;
+//. None of these send commands;
 // the reducer calls them and then performs the cross-core sync. Every mutating
 // helper checks its precondition first and leaves the state untouched when it
 // returns false.

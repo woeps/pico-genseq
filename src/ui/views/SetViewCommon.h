@@ -4,8 +4,7 @@
 #include "../hardware/LedMatrix.h"
 #include "../state/UIState.h"
 
-// Behaviour shared by the Gate, Note and Velocity set views (separate-velocity-set-gate-set-
-// and-note-set): slot navigation and library keys, the slot / user maps and the go-to picker
+// Behaviour shared by the Gate, Note and Velocity set views: slot navigation and library keys, the slot / user maps and the go-to picker
 // and notice overlays.
 
 namespace ui {

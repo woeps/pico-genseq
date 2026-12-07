@@ -1,4 +1,4 @@
-// performance-safe-foundation task 2.6 — model-based note lifecycle property.
+// Model-based note lifecycle property.
 //
 // Validates Requirements 5.1-5.10, 11.2, 11.3 against sequencer::NoteLifecycle.
 //

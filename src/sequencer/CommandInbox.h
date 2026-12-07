@@ -4,8 +4,7 @@
 
 #include "../common/PatternId.h"
 
-// Fixed-capacity cross-core command inbox (performance-safe-foundation tasks 6.1
-// and 6.2; Requirements 7.1-7.4, 7.8, 6.9).
+// Fixed-capacity cross-core command inbox.
 //
 // The current firmware pushes multiword command payloads through the 8-word
 // blocking SIO FIFO (commands::sendGateSet can push ~193 words), so a large edit

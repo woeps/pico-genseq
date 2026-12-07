@@ -3,7 +3,7 @@
 #include <cstdint>
 #include "UIState.h"
 
-// Pure, SDK-free helpers for the Instrument list (help-me-brainstorm-an-additional, design
+// Pure, SDK-free helpers for the Instrument list (design
 // section 3). None of these send commands; the Reducer wrappers call them and then send
 // INSTRUMENT_SET. Every mutating helper checks its precondition first, leaves the state untouched
 // when it returns false, and sets state.instrumentNotice for user-visible refusals.

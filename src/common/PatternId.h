@@ -2,8 +2,7 @@
 
 #include <cstdint>
 
-// Stable Pattern runtime identity (performance-safe-foundation task 2.2,
-// Requirements 5.1, 6.9, 7.8).
+// Stable Pattern runtime identity (// Requirements 5.1, 6.9, 7.8).
 //
 // The UI orders patterns by vector position, but a vector index is NOT a stable
 // identity: removing or reordering one pattern silently retargets every index

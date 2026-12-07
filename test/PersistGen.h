@@ -1,7 +1,6 @@
 #pragma once
 
-// RapidCheck generators for VALID v5 persistence configs (separate-velocity-set-gate-set-and-
-// note-set): random library occupancy, random set contents inside the documented ranges, and
+// RapidCheck generators for VALID v5 persistence configs: random library occupancy, random set contents inside the documented ranges, and
 // per-pattern references that always point at an occupied slot (so patterns may share sets).
 
 #include "persistence/PersistableConfig.h"

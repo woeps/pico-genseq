@@ -2,8 +2,7 @@
 
 #include <cstdint>
 
-// Supported Time Signature ranges (performance-safe-foundation task 3.1,
-// Requirements 1.3 and 1.7).
+// Supported Time Signature ranges (// Requirements 1.3 and 1.7).
 //
 // GenSeq runs at PPQN = 24 (24 logical ticks per quarter note). A beat is one
 // `1/denominator` note. A whole note is 4 quarter notes = 96 ticks, so a beat

@@ -13,14 +13,14 @@ namespace persistence {
 // under C++17), which plain `constexpr` at namespace scope would not guarantee
 // if its address were taken in more than one TU.
 inline constexpr uint8_t MAGIC[2] = {'G', 'S'};  // "GS"
-// Current format version. v3 (separate-velocity-set-gate-set-and-note-set) stores three
-// set libraries once and a slot reference per pattern. v2 (generative-engine-expansion)
+// Current format version. v3 stores three
+// set libraries once and a slot reference per pattern. v2
 // stored a Generation Parameters block + an explicit gate array inline per pattern, and v1
 // the bare per-pattern material. Both are still LOADABLE: each pattern becomes its own
 // Gate/Note/Velocity Set at the same slot index, so a legacy save plays exactly as before
 // (Req 6.5, R7.4).
 //
-// v4 (help-me-brainstorm-an-additional) drops the per-pattern MIDI channel and stores the
+// v4 drops the per-pattern MIDI channel and stores the
 // Instruments instead (channel, mute, Pattern Selection, route enable flags). A v1-v3 record is
 // still LOADABLE: one Instrument is created per distinct pattern channel, in ascending channel
 // order, so the saved MIDI output is unchanged.

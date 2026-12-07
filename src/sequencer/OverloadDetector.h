@@ -2,8 +2,7 @@
 
 #include <cstdint>
 
-// Output backlog accounting and overload detection (performance-safe-foundation
-// task 4.3, Requirements 4.4, 4.5, 4.6).
+// Output backlog accounting and overload detection.
 //
 // The MidiEventQueue (task 4.2) is bounded, so demand beyond the 31,250-baud DIN
 // wire cannot grow an unbounded delayed queue (Req 4.5) — the queue refuses

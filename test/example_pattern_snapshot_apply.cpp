@@ -1,4 +1,4 @@
-// performance-safe-foundation task 7.4 — atomic Pattern snapshot application.
+// Atomic Pattern snapshot application.
 //
 // Validates Requirements 5.7, 6.8, 7.1 against sequencer::applyPatternSnapshot:
 //   - the COMPLETE gate/pitch/velocity material is swapped (never partial);

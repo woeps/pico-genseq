@@ -1,4 +1,4 @@
-// performance-safe-foundation tasks 5.1 / 5.2 / 5.3 — Scheduler::service(now).
+// Scheduler::service(now).
 //
 // Validates Requirements 3.1-3.8 against sequencer::Scheduler:
 //   - 5.1 (3.1-3.3): every serviced tick carries its INTENDED deadline timestamp

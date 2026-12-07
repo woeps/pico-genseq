@@ -1,4 +1,4 @@
-// separate-velocity-set-gate-set-and-note-set tasks 2.2-2.4 -- set library model (host).
+// Set library model (host).
 //
 // Covers the pure library helpers (create/copy/delete/assign/usersOf/nextOccupied) and the
 // pattern add/remove behaviour on the reference table: a new pattern references the lowest

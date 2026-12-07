@@ -1,4 +1,4 @@
-// performance-safe-foundation task 4.4 — host MIDI stream and ordering property.
+// Host MIDI stream and ordering property.
 //
 // Validates Requirements 2.1-2.6, 4.1-4.7, 11.2 against the MidiEventQueue
 // deterministic ordering and the Sequencer transport output.

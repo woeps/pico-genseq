@@ -1,4 +1,4 @@
-# M3 manual test script: Generation Parameters (generative-engine-expansion)
+# M3 manual test script: Generation Parameters
 
 Firmware: default build (no host-control, no traces) of `7846c38` or later.
 Setup: USB keyboard on the GenSeq, MIDI out into a synth or a MIDI monitor

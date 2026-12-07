@@ -23,7 +23,7 @@ namespace commands {
         PATTERN_VELOCITY_SET,
         PATTERN_ADD,
         PATTERN_REMOVE,
-        GEN_PARAMS_SET,  // generative-engine-expansion: apply a pattern's Generation Parameters
+        GEN_PARAMS_SET,  // apply a pattern's Generation Parameters
         // set-library fan-out: core1 holds ticks while a batch of per-pattern set updates
         // lands, so patterns sharing one edited set never play mixed old/new material.
         // BATCH_BEGIN param1 = number of commands that follow (1..MAX_BATCH_COMMANDS).
@@ -93,7 +93,7 @@ namespace commands {
     void sendVelocitySetMulti(uint16_t patternMask, uint8_t count,
                               const std::vector<uint8_t>& velocities);
 
-    // generative-engine-expansion task 10.4 — send a pattern's Generation
+    // Send a pattern's Generation
     // Parameters to core1 over the FIFO. Fixed 8-word payload (no per-element
     // count), decoded into the PatternSnapshot's GenerationParameters by
     // receiveCommandInto / receiveCommand. This is the single cross-core path
@@ -110,7 +110,7 @@ namespace commands {
 
     /**
      * @brief Allocation-free receive for the timing-critical core1 path
-     *        (performance-safe-foundation task 6.4, Req 7.4/7.9/7.10).
+     *.
      *
      * Decodes one FIFO command exactly like receiveCommand(), but for the
      * multiword pattern-set commands (GATE/PITCH/VELOCITY) it writes the payload

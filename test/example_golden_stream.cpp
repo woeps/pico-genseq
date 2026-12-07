@@ -1,4 +1,4 @@
-// separate-velocity-set-gate-set-and-note-set task 1.1 -- golden MIDI stream.
+// Golden MIDI stream.
 //
 // Drives the real Sequencer with three patterns that each own DIFFERENT gate, pitch and
 // velocity material (FORWARDS, PENDULUM and RANDOM orders) for 192 ticks and fingerprints the

@@ -1,4 +1,4 @@
-// performance-safe-foundation task 9.3 — MB85RS2MTA FRAM driver unit tests.
+// MB85RS2MTA FRAM driver unit tests.
 //
 // The chip is not yet in hand; this proves the DRIVER PROTOCOL against a host
 // model of the device (FakeFramSpi) so that, once wired, 9.3 collapses to a pure

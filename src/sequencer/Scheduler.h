@@ -5,8 +5,7 @@
 #include "PerformanceMetrics.h"
 #include "TransportTimeline.h"
 
-// Deterministic scheduler front end (performance-safe-foundation tasks 5.1, 5.2,
-// 5.3; Requirements 3.1-3.8).
+// Deterministic scheduler front end (// 5.3; Requirements 3.1-3.8).
 //
 // `Scheduler::service(nowMicros)` is the ONE component that advances musical
 // time. It:

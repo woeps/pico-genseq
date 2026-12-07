@@ -1,4 +1,4 @@
-// performance-safe-foundation task 8.2 — bounded nonblocking save service.
+// Bounded nonblocking save service.
 //
 // Validates Requirements 8.5-8.9 against persistence::SaveService over the
 // in-memory FakeFlashStore:

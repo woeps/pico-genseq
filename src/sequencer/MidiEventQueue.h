@@ -4,8 +4,7 @@
 
 #include "../common/PatternId.h"
 
-// Fixed-capacity MIDI event queue (performance-safe-foundation task 4.2,
-// Requirements 4.1, 4.2, 4.5, 4.7).
+// Fixed-capacity MIDI event queue (// Requirements 4.1, 4.2, 4.5, 4.7).
 //
 // The sequencer produces MIDI events faster, at a coincident timestamp, than a
 // single 31,250-baud DIN wire can serialize them. This queue is the bounded

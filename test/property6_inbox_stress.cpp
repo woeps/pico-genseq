@@ -1,4 +1,4 @@
-// performance-safe-foundation task 6.5 — CommandInbox stress + model property.
+// CommandInbox stress + model property.
 //
 // Validates Requirements 7.1-7.11, 11.2 against sequencer::CommandInboxT with a
 // model-based property: a random interleaving of producer pushes (ordinary

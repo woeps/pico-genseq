@@ -1,4 +1,4 @@
-// performance-safe-foundation task 10.1 — backend-neutral A/B record store.
+// Backend-neutral A/B record store.
 //
 // Validates Requirement 9.1 (backend-neutral storage layer) and the
 // transactional A/B shape it defines for 9.6/9.7, against persistence::RecordStore

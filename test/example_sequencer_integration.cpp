@@ -1,4 +1,4 @@
-// performance-safe-foundation tasks 2.4, 2.5, 3.3 (and 4.1) — Sequencer integration.
+// Sequencer integration.
 //
 // Drives the real Sequencer through its public API with a FakeMonotonicClock to validate the
 // wave-3 wiring of NoteLifecycle + TransportTimeline into the hot path:

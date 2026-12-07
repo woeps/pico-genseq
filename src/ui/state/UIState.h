@@ -48,7 +48,7 @@ enum class GateSetProperty : uint8_t {
     ROTATION,
     NOTE_LENGTH,
     LENGTH,
-    STEP_GRID,  // generative-engine-expansion R9: per-step gate + probability grid
+    STEP_GRID,  // per-step gate + probability grid
 };
 
 enum class NoteLength : uint8_t {
@@ -158,7 +158,7 @@ constexpr size_t VIEW_COUNT = static_cast<size_t>(ViewId::COUNT);
 constexpr uint8_t MAX_PATTERNS = 15;
 static_assert(MAX_PATTERNS <= 16);
 
-// --- Set libraries (separate-velocity-set-gate-set-and-note-set) -----------
+// --- Set libraries -----------
 // Each set type lives in its own fixed library of SET_LIBRARY_SIZE slots; a
 // pattern holds one slot reference per type. Library capacity must cover one set
 // per pattern so a legacy (per-pattern) save migrates without loss.
@@ -181,7 +181,7 @@ enum class SetNotice : uint8_t {
     UNUSED,
 };
 
-// --- Instruments (help-me-brainstorm-an-additional) --------------------------------------
+// --- Instruments --------------------------------------
 // An Instrument owns one MIDI channel and decides which patterns sound on it. A pattern may be
 // assigned to several Instruments. A note sounds on an Instrument's channel when the pattern is
 // active, assigned to the Instrument, and the Instrument is not muted.
@@ -338,7 +338,7 @@ struct UIState {
     // boot flag is not required (Req 6.7).
     SaveBanner saveBanner = SaveBanner::NONE;
 
-    // --- Timing Fault indication (performance-safe-foundation task 11.1) ---
+    // --- Timing Fault indication ---
     // Latched fail-closed indicator (Req 10.3, 10.4, 10.7). DISTINCT from the
     // SaveBanner states (success/failure/not-loaded) so the matrix can present
     // it unambiguously (Req 10.4). It latches when core1 publishes a Timing

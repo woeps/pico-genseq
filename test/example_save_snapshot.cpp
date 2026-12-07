@@ -1,4 +1,4 @@
-// performance-safe-foundation task 8.1 — Save Snapshot semantics.
+// Save Snapshot semantics.
 //
 // Validates Requirements 8.1-8.4 against persistence::SaveSnapshot:
 //   - 8.1: capture() takes one immutable, internally consistent copy of accepted

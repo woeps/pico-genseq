@@ -1,4 +1,4 @@
-// performance-safe-foundation task 3.1 — supported Time Signature ranges.
+// Supported Time Signature ranges.
 //
 // Validates Requirements 1.3 and 1.7:
 //   - a bounded, documented numerator range (1..32) and a power-of-two denominator set

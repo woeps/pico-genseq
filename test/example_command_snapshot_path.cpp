@@ -1,4 +1,4 @@
-// performance-safe-foundation task 6.4 — allocation-free core1 command path.
+// Allocation-free core1 command path.
 //
 // The firmware core1 loop was cut over from the heap-allocating
 // commands::receiveCommand() (which .assign()s std::vector members of

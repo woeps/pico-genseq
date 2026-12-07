@@ -1,6 +1,6 @@
 # Manual test script: shared gate / pitch / velocity sets
 
-Covers everything added or changed by the `separate-velocity-set-gate-set-and-note-set`
+Covers everything added or changed by the shared-sets
 feature: set libraries, the set rows on the display, slot navigation, new / copy / delete,
 sharing and switching sets, the go-to picker, saving, the never-seeded gate fix and the
 firmware metadata. The user manual (`docs/user/user-manual.md`, sections 2, 4, 5 and 12)

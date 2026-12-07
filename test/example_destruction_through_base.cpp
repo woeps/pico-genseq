@@ -1,4 +1,4 @@
-// Feature: midi-output-interface, Example test: destruction through the base interface
+// Example test: destruction through the base interface
 //
 // Validates: Requirements 1.2.
 //

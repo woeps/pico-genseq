@@ -1,4 +1,4 @@
-// generative-engine-expansion task 5.4 — stream coupling.
+// Stream coupling.
 //
 // Validates Requirements 5.1, 5.2, 5.3, 5.4: INDEPENDENT coupling advances every
 // stream as today; LOCKED drives the velocity index from the pitch position via

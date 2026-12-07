@@ -8,8 +8,7 @@
 #include "../common/pitch_set.h"
 #include "../common/velocity_set.h"
 
-// Atomic complete-Pattern-snapshot application (performance-safe-foundation
-// task 7.4, Requirements 5.7, 6.8, 7.1).
+// Atomic complete-Pattern-snapshot application.
 //
 // When a committed set-replacement operation reaches its boundary, the ENTIRE
 // pattern material (gate + pitch + velocity) must be swapped in ONE atomic step

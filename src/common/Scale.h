@@ -1,6 +1,6 @@
 #pragma once
 
-// generative-engine-expansion task 2.1 — the scale model library.
+// The scale model library.
 //
 // SDK-free free functions that turn a (ScaleId, root) pair into a 12-bit
 // pitch-class membership mask and resolve an arbitrary candidate pitch onto an

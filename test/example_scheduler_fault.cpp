@@ -1,4 +1,4 @@
-// performance-safe-foundation task 5.4 — fake-clock scheduler + fault tests.
+// Fake-clock scheduler + fault tests.
 //
 // Validates Requirements 3.1-3.8, 10.1-10.7, 11.1-11.3 by driving the REAL
 // Sequencer through its public API with a FakeMonotonicClock across the three

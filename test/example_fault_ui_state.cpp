@@ -1,4 +1,4 @@
-// performance-safe-foundation task 11.1 — distinct latched Timing Fault UI state.
+// Distinct latched Timing Fault UI state.
 //
 // Validates Requirements 10.3, 10.4, 10.7 against ui::state::UIState: the latched
 // Timing Fault indicator is distinct plain state that preserves Working State and

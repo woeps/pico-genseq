@@ -18,7 +18,7 @@ pico-genseq/
 ├── tests/                  # host test project for the UI (views, reducer, keyboard decoder)
 ├── tools/manual_screens/   # renders the user-manual LED screens from the real view code
 ├── docs/                   # documentation (user manual, architecture, development)
-├── .kiro/specs/            # feature specs: requirements, design, tasks, hardware evidence
+├── .kiro/                  # agent skills and feature specs
 ├── case/, data/            # enclosure designs, datasheets
 ├── CMakeLists.txt          # firmware build (Pico SDK)
 ├── ROADMAP.md, TODO.md

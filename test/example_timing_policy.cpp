@@ -1,4 +1,4 @@
-// performance-safe-foundation task 7.1 — TimingPolicy + effective-tick calc.
+// TimingPolicy + effective-tick calc.
 //
 // Validates Requirements 6.1, 6.8 against sequencer::timing_policy: Immediate,
 // Next Beat, and Next Bar resolve to the correct absolute logical tick against

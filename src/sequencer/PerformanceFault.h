@@ -4,8 +4,7 @@
 
 #include "PerformanceMetrics.h"
 
-// Latched fail-closed Timing Fault (performance-safe-foundation task 5.3,
-// Requirements 3.7, 10.1-10.7).
+// Latched fail-closed Timing Fault (// Requirements 3.7, 10.1-10.7).
 //
 // When scheduling lateness reaches one beat (Req 3.7) or the MIDI output stays
 // overloaded for one beat (Req 4.6), the system must FAIL CLOSED: stop producing

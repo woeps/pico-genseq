@@ -1,6 +1,6 @@
 #pragma once
 
-// generative-engine-expansion task 1.1 — the per-Pattern GenerationParameters
+// The per-Pattern GenerationParameters
 // value object.
 //
 // This is the single value object that bounds and shapes what the existing

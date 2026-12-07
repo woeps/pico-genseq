@@ -1,4 +1,4 @@
-// performance-safe-foundation task 2.1 — canonical MIDI channel conversion and validation.
+// Canonical MIDI channel conversion and validation.
 //
 // Validates Requirements 5.1 and 5.9:
 //   - one canonical internal MIDI channel representation covering all 16 protocol channels

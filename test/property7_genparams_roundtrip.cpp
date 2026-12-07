@@ -1,4 +1,4 @@
-// generative-engine-expansion Property 7 (updated for format v3): legacy record migration.
+// Property 7 (updated for format v3): legacy record migration.
 //
 // Validates Requirements 6.5, 1.7, 9.8 and set-library R7.3/R7.4:
 //   - a v2 Save_Record (per-pattern inline material + Generation Parameters + explicit gate

@@ -4,8 +4,7 @@
 
 #include "PersistableConfig.h"
 
-// Save Snapshot semantics (performance-safe-foundation task 8.1,
-// Requirements 8.1-8.4).
+// Save Snapshot semantics (// Requirements 8.1-8.4).
 //
 // When Save is requested, the persistence coordinator must capture ONE immutable,
 // internally consistent copy of accepted Working State (Req 8.1) that:

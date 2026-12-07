@@ -1,4 +1,4 @@
-// performance-safe-foundation tasks 6.1 / 6.2 — fixed-capacity CommandInbox.
+// Fixed-capacity CommandInbox.
 //
 // Validates Requirements 7.1-7.4, 7.8, 6.9 against sequencer::CommandInboxT:
 //   - 6.1 (7.1-7.3): single-producer/single-consumer ring; a complete command is

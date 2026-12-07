@@ -1,4 +1,4 @@
-// generative-engine-expansion task 3.3 — emission-lens default-equivalence.
+// Emission-lens default-equivalence.
 //
 // Validates design invariant 1 (Requirements 1.5, 2.3, 3.3, 6.1): a Pattern
 // whose Generation Parameters are at their behavior-preserving defaults emits

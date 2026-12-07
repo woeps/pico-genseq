@@ -1,4 +1,4 @@
-// performance-safe-foundation task 12.2 — steady-state zero-allocation gate.
+// Steady-state zero-allocation gate.
 //
 // Req 7.9 forbids steady-state real-time heap allocation on the core1 hot path
 // (command receive -> schedule -> emit). This test turns that from a claim into
@@ -179,7 +179,7 @@ void test_set_application_allocates_documented() {
 
 // The emission lens under NON-DEFAULT Generation Parameters (scale + probability
 // + humanization + coupling all active) must still be allocation-free on the
-// steady-state tick path (generative-engine-expansion Req 6.1). The default
+// steady-state tick path. The default
 // short-circuit is trivially heap-free; this proves the full lens body is too.
 void test_lens_nondefault_zero_alloc() {
     FakeMonotonicClock clock{1000};

@@ -1,4 +1,4 @@
-// generative-engine-expansion task 10.4 — GEN_PARAMS_SET FIFO transport
+// GEN_PARAMS_SET FIFO transport
 // round-trip (host).
 //
 // Validates that commands::sendGenParams encodes a GenerationParameters onto the

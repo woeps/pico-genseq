@@ -7,8 +7,7 @@
 #include "PersistenceManager.h"
 #include "SaveSnapshot.h"
 
-// Bounded, nonblocking save-service orchestration (performance-safe-foundation
-// task 8.2, Requirements 8.5-8.9).
+// Bounded, nonblocking save-service orchestration.
 //
 // The existing PersistenceManager::save() does the whole Save_Operation in one
 // synchronous call. That is fine for the flash write itself (which parks core1

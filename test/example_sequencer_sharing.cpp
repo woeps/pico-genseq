@@ -1,4 +1,4 @@
-// separate-velocity-set-gate-set-and-note-set tasks 9.1-9.3 -- shared sets on the real sequencer.
+// Shared sets on the real sequencer.
 //
 // The reducer's commands:: seam is bridged straight into a real sequencer::Sequencer, so these
 // tests run the whole path a user edit takes: UIState -> reducer fan-out -> core1 commands ->

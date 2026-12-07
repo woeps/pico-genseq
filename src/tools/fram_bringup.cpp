@@ -1,4 +1,4 @@
-// performance-safe-foundation task 9.3 — on-target FRAM bring-up / wiring check.
+// On-target FRAM bring-up / wiring check.
 //
 // This is a STANDALONE diagnostic firmware, separate from `genseq`. It does the
 // first on-target step the TODO.md 9.3 plan calls for: power on, init SPI1,

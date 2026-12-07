@@ -1,4 +1,4 @@
-// separate-velocity-set-gate-set-and-note-set task 6.3 -- set view slot navigation, overlays and
+// Set view slot navigation, overlays and
 // the PatternsView set-reference rows.
 #include <cstring>
 #include "framework.h"

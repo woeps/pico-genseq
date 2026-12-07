@@ -1,4 +1,4 @@
-// performance-safe-foundation task 7.5 — boundary + coalescing integration.
+// Boundary + coalescing integration.
 //
 // Validates Requirements 6.1-6.9, 11.2 by combining TransportTimeline +
 // TimingPolicy + CommandInbox: operations queued before, on, and after beat/bar

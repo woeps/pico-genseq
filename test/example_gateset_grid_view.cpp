@@ -1,4 +1,4 @@
-// generative-engine-expansion task 9.6 — GateSet per-step gate+probability grid
+// GateSet per-step gate+probability grid
 // editor (host).
 //
 // Validates Requirements 9.* at the reducer / Working-State / persistence seams:

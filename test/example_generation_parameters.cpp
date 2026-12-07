@@ -1,4 +1,4 @@
-// generative-engine-expansion task 1.2 — host unit tests for the
+// Host unit tests for the
 // GenerationParameters value object.
 //
 // Validates Requirements 1.5, 2.3, 3.3 (the behavior-preserving-default

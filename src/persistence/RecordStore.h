@@ -7,9 +7,7 @@
 #include "IFlashStore.h"
 #include "SaveRecord.h"
 
-// Backend-neutral transactional record store (performance-safe-foundation
-// task 10.1, Requirement 9.1; defines the A/B transactional-commit SHAPE that
-// task 10.2 realises on the selected backend, Req 9.6/9.7).
+// Backend-neutral transactional record store.
 //
 // The persistence orchestration must depend on a backend-NEUTRAL storage
 // interface rather than on internal RP2040 flash directly (Req 9.1). `IFlashStore`

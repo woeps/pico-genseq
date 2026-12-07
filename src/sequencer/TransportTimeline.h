@@ -4,8 +4,7 @@
 
 #include "../common/TimeSignature.h"
 
-// Global Transport Timeline (performance-safe-foundation task 3.2,
-// Requirements 1.1-1.5).
+// Global Transport Timeline (// Requirements 1.1-1.5).
 //
 // One monotonic musical timeline shared by every Pattern. It owns:
 //   - BPM and PPQN;

@@ -1,4 +1,4 @@
-// separate-velocity-set-gate-set-and-note-set task 7.5 -- format v3 persistence (host).
+// Format v3 persistence (host).
 //
 // Covers: shared references and orphaned sets surviving a save/load through the real
 // UIState mapping (R7.1, R7.2); v1/v2 records migrating to one set per pattern in the same slot

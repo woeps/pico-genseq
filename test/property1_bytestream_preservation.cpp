@@ -1,4 +1,4 @@
-// Feature: midi-output-interface, Property 1: byte-stream order and value preservation through IMidiOutput
+// Property 1: byte-stream order and value preservation through IMidiOutput
 //
 // Validates: Requirements 1.4, 2.4, 5.2.
 //

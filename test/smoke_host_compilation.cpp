@@ -1,4 +1,4 @@
-// Feature: midi-output-interface + performance-safe-foundation host smoke test
+// host smoke test
 //
 // Proves that the SDK-free sequencer logic compiles and links without Pico SDK
 // libraries and that an injected host clock drives the production tick path at

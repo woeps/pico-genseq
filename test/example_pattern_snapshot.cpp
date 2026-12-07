@@ -1,4 +1,4 @@
-// performance-safe-foundation task 6.4 — fixed-capacity Pattern snapshot.
+// Fixed-capacity Pattern snapshot.
 //
 // Validates Requirements 7.4, 7.9, 7.10 against sequencer::PatternSnapshot: the
 // allocation-free container core1 decodes a command's gate/pitch/velocity
@@ -85,8 +85,7 @@ void test_clear_reuse() {
     check(s.gate(0) && !s.gate(1), "snapshot reusable after clear");
 }
 
-// Generation Parameters ride the snapshot (generative-engine-expansion task
-// 6.1): a POD member that round-trips and is reset by clear().
+// Generation Parameters ride the snapshot: a POD member that round-trips and is reset by clear().
 void test_generation_parameters() {
     PatternSnapshot s;
     // Default on construction.
