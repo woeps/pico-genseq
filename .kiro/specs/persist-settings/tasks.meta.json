@@ -1,0 +1,441 @@
+{
+  "pbtResults": {
+    "2.5 Write property test for CRC corruption detection": {
+      "status": "passed",
+      "lastRunTimestamp": 1788003273831
+    },
+    "2.6 Write property test for invalid/absent records": {
+      "status": "passed",
+      "lastRunTimestamp": 1788003400996
+    },
+    "3.7 Write property test for read-only loading": {
+      "status": "passed",
+      "lastRunTimestamp": 1788004231625
+    }
+  },
+  "executionHistory": {
+    "1.1 Create `src/persistence/PersistableConfig.h`": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994258478
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994270387
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994383612
+      }
+    ],
+    "1.2 Create `src/persistence/IFlashStore.h`": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994258576
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994388151
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994438366
+      }
+    ],
+    "2.1 Create `src/persistence/SaveRecord.h`": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994258642
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994442917
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994760936
+      }
+    ],
+    "2.2 Implement `crc32` and `serialize` in `src/persistence/SaveRecord.cpp`": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994258736
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994765784
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994872676
+      }
+    ],
+    "2.3 Implement `deserialize` (validate-in-order) in `src/persistence/SaveRecord.cpp`": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994258849
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994876804
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994989289
+      }
+    ],
+    "3.1 Create `src/persistence/PersistenceManager.h`": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994258912
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994993864
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787995043133
+      }
+    ],
+    "3.2 Implement `save` in `src/persistence/PersistenceManager.cpp`": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994258976
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787995048372
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787995216320
+      }
+    ],
+    "3.3 Implement `load` in `src/persistence/PersistenceManager.cpp`": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994259040
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787995220638
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787995458236
+      }
+    ],
+    "3.4 Create the in-memory fake flash store for the host build": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994259111
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787995462643
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787995526689
+      }
+    ],
+    "4. Checkpoint - codec and manager verified on host": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994259178
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787995533948
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787995969644
+      }
+    ],
+    "5.1 Create `src/persistence/FlashStore.h`": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994259245
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787995974752
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787996018234
+      }
+    ],
+    "5.2 Implement `FlashStore` in `src/persistence/FlashStore.cpp`": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994259310
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787996023040
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787996121130
+      }
+    ],
+    "5.3 Make core1 a multicore lockout victim": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994259373
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787996125818
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787996179900
+      }
+    ],
+    "6.1 Add save-status fields to `src/ui/state/UIState.h`": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994259459
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787996208178
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787996271847
+      }
+    ],
+    "6.2 Recognize the Save_Combo in `src/ui/state/Reducer.cpp`": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994259580
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787996277303
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787997265032
+      }
+    ],
+    "6.3 Add the UIState ↔ PersistableConfig mapping and restore helpers in `src/ui/state/Reducer.cpp` (or a small helper TU)": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994259688
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787997269535
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787997437929
+      }
+    ],
+    "7.1 Load and restore on boot in `src/ui/UIController` (initialize)": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994259756
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787997444688
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787997575693
+      }
+    ],
+    "7.2 Drain the save request and drive timing in `src/ui/UIController` update (and/or the `ui.cpp` loop)": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994259826
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787997580641
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787997696184
+      }
+    ],
+    "7.3 Present save/boot banners via `hardware::Display`": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994259902
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787997701050
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787997870516
+      }
+    ],
+    "8.1 Add persistence sources and libs to the firmware `CMakeLists.txt`": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994259970
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787997876044
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787997944144
+      }
+    ],
+    "8.2 Add the persistence codec to the host `test/CMakeLists.txt`": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994260036
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787997948933
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787999329799
+      }
+    ],
+    "9. Final checkpoint - host tests and firmware build pass": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994260128
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787999335615
+      },
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1788001104341
+      }
+    ],
+    "1. Define the persistable snapshot and the flash-store interface": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994438472
+      }
+    ],
+    "2. Implement the SaveRecord codec (pure, host-compilable)": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787994989352
+      }
+    ],
+    "3. Implement PersistenceManager orchestration (pure, host-compilable)": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787995526778
+      }
+    ],
+    "5. Implement the firmware-only FlashStore (Pico SDK)": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787996180044
+      }
+    ],
+    "6. Intercept Ctrl+S and add the UIState mapping / restore path": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787997438008
+      }
+    ],
+    "7. Wire load-on-boot, save-on-request, and LCD feedback into the UI loop": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787997870694
+      }
+    ],
+    "8. Extend the CMake builds": [
+      {
+        "executionId": "fa0ed4f9-faa4-42ef-8df2-3f22f465e9dc",
+        "chatSessionId": "sess_537d72b8-df78-4c88-9339-9a108b1c6620",
+        "timestamp": 1787999329906
+      }
+    ]
+  }
+}
