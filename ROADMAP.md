@@ -78,7 +78,7 @@ The primary design principle is:
 
 ### 4. Musician Workflow
 
-**Status: In progress.** The F1 to F6 view hierarchy, the Instruments view, the Patterns view with its settings page are in place, with undo of uncommitted edits on the settings page. The performance screen, quick-access operations and the overview-to-detail flow have not been designed as a whole yet.
+**Status: In progress.** The F1 to F6 view hierarchy, the Instruments view and the Patterns view with its settings page are in place, with undo of uncommitted edits on the settings page. The performance screen, quick-access operations and the overview-to-detail flow have not been designed as a whole yet.
 
 Shape the capabilities into an intentional live-performance interaction model.
 
