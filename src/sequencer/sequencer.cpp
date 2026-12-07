@@ -113,26 +113,6 @@ void Sequencer::init() {
 }
 
 void Sequencer::update() {
-#if GENSEQ_CORE1_BOOT_TRACE
-    // BUG B diagnostic: snapshot the fields the idle path reads, so after a fault
-    // we can tell from RAM whether `playing` was corrupted (would wrongly take
-    // the playing path -> virtual call through a possibly-bad output/clock) or a
-    // shared pointer went bad. g_core1UpdateN counts update() entries.
-    {
-        extern volatile uint32_t g_core1UpdateN;
-        extern volatile uint32_t g_core1Playing;
-        extern volatile uint32_t g_core1OutputVtbl;
-        extern volatile uint32_t g_core1ClockVtbl;
-        ++g_core1UpdateN;
-        g_core1Playing = playing ? 1u : 0u;
-        // Read the vtable pointers of the injected references (first word of the
-        // object = its vptr). A corrupt/null vptr here is the call-through-0 cause.
-        g_core1OutputVtbl = *reinterpret_cast<const volatile uint32_t*>(&output);
-        g_core1ClockVtbl  = *reinterpret_cast<const volatile uint32_t*>(&clock);
-        extern volatile uint32_t g_core1Region, g_core1RegionMax;
-        g_core1Region = 30; if (30 > g_core1RegionMax) g_core1RegionMax = 30;  // entered update()
-    }
-#endif
 
     // Publish the sounding-note count every call — BEFORE the not-playing early
     // return — so it reflects Stop's releaseAll() (0 after Stop) rather than
@@ -151,10 +131,6 @@ void Sequencer::update() {
     g_maxLatenessUs = static_cast<uint32_t>(metrics.maxSchedulerLatenessUs);
     g_missedTicks = static_cast<uint32_t>(metrics.missedLogicalTicks);
     g_batchTimeouts = metrics.batchTimeouts;
-#endif
-#if GENSEQ_CORE1_BOOT_TRACE
-    { extern volatile uint32_t g_core1Region, g_core1RegionMax;
-      g_core1Region = 31; if (31 > g_core1RegionMax) g_core1RegionMax = 31; }  // after soundingCount(), pre !playing return
 #endif
 
     // Hold the tick path while a command batch is open; abandon it if it stalls for more
@@ -602,68 +578,43 @@ void Sequencer::processCommand(const commands::CommandMessage& msg,
 
     instrumentation::PerformanceTrace::operationApplyBegin();
 
-#if GENSEQ_CORE1_BOOT_TRACE
-    {
-        // BUG B part 2: record the last REAL (applicable) command core1 applied
-        // and a per-branch marker, so after the ~15k-loop fault we can see which
-        // command/apply path core1 died in (the HW frame is unstackable).
-        extern volatile uint32_t g_core1LastRealCmd;
-        extern volatile uint32_t g_core1ApplyBranch;
-        extern volatile uint32_t g_core1ApplyCount;
-        extern volatile uint32_t g_core1ApplyParam;
-        g_core1LastRealCmd = static_cast<uint32_t>(msg.cmd);
-        g_core1ApplyParam  = msg.param1;
-        ++g_core1ApplyCount;
-    }
-#define BB2_BRANCH(n) do { extern volatile uint32_t g_core1ApplyBranch; g_core1ApplyBranch = (n); } while (0)
-#else
-#define BB2_BRANCH(n) do {} while (0)
-#endif
 
     switch (msg.cmd) {
         case commands::Command::PATTERN_GATE_SET:
-            BB2_BRANCH(1);
             setPatternGateSetFromSnapshot(msg.param1, snapshot);
             break;
         case commands::Command::PATTERN_PITCH_SET:
-            BB2_BRANCH(2);
             setPatternPitchSetFromSnapshot(msg.param1, snapshot);
             break;
         case commands::Command::PATTERN_VELOCITY_SET:
-            BB2_BRANCH(3);
             setPatternVelocitySetFromSnapshot(msg.param1, snapshot);
             break;
         case commands::Command::GEN_PARAMS_SET:
-            BB2_BRANCH(4);
             setPatternGenParamsFromSnapshot(msg.param1, snapshot);
             break;
-        case commands::Command::PLAY:            BB2_BRANCH(5); play(); break;
-        case commands::Command::STOP:            BB2_BRANCH(6); stop(); break;
-        case commands::Command::BPM_SET:         BB2_BRANCH(7); setBPM(msg.param1); break;
-        case commands::Command::PATTERN_ACTIVATE:   BB2_BRANCH(8); activatePattern(msg.param1); break;
-        case commands::Command::PATTERN_DEACTIVATE: BB2_BRANCH(9); deactivatePattern(msg.param1); break;
-        case commands::Command::PATTERN_ADD:     BB2_BRANCH(10); addPattern(common::Pattern()); break;
-        case commands::Command::PATTERN_REMOVE:  BB2_BRANCH(11); removePattern(msg.param1); break;
+        case commands::Command::PLAY:            play(); break;
+        case commands::Command::STOP:            stop(); break;
+        case commands::Command::BPM_SET:         setBPM(msg.param1); break;
+        case commands::Command::PATTERN_ACTIVATE:   activatePattern(msg.param1); break;
+        case commands::Command::PATTERN_DEACTIVATE: deactivatePattern(msg.param1); break;
+        case commands::Command::PATTERN_ADD:     addPattern(common::Pattern()); break;
+        case commands::Command::PATTERN_REMOVE:  removePattern(msg.param1); break;
         case commands::Command::INSTRUMENT_SET:
-            BB2_BRANCH(15);
             applyInstrument(msg.param1, msg.param2, msg.patternMask);
             break;
         case commands::Command::PATTERN_GATE_SET_MULTI: {
-            BB2_BRANCH(12);
             std::vector<bool> gates(snapshot.gateCount());
             for (uint16_t i = 0; i < snapshot.gateCount(); ++i) gates[i] = snapshot.gate(i);
             applyGateSetToMask(msg.patternMask, gates);
             break;
         }
         case commands::Command::PATTERN_PITCH_SET_MULTI: {
-            BB2_BRANCH(13);
             std::vector<uint8_t> pitches(snapshot.pitchCount());
             for (uint8_t i = 0; i < snapshot.pitchCount(); ++i) pitches[i] = snapshot.pitch(i);
             applyPitchSetToMask(msg.patternMask, common::PitchSet(pitches));
             break;
         }
         case commands::Command::PATTERN_VELOCITY_SET_MULTI: {
-            BB2_BRANCH(14);
             std::vector<uint8_t> velocities(snapshot.velocityCount());
             for (uint8_t i = 0; i < snapshot.velocityCount(); ++i) velocities[i] = snapshot.velocity(i);
             applyVelocitySetToMask(msg.patternMask,
@@ -672,11 +623,9 @@ void Sequencer::processCommand(const commands::CommandMessage& msg,
         }
         default: break;
     }
-    BB2_BRANCH(100);  // survived the apply
 
     ++metrics.operationsApplied;
     instrumentation::PerformanceTrace::operationApplyEnd();
-#undef BB2_BRANCH
 }
 
 // A replacement gate set takes over the order and step length of the one it replaces; while

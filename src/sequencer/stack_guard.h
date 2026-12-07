@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-// Dual-core stack-overflow guard (BUG A / BUG B-part-2 class).
+// Dual-core stack-overflow guard.
 //
 // WHY: twice now a large (~2 KB) by-value local on core0's 2 KB stack
 // (UIController::initialize's UIState/PersistableConfig; RecordStore::
@@ -41,9 +41,6 @@
 
 // Temporary diagnostic: fill the whole inter-stack gap at init to measure the
 // deepest core0 stack excursion. OFF by default; pass -D to enable.
-#ifndef GENSEQ_STACK_GUARD_FILL_GAP
-#define GENSEQ_STACK_GUARD_FILL_GAP 0
-#endif
 
 #if GENSEQ_STACK_GUARD_ACTIVE
 extern "C" {
@@ -67,7 +64,7 @@ static constexpr uint32_t kCanaryB = 0x57ACC0DEu;  // "STACCODE"
 //   SEVERE canary @ __StackOneTop -- the word ADJACENT to core1's stack. A core0
 //     overflow only reaches it after running the ENTIRE gap width down; if it is
 //     clobbered, core1's stack is about to be / just was corrupted. THIS is the
-//     alarm that matters -- the BUG A / BUG B-pt2 condition.
+//     alarm that matters.
 //
 //   MARGIN canary @ __StackBottom - kMarginBytes -- an EARLY warning placed a
 //     safety margin BELOW core0's stack bottom, NOT at the exact edge. core0's
@@ -85,18 +82,6 @@ inline volatile uint32_t* marginCanary() { return reinterpret_cast<volatile uint
 
 // Call ONCE on core0 before launching core1 (both stacks idle; gap untouched).
 inline void stackGuardInit() {
-#if GENSEQ_STACK_GUARD_FILL_GAP
-    // DIAGNOSTIC (temporary): fill the ENTIRE inter-stack gap with a known
-    // pattern so a post-boot scan can find the LOWEST surviving word = the
-    // deepest core0 stack excursion into the gap (true overflow depth). The gap
-    // is [__StackOneTop .. __StackBottom); fill high->low. Off by default.
-    {
-        volatile uint32_t* p   = reinterpret_cast<volatile uint32_t*>(&__StackOneTop);
-        volatile uint32_t* end = reinterpret_cast<volatile uint32_t*>(&__StackBottom);
-        uint32_t v = 0xA5A50000u;
-        for (; p < end; ++p) *p = v++;   // each word distinct: scan finds the boundary
-    }
-#endif
     *severeCanary() = kCanaryB;  // core1-edge alarm (real corruption)
     *marginCanary() = kCanaryA;  // early warning, kMarginBytes below core0's bottom
     g_stackGuardTripped = 0;
@@ -105,7 +90,7 @@ inline void stackGuardInit() {
 // Cheap check (2 loads + compares). Latches a nonzero code into
 // g_stackGuardTripped. Bit0 = MARGIN tripped (core0 overflowed >kMarginBytes past
 // its bottom -- investigate). Bit1 = SEVERE (overflow reached core1's edge -- the
-// BUG A / BUG B-pt2 corruption). Safe to call every core1 loop.
+// stack-overflow corruption). Safe to call every core1 loop.
 inline uint32_t stackGuardCheck() {
     uint32_t t = 0;
     if (*marginCanary() != kCanaryA) t |= 1u;
