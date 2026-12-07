@@ -453,9 +453,9 @@ void HostControl::emitDump() {
     }
     printf("D:lastSaveUs=%u\n", static_cast<unsigned>(ui::g_lastSaveMicros));
     printf("D:maxUiGapUs=%u\n", static_cast<unsigned>(ui::g_maxUiGapMicros));
-    // Generation Parameters of the SELECTED pattern's COMMITTED configs (task
-    // 11.3 bench evidence: proves each matrix-UI control actually set and
-    // cleared its parameter -- demonstrated set-and-clear path).
+    // Generation Parameters of the SELECTED pattern's COMMITTED configs (bench
+    // evidence: proves each matrix-UI control actually set and cleared its
+    // parameter).
     {
         const uint8_t p = s.selectedPattern < s.patternCount ? s.selectedPattern : 0;
         const auto& g = s.gateSetOf(p);
@@ -482,6 +482,20 @@ void HostControl::emitDump() {
         printf("D:genSeed=%lu\n", static_cast<unsigned long>(ps.seed));
         printf("D:genCoupling=%u\n", static_cast<unsigned>(ps.coupling));
     }
+    // Every pattern's committed settings, one comma-separated entry per pattern:
+    // gateOrder.pitchOrder.velocityOrder.scale.root.quantize.prob.humanize.seedSet.seed.coupling
+    printf("D:settings=");
+    for (uint8_t i = 0; i < s.patternCount; ++i) {
+        const auto& q = s.patternSettings[i];
+        printf("%s%u.%u.%u.%u.%u.%u.%u.%u.%u.%lu.%u", i ? "," : "",
+               static_cast<unsigned>(q.gateOrder), static_cast<unsigned>(q.pitchOrder),
+               static_cast<unsigned>(q.velocityOrder), static_cast<unsigned>(q.scale),
+               static_cast<unsigned>(q.scaleRoot), static_cast<unsigned>(q.quantize),
+               static_cast<unsigned>(q.patternProbability), static_cast<unsigned>(q.humanizeRange),
+               q.seedSet ? 1u : 0u, static_cast<unsigned long>(q.seed),
+               static_cast<unsigned>(q.coupling));
+    }
+    printf("\n");
     // Set libraries: slot occupancy per library and
     // each pattern's three references as "gate.note.velocity", e.g. "D:refs=0.0.0,0.1.2".
     printf("D:gateOcc=0x%04x\n", static_cast<unsigned>(s.gateLib.occupied));
