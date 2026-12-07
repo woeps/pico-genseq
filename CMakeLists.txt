@@ -177,10 +177,6 @@ option(GENSEQ_CORE1_BOOT_TRACE_NO_FRAM
 # Skip only the FRAM read transfers (keep init) -- splits bring-up from traffic.
 option(GENSEQ_CORE1_BOOT_TRACE_NO_FRAM_LOAD
        "Skip only recordStore->load, keep framSpi->init (BUG B part 2 isolation)" OFF)
-# TEMPORARY: run FRAM SPI at 100 kHz instead of 8 MHz, to separate an electrical/
-# timing cause from a logical one for the part-2 fault.
-option(GENSEQ_CORE1_BOOT_TRACE_SLOW_SPI
-       "Run FRAM SPI at 100 kHz (BUG B part 2 electrical-vs-logical test)" OFF)
 # TEMPORARY: zero PatternSnapshot.gateBits_ with a volatile loop so core1's
 # per-idle-loop clear() does NOT call the bootrom memset/memcpy — tests whether
 # core1's ROM-function calls (concurrent with core0 FRAM SPI) are the corruptor.
@@ -219,7 +215,6 @@ target_compile_definitions(genseq PRIVATE
     GENSEQ_CORE1_BOOT_TRACE_NO_RESTORE=$<BOOL:${GENSEQ_CORE1_BOOT_TRACE_NO_RESTORE}>
     GENSEQ_CORE1_BOOT_TRACE_NO_FRAM=$<BOOL:${GENSEQ_CORE1_BOOT_TRACE_NO_FRAM}>
     GENSEQ_CORE1_BOOT_TRACE_NO_FRAM_LOAD=$<BOOL:${GENSEQ_CORE1_BOOT_TRACE_NO_FRAM_LOAD}>
-    GENSEQ_CORE1_BOOT_TRACE_SLOW_SPI=$<BOOL:${GENSEQ_CORE1_BOOT_TRACE_SLOW_SPI}>
     GENSEQ_CORE1_BOOT_TRACE_NO_ROM_CLEAR=$<BOOL:${GENSEQ_CORE1_BOOT_TRACE_NO_ROM_CLEAR}>
     GENSEQ_CORE1_BOOT_TRACE_FRAM_PIN=${GENSEQ_CORE1_BOOT_TRACE_FRAM_PIN}
     GENSEQ_CORE1_BOOT_TRACE_FRAM_DELAY_MS=${GENSEQ_CORE1_BOOT_TRACE_FRAM_DELAY_MS}
