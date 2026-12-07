@@ -382,7 +382,7 @@ add_test(NAME genseq_smoke_host_compilation COMMAND genseq_smoke_host_compilatio
 # ---------------------------------------------------------------------------
 # Reducer property test: non-CTRL S routes to the active view.
 #
-# Property 7 (persist-settings): for any modifier bitmask WITHOUT the CTRL bit,
+# Property 7: for any modifier bitmask WITHOUT the CTRL bit,
 # a KEY_PRESSED S is delegated to the active view and never requests a save.
 #
 # This test exercises ui::state::reduce (src/ui/state/Reducer.cpp), which

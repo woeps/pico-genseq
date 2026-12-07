@@ -1,4 +1,4 @@
-// Feature: persist-settings, Example: boot-banner policy (only CRC_MISMATCH warns)
+// Example: boot-banner policy (only CRC_MISMATCH warns)
 //
 // The boot-time banner policy was narrowed so that ONLY LoadStatus::CRC_MISMATCH
 // raises the user-facing "saved config not loaded" banner: a well-formed GenSeq

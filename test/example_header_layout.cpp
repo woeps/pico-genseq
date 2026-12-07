@@ -1,4 +1,4 @@
-// Feature: persist-settings, Example: Save_Record header layout
+// Example: Save_Record header layout
 //
 //
 // / design "Save_Record binary layout (all little-endian)": every serialized

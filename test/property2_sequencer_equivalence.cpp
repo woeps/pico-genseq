@@ -1,15 +1,15 @@
 // Property 2: sequencer musical-state equivalence and exclusive output path
 //
 //
-// Property 2 (design.md "Correctness Properties"): For any sequence of commands / musical
+// Property 2: For any sequence of commands / musical
 // state driven through the refactored Sequencer constructed with a recording IMidiOutput,
 // the bytes recorded by that output equal, in value and order, the byte stream a reference
 // model derived from the documented byte tables produces for the identical musical state
-// (design.md "Data Models"), and that recorded stream is the complete MIDI output — the
+//, and that recorded stream is the complete MIDI output — the
 // sequencer emits no MIDI byte by any path other than the injected IMidiOutput.
 //
 // -------------------------------------------------------------------------------------------
-// Documented byte tables (design.md "Data Models"), reproduced as the reference model:
+// Documented byte tables, reproduced as the reference model:
 //   Note-on (ch, note, vel): 0x90 | channelIndex, note & 0x7F, vel & 0x7F
 //   Note-off (ch, note):     0x80 | channelIndex, note & 0x7F, 0x00
 //   Play (clock enabled):    0xFA (START) on a stopped -> playing transition only
@@ -18,7 +18,7 @@
 //   channelIndex = canonical protocol channel 0..15 (common::MidiChannel; no 0/1 alias)
 //
 // -------------------------------------------------------------------------------------------
-// Reachable testable surface (see design.md "Testing Strategy", "Host build approach"):
+// Reachable testable surface:
 //
 // The Sequencer's PUBLIC API is init(), update(), processCommand(CommandMessage). The
 // MIDI-emitting members (NoteLifecycle emission, sendMidiByte, play(), stop()) are PRIVATE and
@@ -54,8 +54,7 @@
 // the recorded vector would differ from the model.
 //
 // FULL note-on / note-off ON-WIRE coverage of the byte tables in 3.4 is exercised by the
-// hardware integration tests (design.md "Hardware-Only Integration Tests" / "Testing
-// Strategy" -> Integration), which drive the real tick loop and UART. Those bytes are not
+// hardware integration tests, which drive the real tick loop and UART. Those bytes are not
 // reachable host-side without a running clock, and we deliberately do NOT use `#define private
 // public` or any other access hack to force them. To still give the note-on/off encoding
 // real property coverage host-side, a SECOND RapidCheck property validates the documented
@@ -137,7 +136,7 @@ std::vector<uint8_t> referenceStream(const std::vector<GenCommand>& cmds) {
     return expected;
 }
 
-// Documented reference encoders for the note-on / note-off byte tables (design.md Data Models).
+// Documented reference encoders for the note-on / note-off byte tables.
 // channelIndex = (channel > 0 ? channel - 1 : 0) & 0x0F, matching Sequencer::sendMidiNoteOn/Off.
 std::vector<uint8_t> modelNoteOn(uint8_t channel, uint8_t note, uint8_t velocity) {
     uint8_t ch = channel & 0x0F;                       // Sequencer masks channel to 0..15 first
@@ -219,7 +218,7 @@ bool runProperty2() {
     // velocity input space, using the SAME documented bit-ops the Sequencer's private
     // sendMidiNoteOn/Off use. This gives the encoding real property coverage host-side
     // without any private-access hacks; the on-wire emission of these triples through the
-    // tick loop + UART is covered by the hardware integration tests (design.md).
+    // tick loop + UART is covered by the hardware integration tests.
     ok &= rc::check(
         "Property 2 (encoding): documented note-on triple = "
         "{0x90|channelIndex, note&0x7F, vel&0x7F}",

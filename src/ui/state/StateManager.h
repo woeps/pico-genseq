@@ -18,7 +18,7 @@ public:
     // Replace the entire state and notify the subscribed listener, mirroring
     // the notify-on-change behavior of dispatch(). Used at boot by
     // UIController::initialize() to install a configuration restored from flash
-    // (persist-settings feature). Unlike dispatch() this does not run
+    //. Unlike dispatch() this does not run
     // the reducer or route through a view - the caller supplies a fully-formed
     // UIState. If no listener is subscribed yet, the state is still replaced.
     void setState(const UIState& newState);

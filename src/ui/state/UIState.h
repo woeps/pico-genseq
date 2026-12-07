@@ -26,7 +26,7 @@ enum class PatternSet : uint8_t {
     VELOCITY,
 };
 
-// Transient save-feedback banner state (persist-settings feature).
+// Transient save-feedback banner state.
 // Drives the LCD feedback presented by the core0 UI loop; NONE means no
 // banner is pending. NOT_LOADED is the boot-time fallback shown when the
 // saved config could not be loaded.

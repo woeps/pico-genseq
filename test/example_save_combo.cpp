@@ -1,4 +1,4 @@
-// Feature: persist-settings, Example: Ctrl+S recognition and debounce
+// Example: Ctrl+S recognition and debounce
 //
 //
 // This is an EXAMPLE test (not property-based). It exercises ui::state::reduce (Reducer.cpp)

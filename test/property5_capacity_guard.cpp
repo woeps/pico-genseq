@@ -1,7 +1,7 @@
-// Feature: persist-settings, Property 5: capacity guard
+// Property 5: capacity guard
 //
 //
-// Property 5 (design.md "Correctness Properties"): For any snapshot whose serialized Save_Record
+// Property 5: For any snapshot whose serialized Save_Record
 // exceeds the Storage_Region capacity, save() reports a capacity failure, performs no erase or
 // program, and leaves the previously stored bytes unchanged.
 //

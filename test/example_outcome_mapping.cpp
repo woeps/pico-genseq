@@ -1,4 +1,4 @@
-// Feature: persist-settings, Example: FlashResult -> SaveOutcome mapping
+// Example: FlashResult -> SaveOutcome mapping
 //
 //
 // / design "PersistenceManager::save": the manager maps the underlying

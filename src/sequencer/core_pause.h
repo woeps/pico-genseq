@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-// Cooperative cross-core pause for safe flash writes (persist-settings).
+// Cooperative cross-core pause for safe flash writes.
 //
 // Background: the inter-core command channel (commands::) uses the RP2040 SIO
 // FIFO. The Pico SDK's multicore_lockout_* mechanism ALSO commandeers that same

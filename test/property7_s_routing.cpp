@@ -1,7 +1,7 @@
-// Feature: persist-settings, Property 7: non-CTRL S routes to view
+// Property 7: non-CTRL S routes to view
 //
 //
-// Property 7 (design.md "Correctness Properties"): For any modifier bitmask that does NOT have
+// Property 7: For any modifier bitmask that does NOT have
 // the CTRL bit set, a KEY_PRESSED event for key S is routed to the active view for
 // view-specific handling and never initiates a Save_Operation.
 //

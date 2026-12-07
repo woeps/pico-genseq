@@ -53,7 +53,7 @@ void commitPatternSettings(UIState& state);
 void undoPatternSettings(UIState& state);
 
 // Seed core1 from a restored UIState by replaying the existing sync-command
-// path (persist-settings feature). Grows core1's pattern vector with
+// path. Grows core1's pattern vector with
 // PATTERN_ADD to match state.patternCount (pattern 0 already exists by
 // default), syncs every pattern's gate/pitch/velocity sets, applies the active
 // mask via PATTERN_ACTIVATE / PATTERN_DEACTIVATE, and sets the BPM. Pulls the

@@ -1,7 +1,7 @@
-// Feature: persist-settings, Property 4: invalid records yield defaults
+// Property 4: invalid records yield defaults
 //
 //
-// Property 4 (design.md "Correctness Properties"): For any byte span that is NOT a valid
+// Property 4: For any byte span that is NOT a valid
 // Save_Record — wrong magic, unsupported version, a length shorter than the header, a length
 // shorter than the declared payload, or an erased (all-0xFF) region — deserialization returns
 // the corresponding non-OK LoadStatus and leaves the output config unchanged, so the caller

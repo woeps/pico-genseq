@@ -1,7 +1,7 @@
-// Feature: persist-settings, Property 2: store round-trip
+// Property 2: store round-trip
 //
 //
-// Property 2 (design.md "Correctness Properties"): For any valid PersistableConfig, performing a
+// Property 2: For any valid PersistableConfig, performing a
 // successful save(cfg) into an IFlashStore and then a load() from the same store yields a config
 // equal in every field to cfg. This exercises the full serialize -> program -> read-back ->
 // deserialize path through the store boundary (PersistenceManager over FakeFlashStore).

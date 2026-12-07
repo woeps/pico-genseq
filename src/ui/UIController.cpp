@@ -25,7 +25,7 @@ namespace {
 // banner rather than trusting a late outcome.
 constexpr uint32_t SAVE_COMPLETION_LIMIT_MS = 2000;
 
-// --- Banner auto-dismiss + colors (persist-settings) ---------------
+// --- Banner auto-dismiss + colors ---------------
 //
 // DEVIATION FROM DESIGN: the design's "Feedback via Display" component assumed a
 // 16x2 HD44780 I2C LCD (`hardware::Display`). That class exists but is NOT
@@ -104,7 +104,7 @@ void UIController::initialize()
         onStateChanged(newState);
     });
 
-    // Load-and-restore on boot (persist-settings feature).
+    // Load-and-restore on boot.
     //
     // Ordering guarantee: core1's Sequencer launches with
     // playing == false and emits no MIDI until it receives a PLAY command,
@@ -441,7 +441,7 @@ void UIController::update()
     drainSaveRequest();
 
     // Present / auto-dismiss any active save or boot banner on the LED matrix
-    // (persist-settings). Runs after drainSaveRequest() so a
+    //. Runs after drainSaveRequest() so a
     // freshly-latched save banner is picked up this tick, and BEFORE
     // ledMatrix->update() so the fill()/clear() it issues is flushed to the
     // strip on this same tick. Non-blocking.

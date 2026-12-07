@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """(part a) -- per-feature live control on silicon.
 
-For EVERY Generation Parameter (design.md section 9 control map), drive its
+For EVERY Generation Parameter, drive its
 real matrix-UI key path over the host-control channel WHILE PLAYBACK IS LIVE under
 the dense `testload` pattern, then:
 

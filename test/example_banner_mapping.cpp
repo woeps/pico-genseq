@@ -1,4 +1,4 @@
-// Feature: persist-settings, Example: banner distinctness and FlashResult->SaveOutcome mapping
+// Example: banner distinctness and FlashResult->SaveOutcome mapping
 //
 //
 // -------------------------------------------------------------------------------------------

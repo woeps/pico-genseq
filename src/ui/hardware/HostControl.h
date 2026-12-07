@@ -11,8 +11,7 @@
 // StateManager::dispatch() seam the keyboard uses, so the state machine cannot
 // tell a host command from a keypress: no new path into the UI, no new risk.
 //
-// It exists to make hardware verification hands-off (persist-settings tasks
-// 12.3/12.4): set a known config, trigger a save at a controlled instant, reset
+// It exists to make hardware verification hands-off: set a known config, trigger a save at a controlled instant, reset
 // the target, and read the restored state back - all over one serial line.
 //
 // Compile-gated behind GENSEQ_HOST_CONTROL (OFF by default) so the shipping and

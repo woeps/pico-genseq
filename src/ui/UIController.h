@@ -61,7 +61,7 @@ private:
     std::array<IView*, state::VIEW_COUNT> views{};
     IView* activeView;
 
-    // Durable settings persistence (persist-settings feature). The v1 backend
+    // Durable settings persistence. The v1 backend
     // is an external SPI FRAM (MB85RS2MTA): Mb85rsFramSpi is the
     // SPI1 transport, Mb85rsFram is the byte-addressed IFlashStore over it, and
     // RecordStore adds the A/B transactional-commit layer used
@@ -90,7 +90,7 @@ private:
     uint32_t maxUiGapMicros_ = 0;
     uint64_t lastUpdateMicros_ = 0;
 
-    // --- Save-request draining / feedback timing (persist-settings) ---
+    // --- Save-request draining / feedback timing ---
     // Guards against a duplicate/re-entrant save being launched while one is
     // already running. Because save() is synchronous on this
     // single-core UI loop (it parks core1 and performs the blocking flash
@@ -111,17 +111,17 @@ private:
     // Tracks whether the currently-active banner has already been rendered to
     // the LED matrix, so updateSaveBanner() paints it exactly once per banner
     // rather than every tick (idempotent per banner, keeps the loop cheap and
-    // avoids fighting the active view — persist-settings).
+    // avoids fighting the active view).
     bool bannerRendered = false;
 
     void onStateChanged(const state::UIState& newState);
 
     // Drain a pending saveRequested flag, perform the (synchronous) save, and
-    // record the resulting banner + timestamp (persist-settings).
+    // record the resulting banner + timestamp.
     void drainSaveRequest();
 
     // Render the active save/boot banner on the LED matrix and auto-dismiss it
-    // after a bounded interval (persist-settings). See the .cpp for
+    // after a bounded interval. See the .cpp for
     // the deviation note: feedback is presented on the LedMatrix that
     // UIController actually owns rather than the design's (uninstantiated) LCD.
     void updateSaveBanner();

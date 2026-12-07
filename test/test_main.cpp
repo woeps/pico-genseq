@@ -22,12 +22,12 @@ bool runProperty5MidiStream();  // property5_midi_stream.cpp
 bool runProperty6Inbox();  // property6_inbox_stress.cpp
 bool runProperty7Boundary();  // property7_boundary_coalesce.cpp
 bool runProperty8();  // property8_generation_determinism.cpp
-bool runPersistProperty1();  // property1_persist_roundtrip.cpp (persist-settings Property 1)
-bool runPersistProperty2();  // property2_store_roundtrip.cpp (persist-settings Property 2)
-bool runPersistProperty3();  // property3_crc_detection.cpp (persist-settings Property 3)
-bool runPersistProperty4();  // property4_invalid_records.cpp (persist-settings Property 4)
-bool runPersistProperty5();  // property5_capacity_guard.cpp (persist-settings Property 5)
-bool runPersistProperty6();  // property6_load_readonly.cpp (persist-settings Property 6)
+bool runPersistProperty1();  // property1_persist_roundtrip.cpp
+bool runPersistProperty2();  // property2_store_roundtrip.cpp
+bool runPersistProperty3();  // property3_crc_detection.cpp
+bool runPersistProperty4();  // property4_invalid_records.cpp
+bool runPersistProperty5();  // property5_capacity_guard.cpp
+bool runPersistProperty6();  // property6_load_readonly.cpp
 bool runPersistProperty7();  // property7_genparams_roundtrip.cpp
 
 int main() {

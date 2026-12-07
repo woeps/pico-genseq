@@ -1,7 +1,7 @@
 // Property 1: byte-stream order and value preservation through IMidiOutput
 //
 //
-// Property 1 (design.md "Correctness Properties"): For any finite sequence of MIDI bytes
+// Property 1: For any finite sequence of MIDI bytes
 // written one at a time through an IMidiOutput reference into a recording implementation, the
 // recorded sequence equals the written sequence exactly — same length, same values, same
 // order, with no byte dropped, duplicated, altered, or reordered. The single-byte case

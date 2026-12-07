@@ -1,7 +1,7 @@
-// Feature: persist-settings, Property 1: serialization round-trip
+// Property 1: serialization round-trip
 //
 //
-// Property 1 (design.md "Correctness Properties"): For any valid PersistableConfig snapshot,
+// Property 1: For any valid PersistableConfig snapshot,
 // serializing it into a Save_Record and then deserializing that record produces a
 // PersistableConfig in which the pattern count, sequencer BPM, MIDI clock enable flag, and —
 // for every pattern — the gate parameters, pitch count/order/contents, velocity
