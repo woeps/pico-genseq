@@ -1,6 +1,6 @@
 // Model-based note lifecycle property.
 //
-// Validates Requirements 5.1-5.10, 11.2, 11.3 against sequencer::NoteLifecycle.
+// Validates against sequencer::NoteLifecycle.
 //
 // A random trace of lifecycle operations (noteOn / releasePattern / releaseAll /
 // panic) over several monophonic patterns is run through the real NoteLifecycle
@@ -14,7 +14,7 @@
 //   - the EMITTED WIRE STREAM equals the model's expected Note On/Off byte
 //     stream exactly (value and order).
 //
-// Crucially (Req 11.3): the property appends a terminating panic and asserts
+// Crucially: the property appends a terminating panic and asserts
 // ownershipEmpty() holds after it — no trace ending in Stop/fault leaves any
 // per-pattern or aggregate ownership (5.8).
 
@@ -173,7 +173,7 @@ bool runProperty3() {
                 RC_ASSERT(out.record() == model.wire);
             }
 
-            // Req 11.3 / 5.8: terminate the trace with a fail-closed all-off and
+            //: terminate the trace with a fail-closed all-off and
             // assert BOTH the service and model have zero remaining ownership.
             nl.panic();
             model.panic();

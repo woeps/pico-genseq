@@ -5,12 +5,12 @@
 #include "UIState.h"
 
 // Persistent LED-matrix Timing Fault indication policy (performance-safe-
-// foundation task 11.2, Requirements 10.4, 10.5).
+// foundation).
 //
 // The 16x16 matrix is the only display. A latched Timing Fault must show a
 // PERSISTENT indication that is DISTINCT from the normal, save-success,
-// save-failure, and load-failure presentations (Req 10.4), and it must NOT
-// auto-dismiss while input polling stays active (Req 10.5).
+// save-failure, and load-failure presentations, and it must NOT
+// auto-dismiss while input polling stays active.
 //
 // The pixel-level rendering lives in the firmware LedMatrix driver, but the
 // POLICY — what color/presence the fault maps to, that it overrides the save
@@ -31,18 +31,18 @@ inline constexpr uint32_t kSaveFailureColor = 0x7FFF00;  // amber (G=7F,R=FF)
 inline constexpr uint32_t kLoadFailureColor = 0x3F0040;  // dim purple
 
 // While a Timing Fault is latched the matrix shows the fault indication and it
-// takes PRECEDENCE over any save/load banner (Req 10.4) — a fault is the more
+// takes PRECEDENCE over any save/load banner — a fault is the more
 // important state to surface. It is shown for as long as the latch holds and
-// never auto-dismisses (Req 10.5): only an explicit Play acknowledgement clears
+// never auto-dismisses: only an explicit Play acknowledgement clears
 // `timingFaultLatched`, after which this returns false.
 inline bool shouldShowFault(const UIState& s) { return s.timingFaultLatched; }
 
-// Explicit-Play fault acknowledgement (task 11.3, Req 10.6). When the performer
+// Explicit-Play fault acknowledgement. When the performer
 // presses Play while a fault is latched, the UI clears the fault latch and its
 // cause. Returns true if a fault WAS latched and is now cleared (so the caller
 // knows this Play was consumed as an acknowledgement and the sequencer should
 // restart runtime positions / start a new timeline — the core1 side of this is
-// Sequencer::play()'s fault.acknowledge(), task 5.3). A no-op (returns false)
+// Sequencer::play()'s fault.acknowledge()). A no-op (returns false)
 // when no fault is latched, so an ordinary Play is unaffected.
 inline bool acknowledgeFaultOnPlay(UIState& s) {
     if (!s.timingFaultLatched) return false;
@@ -54,7 +54,7 @@ inline bool acknowledgeFaultOnPlay(UIState& s) {
 // The color the matrix fills with for the current feedback state, fault first.
 // Returns 0 (no overlay) when neither a fault nor a save banner is active.
 inline uint32_t matrixFeedbackColor(const UIState& s) {
-    if (s.timingFaultLatched) return kFaultColor;  // fault wins (Req 10.4)
+    if (s.timingFaultLatched) return kFaultColor;  // fault wins
     switch (s.saveBanner) {
         case SaveBanner::SUCCESS:    return kSaveSuccessColor;
         case SaveBanner::FAILURE:    return kSaveFailureColor;
@@ -65,12 +65,12 @@ inline uint32_t matrixFeedbackColor(const UIState& s) {
 }
 
 // The four feedback colors are mutually distinct — a compile-time guarantee that
-// the fault presentation can never be confused with a save/load one (Req 10.4).
+// the fault presentation can never be confused with a save/load one.
 static_assert(kFaultColor != kSaveSuccessColor && kFaultColor != kSaveFailureColor &&
                   kFaultColor != kLoadFailureColor &&
                   kSaveSuccessColor != kSaveFailureColor &&
                   kSaveSuccessColor != kLoadFailureColor &&
                   kSaveFailureColor != kLoadFailureColor,
-              "matrix feedback colors must be mutually distinct (Req 10.4)");
+              "matrix feedback colors must be mutually distinct");
 
 }  // namespace ui::state

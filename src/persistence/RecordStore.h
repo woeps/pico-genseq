@@ -10,7 +10,7 @@
 // Backend-neutral transactional record store.
 //
 // The persistence orchestration must depend on a backend-NEUTRAL storage
-// interface rather than on internal RP2040 flash directly (Req 9.1). `IFlashStore`
+// interface rather than on internal RP2040 flash directly. `IFlashStore`
 // already abstracts the byte medium; `RecordStore` adds the TRANSACTIONAL record
 // layer on top of it, independent of whether the medium is internal flash, FRAM,
 // or the in-memory host fake:
@@ -18,13 +18,13 @@
 //   - the Storage_Region is split into TWO equal slots (A and B). A new record is
 //     always written to the slot NOT currently holding the newest valid record,
 //     so the previous valid record stays intact until the new one is fully
-//     written and verified (Req 9.6).
+//     written and verified.
 //   - each record carries the standard Save_Record header plus a monotonic
 //     GENERATION number (encoded in the header's reserved/version-adjacent space
 //     via a small store-level wrapper); on load, the slot with the highest
 //     generation whose CRC validates wins. A half-written or CRC-failed slot is
 //     ignored, so the previous committed record is selected after an interrupted
-//     commit (Req 9.7).
+//     commit.
 //
 // This component is SDK-free and host-testable against the in-memory fake store.
 // It does NOT perform the actual flash timing/parking (that is FlashStore's job)
@@ -70,7 +70,7 @@ public:
     // Transactionally commit a new record. Writes to the slot NOT currently
     // holding the newest valid record, stamps generation = newest+1, and marks
     // it committed only after a successful write. The previous record (other
-    // slot) is left intact (Req 9.6). On capacity overflow nothing is written.
+    // slot) is left intact. On capacity overflow nothing is written.
     CommitResult commit(const PersistableConfig& cfg) {
         const std::vector<uint8_t> record = serialize(cfg);
         if (record.size() > slotPayloadCapacity()) return CommitResult::FAIL_CAPACITY;
@@ -141,7 +141,7 @@ private:
     // single slot without disturbing the other we read the whole region, patch
     // Write ONLY the target slot, in place, via programAt(). FRAM is byte-
     // writable with no erase, so the other slot is left physically untouched
-    // and the previous record survives (Req 9.6) without reading or rewriting
+    // and the previous record survives without reading or rewriting
     // the whole region. This performs NO large heap allocation on the calling
     // core (the old read-whole-region-into-a-vector path allocated the entire
     // region each save, which, running on core0 concurrently with core1,
@@ -181,7 +181,6 @@ private:
     // Pick the slot with the highest generation whose SlotHeader is valid AND
     // committed AND whose record CRC validates. A half-written/failed slot is
     // skipped so an interrupted commit falls back to the previous record
-    // (Req 9.7).
     SlotSel selectNewest() {
         SlotSel best;
         for (uint8_t slot = 0; slot < 2; ++slot) {

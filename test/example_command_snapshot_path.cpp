@@ -3,7 +3,7 @@
 // The firmware core1 loop was cut over from the heap-allocating
 // commands::receiveCommand() (which .assign()s std::vector members of
 // CommandMessage on every pattern-set command — forbidden steady-state
-// allocation, Req 7.9) to commands::receiveCommandInto(snapshot) +
+// allocation) to commands::receiveCommandInto(snapshot) +
 // Sequencer::processCommand(msg, snapshot), which decode the multiword payload
 // into a reused fixed-capacity PatternSnapshot.
 //

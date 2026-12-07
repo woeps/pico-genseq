@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-// Stable Pattern runtime identity (// Requirements 5.1, 6.9, 7.8).
+// Stable Pattern runtime identity.
 //
 // The UI orders patterns by vector position, but a vector index is NOT a stable
 // identity: removing or reordering one pattern silently retargets every index
@@ -17,7 +17,7 @@
 //   - `generation` : a monotonically increasing stamp bumped every time a slot
 //                    is (re)allocated. Because a freed slot comes back with a
 //                    HIGHER generation, an operation captured against the old
-//                    occupant can be detected as stale and REJECTED (Req 7.8),
+//                    occupant can be detected as stale and REJECTED,
 //                    rather than silently applying to the slot's new occupant.
 //
 // A `(index, generation)` pair therefore uniquely identifies one occupancy of
@@ -28,7 +28,7 @@
 namespace common {
 
 // Fixed maximum number of simultaneously-live patterns. Fixed capacity keeps
-// the runtime allocation-free (Req 7.2 / 7.9); the allocator never grows.
+// the runtime allocation-free; the allocator never grows.
 constexpr uint8_t PATTERN_CAPACITY = 16;
 
 struct PatternId {
@@ -82,7 +82,7 @@ public:
     // True only when `id` names the CURRENT occupant of its slot — i.e. the slot
     // is occupied and its live generation matches. A reference captured against a
     // previous occupant (or a never-allocated id) is NOT live, so operations bound
-    // to it are rejected (Req 7.8).
+    // to it are rejected.
     bool isLive(PatternId id) const {
         return id.valid() && id.index < PATTERN_CAPACITY && occupied_[id.index] &&
                generation_[id.index] == id.generation;

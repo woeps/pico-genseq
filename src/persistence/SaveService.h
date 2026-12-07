@@ -12,22 +12,22 @@
 // The existing PersistenceManager::save() does the whole Save_Operation in one
 // synchronous call. That is fine for the flash write itself (which parks core1
 // cooperatively), but the UI loop must not be MONOPOLIZED by orchestration
-// around it (Req 8.6: no UI/input service gap > 100 ms during save; Req 8.7:
+// around it (no UI/input service gap > 100 ms during save:
 // > 50 ms otherwise). This service turns a save into an explicit, step-driven
 // state machine the core0 UI loop pumps once per iteration, so each step is
 // bounded and the loop stays responsive:
 //
 //   Idle --begin()--> Snapshot --service()--> Writing --service()--> Done/Failed
 //
-//   - begin(working) captures an immutable SaveSnapshot (task 8.1) of the
-//     ACCEPTED Working State — cheap, allocation-free (Req 8.1-8.4).
+//   - begin(working) captures an immutable SaveSnapshot of the
+//     ACCEPTED Working State — cheap, allocation-free.
 //   - the first service() serializes + capacity-checks + writes via the manager
 //     (the write parks core1 cooperatively; it is the one necessarily-long step,
 //     bounded by the flash op itself, not by orchestration).
-//   - the terminal state exposes a DISTINCT outcome (Req 8.9) the UI maps to its
+//   - the terminal state exposes a DISTINCT outcome the UI maps to its
 //     success/failure matrix feedback.
 //
-// A UI/input service-gap tracker (Req 8.6/8.7) records the longest gap observed
+// A UI/input service-gap tracker records the longest gap observed
 // between service() calls so the firmware integration and host tests can assert
 // the loop kept pumping. SDK-free: depends only on the pure IFlashStore /
 // manager / snapshot, so it is host-testable against the in-memory fake store.
@@ -47,7 +47,7 @@ public:
 
     // Begin a save: capture an immutable snapshot of the accepted Working State.
     // Returns false (and does nothing) if a save is already in progress, so a
-    // double Ctrl+S cannot start two overlapping saves. Cheap/bounded (Req 8.5).
+    // double Ctrl+S cannot start two overlapping saves. Cheap/bounded.
     bool begin(const PersistableConfig& acceptedWorkingState) {
         if (state_ == SaveState::Snapshotted) return false;  // already in flight
         snapshot_.capture(acceptedWorkingState);
@@ -57,14 +57,14 @@ public:
     }
 
     // Pump one bounded step. Call once per UI-loop iteration. `nowMicros` lets
-    // the service track the gap since the previous call (Req 8.6/8.7). Returns
+    // the service track the gap since the previous call. Returns
     // true while a save is still in progress (so the caller keeps pumping),
     // false when Idle/terminal.
     bool service(uint64_t nowMicros) {
         trackGap(nowMicros);
         switch (state_) {
             case SaveState::Snapshotted: {
-                // The write step. The snapshot is immutable (Req 8.4), so even if
+                // The write step. The snapshot is immutable, so even if
                 // the UI edited Working State since begin(), THIS save writes the
                 // captured bytes. The flash write parks core1 cooperatively.
                 outcome_ = manager_.save(snapshot_.config());
@@ -96,7 +96,7 @@ public:
 
     // Longest observed gap (microseconds) between consecutive service() calls
     // while a save was in progress — the UI/input responsiveness metric
-    // (Req 8.6/8.7). Reset with resetGapMetric().
+    // Reset with resetGapMetric().
     uint64_t maxServiceGapMicros() const { return maxGapMicros_; }
     void resetGapMetric() { maxGapMicros_ = 0; lastServiceMicros_ = 0; haveLast_ = false; }
 

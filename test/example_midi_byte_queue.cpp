@@ -1,4 +1,4 @@
-// Instruments tasks 14.4 / 15.3 -- non-blocking MIDI output buffer and the overload fault.
+// -- non-blocking MIDI output buffer and the overload fault.
 //
 //   - channel bytes keep their order; real-time bytes overtake buffered channel bytes;
 //   - an empty UART FIFO gets at most kBurst bytes per pump, a busy one none;

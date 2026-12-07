@@ -1,10 +1,10 @@
 // Format v3 persistence (host).
 //
 // Covers: shared references and orphaned sets surviving a save/load through the real
-// UIState mapping (R7.1, R7.2); v1/v2 records migrating to one set per pattern in the same slot
-// index, loading into a UIState that plays like the old firmware (R7.3, R7.4); rejection of
+// UIState mapping; v1/v2 records migrating to one set per pattern in the same slot
+// index, loading into a UIState that plays like the old firmware; rejection of
 // records with a free or out-of-range reference, an empty library, or a truncated payload, with
-// `out` left untouched (R7.5); and the worst-case record size staying inside the store (R7.6).
+// `out` left untouched; and the worst-case record size staying inside the store.
 // Own main(), excluded from the glob.
 
 #include "PersistTestSupport.h"
@@ -93,7 +93,7 @@ void test_shared_refs_and_orphans_survive() {
 }
 
 // v3 and v4 fixtures: settings stored in the Sets come back on every pattern that references
-// them, set slots and references are unchanged and no Set is duplicated (R6.1, R6.2).
+// them, set slots and references are unchanged and no Set is duplicated.
 void test_v3_and_v4_fixtures_migrate_settings_to_the_patterns() {
     PersistableConfig base = persist_test::makeSentinel();  // 7 patterns, sets 0 and 1
     persist_test::LegacySets ls;
@@ -140,7 +140,7 @@ void test_v3_and_v4_fixtures_migrate_settings_to_the_patterns() {
     }
 }
 
-// Two patterns sharing every Set keep different settings through save and load (R6.3, R6.5),
+// Two patterns sharing every Set keep different settings through save and load,
 // including the Gate order.
 void test_shared_sets_with_different_settings_round_trip() {
     UIState s = sharedState();

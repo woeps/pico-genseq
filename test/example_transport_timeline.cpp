@@ -1,6 +1,5 @@
 // TransportTimeline.
 //
-// Validates Requirements 1.1-1.5:
 //   - start() establishes one monotonic timeline from a given timestamp (1.1);
 //   - beat and bar indices/boundaries derive from the tick index and meter (1.2, 1.3);
 //   - the long-run tick timestamp stays drift-free because the division remainder is carried
@@ -96,7 +95,7 @@ void test_no_drift_across_bpms() {
 }
 
 // A mid-run BPM change preserves the tick index and current intended timestamp (phase), and
-// subsequent durations use the new BPM — it does NOT restart the timeline (Req 1.5).
+// subsequent durations use the new BPM — it does NOT restart the timeline.
 void test_bpm_change_preserves_phase() {
     TransportTimeline t;
     t.setBpm(120);

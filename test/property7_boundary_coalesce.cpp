@@ -1,17 +1,17 @@
 // Boundary + coalescing integration.
 //
-// Validates Requirements 6.1-6.9, 11.2 by combining TransportTimeline +
+// Validates by combining TransportTimeline +
 // TimingPolicy + CommandInbox: operations queued before, on, and after beat/bar
 // boundaries across supported meters resolve to the correct effective tick with
 // ZERO logical-tick application error, and compatible edits coalesce latest-wins
 // without crossing barriers.
 //
-// Property A (boundary resolution, Req 6.1/6.8): for any supported meter, any
+// Property A (boundary resolution): for any supported meter, any
 // current tick, and any policy, the resolved effectiveTick is a correct multiple
 // of the period, strictly after the current tick when on a boundary, and isDue()
 // becomes true exactly at that tick and never before.
 //
-// Property B (coalescing by boundary key, Req 6.9/7.6/7.7): a run of edits to one
+// Property B (coalescing by boundary key): a run of edits to one
 // (PatternId, property) with the SAME effective boundary coalesces to a single
 // pending op carrying the latest payload; a barrier between two edits keeps both.
 
@@ -79,7 +79,7 @@ bool runProperty7Boundary() {
             }
 
             // isDue is false before the boundary and true exactly at/after it:
-            // zero logical-tick application error (Req 6.8).
+            // zero logical-tick application error.
             if (eff > 0) RC_ASSERT(!tp::isDue(eff, eff - 1));
             RC_ASSERT(tp::isDue(eff, eff));
             RC_ASSERT(tp::isDue(eff, eff + 5));

@@ -2,12 +2,12 @@
 
 #include <cstdint>
 
-// Supported Time Signature ranges (// Requirements 1.3 and 1.7).
+// Supported Time Signature ranges.
 //
 // GenSeq runs at PPQN = 24 (24 logical ticks per quarter note). A beat is one
 // `1/denominator` note. A whole note is 4 quarter notes = 96 ticks, so a beat
 // spans `96 / denominator` ticks. For every supported beat boundary to be
-// EXACTLY representable at this PPQN (Req 1.7), `denominator` must divide 96
+// EXACTLY representable at this PPQN, `denominator` must divide 96
 // evenly. The design further constrains the denominator to the power-of-two set
 // (the conventional musical note values), giving:
 //

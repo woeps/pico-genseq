@@ -17,10 +17,10 @@
 // which an operation requested *now* takes effect. The per-operation DEFAULT
 // policies (Immediate for Play/Stop/panic/audition/Keep/Undo; Next Beat for
 // mute/unmute; Next Bar for committed set replacement and removal) and the
-// global override are task 7.2 / 7.3; this component owns only the boundary math
+// global override are ; this component owns only the boundary math
 // so those tasks and the pending-operation queue build on one correct resolver.
 //
-// Boundary convention (zero logical-tick application error, Req 6.8): an
+// Boundary convention (zero logical-tick application error): an
 // operation requested when the timeline is EXACTLY on a boundary tick still
 // applies at the NEXT boundary of that kind, never retroactively at the current
 // tick, so queueing an op "on the boundary" is deterministic and never races the
@@ -38,8 +38,8 @@ enum class TimingPolicy : uint8_t {
 
 // The musical operations whose application boundary this subsystem resolves.
 // Safety operations (Stop/panic/fault) are ALWAYS Immediate and ignore the
-// global override; the musical ones carry an approved default (task 7.2) that
-// the global override may replace (task 7.3).
+// global override; the musical ones carry an approved default that
+// the global override may replace.
 enum class OperationKind : uint8_t {
     // Immediate by default and always immediate (safety / transport / live edit).
     Play,
@@ -54,14 +54,14 @@ enum class OperationKind : uint8_t {
     // Next Bar by default.
     SetReplacement,  // committed gate/pitch/velocity replacement
     Remove,
-    SceneTransition,  // future scenes; default Next Bar (Req 6.6)
+    SceneTransition,  // future scenes; default Next Bar
 };
 
 namespace timing_policy {
 
 // Is this a SAFETY/immediate-locked operation? Play/Stop/panic/audition/Keep/
-// Undo are Immediate by default (Req 6.2) AND are never shifted by the global
-// override (Req 6.7, 7.3). The transport/live-edit set is treated as locked
+// Undo are Immediate by default AND are never shifted by the global
+// override. The transport/live-edit set is treated as locked
 // Immediate here so the override only moves the quantizable musical ops.
 inline bool isImmediateLocked(OperationKind kind) {
     switch (kind) {
@@ -77,7 +77,7 @@ inline bool isImmediateLocked(OperationKind kind) {
     }
 }
 
-// Approved per-operation DEFAULT policy (task 7.2, Req 6.2-6.6).
+// Approved per-operation DEFAULT policy.
 inline TimingPolicy defaultPolicy(OperationKind kind) {
     switch (kind) {
         case OperationKind::Play:
@@ -86,20 +86,20 @@ inline TimingPolicy defaultPolicy(OperationKind kind) {
         case OperationKind::Audition:
         case OperationKind::Keep:
         case OperationKind::Undo:
-            return TimingPolicy::Immediate;        // Req 6.2
+            return TimingPolicy::Immediate;        // 
         case OperationKind::Mute:
         case OperationKind::Unmute:
-            return TimingPolicy::NextBeat;          // Req 6.3
+            return TimingPolicy::NextBeat;          // 
         case OperationKind::SetReplacement:
         case OperationKind::Remove:
         case OperationKind::SceneTransition:
-            return TimingPolicy::NextBar;           // Req 6.4-6.6
+            return TimingPolicy::NextBar;           // 
     }
     return TimingPolicy::Immediate;
 }
 
 // Resolve the EFFECTIVE policy for an operation under the global override
-// (task 7.3, Req 6.7). A safety/immediate-locked op always resolves to
+// A safety/immediate-locked op always resolves to
 // Immediate and ignores the override. A musical op uses the override when one is
 // active, else its approved default. `overrideActive=false` means "use defaults".
 inline TimingPolicy effectivePolicy(OperationKind kind, bool overrideActive,
@@ -142,7 +142,7 @@ inline uint64_t effectiveTick(TimingPolicy policy, const TransportTimeline& time
 
 // Has an operation whose effective tick is `effective` reached its boundary at
 // the scheduler's `currentTick`? True once currentTick >= effective, so the
-// scheduler applies it on the first tick at or after the boundary (Req 6.8).
+// scheduler applies it on the first tick at or after the boundary.
 inline bool isDue(uint64_t effective, uint64_t currentTick) {
     return currentTick >= effective;
 }

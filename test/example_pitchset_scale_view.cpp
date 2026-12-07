@@ -57,7 +57,7 @@ void test_navigation_has_no_scale_fields() {
     check(s.selectedPitchSetField == PITCH_SET_FIELD_PITCH_BASE, "then the first pitch");
 }
 
-// A pitch-value edit and its commit never touch the Pattern's scale (R1).
+// A pitch-value edit and its commit never touch the Pattern's scale.
 void test_pitch_edit_leaves_pattern_scale() {
     UIState s = freshState();
     s.patternSettings[0].scale = common::ScaleId::MAJOR;
@@ -69,7 +69,7 @@ void test_pitch_edit_leaves_pattern_scale() {
 }
 
 // The cue decision matches common::scale::inScale against the context Pattern's scale/root
-// (R8.4: view and emission agree).
+// (view and emission agree).
 void test_cue_matches_scale_library() {
     UIState s = freshState();
     s.patternSettings[0].scale = common::ScaleId::MAJOR;  // C major

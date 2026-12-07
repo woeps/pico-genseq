@@ -1,4 +1,4 @@
-// Instruments task 16.3 -- MIDI load indicator policy and the timing fault mirror.
+// -- MIDI load indicator policy and the timing fault mirror.
 #include "framework.h"
 #include "ui/state/LoadIndicator.h"
 #include "ui/state/UIState.h"

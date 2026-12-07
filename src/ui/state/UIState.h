@@ -29,7 +29,7 @@ enum class PatternSet : uint8_t {
 // Transient save-feedback banner state (persist-settings feature).
 // Drives the LCD feedback presented by the core0 UI loop; NONE means no
 // banner is pending. NOT_LOADED is the boot-time fallback shown when the
-// saved config could not be loaded (Req 6.7).
+// saved config could not be loaded.
 enum class SaveBanner : uint8_t {
     NONE,
     SUCCESS,
@@ -60,7 +60,7 @@ enum class NoteLength : uint8_t {
     WHOLE,
 };
 
-// R9 per-step grid limits. The grid addresses PROGRAMMED steps (0..steps-1),
+// per-step grid limits. The grid addresses PROGRAMMED steps (0..steps-1),
 // capped at the per-step probability array size the engine carries
 // (common::GenerationParameters::kMaxSteps == 16). Manual gate editing toggles a
 // whole programmed step on/off.
@@ -76,7 +76,7 @@ struct GateSetConfig {
     NoteLength noteLength = NoteLength::SIXTEENTH;
     uint8_t gateLength = 50;
 
-    // R9: explicit per-programmed-step gate states and per-step probability. The
+    //: explicit per-programmed-step gate states and per-step probability. The
     // generator writes gateStates (the "optional seed"); manual edits layer on
     // top. probability is INHERIT by default (falls back to per-Pattern), so an
     // untouched config is behavior-preserving. Only [0, steps) are meaningful.
@@ -256,7 +256,7 @@ struct SetLibrary {
     uint16_t occupied = 0x0001;  // bit s set == slot s holds a set
 };
 
-// State of the "go to pattern" picker opened from a set view (Requirement 10).
+// State of the "go to pattern" picker opened from a set view.
 struct GotoPicker {
     bool active = false;
     SetType type = SetType::GATE;
@@ -315,7 +315,7 @@ struct UIState {
     SetLibrary<GateSetConfig> gateLib{};
     GateSetConfig gateSetDraft{};
     GateSetProperty selectedGateSetProperty = GateSetProperty::ALGORITHM;
-    // R9 grid: which programmed step (0..steps-1) is selected while the
+    // grid: which programmed step (0..steps-1) is selected while the
     // STEP_GRID property is active.
     uint8_t selectedGateStep = 0;
     bool gateSetDirty = false;
@@ -329,25 +329,25 @@ struct UIState {
     bool velocitySetDirty = false;
 
     // --- Persist-settings save status (transient, plain state) ---
-    // Set by the pure reducer when Ctrl+S is recognized (Req 1.4), drained by
+    // Set by the pure reducer when Ctrl+S is recognized, drained by
     // the core0 UI loop which performs the actual flash save. The reducer never
     // touches flash.
     bool saveRequested = false;
-    // Transient banner driving the LCD feedback (Req 7.2 / 6.7). NOT_LOADED is
+    // Transient banner driving the LCD feedback. NOT_LOADED is
     // set on boot when the saved config could not be loaded, so a separate
-    // boot flag is not required (Req 6.7).
+    // boot flag is not required.
     SaveBanner saveBanner = SaveBanner::NONE;
 
     // --- Timing Fault indication ---
-    // Latched fail-closed indicator (Req 10.3, 10.4, 10.7). DISTINCT from the
+    // Latched fail-closed indicator. DISTINCT from the
     // SaveBanner states (success/failure/not-loaded) so the matrix can present
-    // it unambiguously (Req 10.4). It latches when core1 publishes a Timing
-    // Fault and is cleared only by an explicit Play acknowledgement (Req 10.6);
-    // it NEVER auto-dismisses (Req 10.5). Working State (patterns + their
-    // configuration above) is PRESERVED while this is latched (Req 10.3) — the
+    // it unambiguously. It latches when core1 publishes a Timing
+    // Fault and is cleared only by an explicit Play acknowledgement;
+    // it NEVER auto-dismisses. Working State (patterns + their
+    // configuration above) is PRESERVED while this is latched — the
     // fault flag is independent plain state and does not clear any config.
     bool timingFaultLatched = false;
-    // Machine-readable fault cause for diagnostics (Req 10.7); mirrors
+    // Machine-readable fault cause for diagnostics; mirrors
     // sequencer::PerformanceFaultCause as a plain byte so UIState stays free of
     // a sequencer include. 0 == NONE.
     uint8_t timingFaultCause = 0;

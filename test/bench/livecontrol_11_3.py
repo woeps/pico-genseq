@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Task 11.3 (part a) -- per-feature live control on silicon.
+"""(part a) -- per-feature live control on silicon.
 
-For EVERY Generation Parameter (design.md section 9, R10 control map), drive its
+For EVERY Generation Parameter (design.md section 9 control map), drive its
 real matrix-UI key path over the host-control channel WHILE PLAYBACK IS LIVE under
 the dense `testload` pattern, then:
 
   1. SET it from its default and confirm the COMMITTED value changed (H:dump gen*),
   2. CLEAR it back through the same UI control and confirm the default returns
-     (R10.3 clear-to-default, R10.6 demonstrated set-and-clear path),
+     (clear-to-default demonstrated set-and-clear path),
   3. after every step: timingFault stays 0 and the UI loop stays within its bound,
-  4. at the end: Stop leaves 0 sounding notes (no stuck note, R6.3).
+  4. at the end: Stop leaves 0 sounding notes (no stuck note).
 
 Every edit streams to core1 through the M2 command/snapshot path (sendGateSet /
-sendPitchSet / sendVelocitySet / sendGenParams), i.e. the boundary-apply path R10.5
+sendPitchSet / sendVelocitySet / sendGenParams), i.e. the boundary-apply path 
 requires. Needs a GENSEQ_HOST_CONTROL=ON firmware whose H:dump exposes gen* fields.
 
 Usage: python3 livecontrol_11_3.py [/dev/ttyACM0] [--bpm 200]

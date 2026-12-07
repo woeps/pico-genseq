@@ -1,6 +1,6 @@
 // CommandInbox stress + model property.
 //
-// Validates Requirements 7.1-7.11, 11.2 against sequencer::CommandInboxT with a
+// Validates against sequencer::CommandInboxT with a
 // model-based property: a random interleaving of producer pushes (ordinary
 // edits, coalescible edits, barriers, safety ops) and bounded consumer drains is
 // run through the real inbox while a reference model tracks the expected visible

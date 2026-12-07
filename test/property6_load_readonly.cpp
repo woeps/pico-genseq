@@ -1,6 +1,5 @@
 // Feature: persist-settings, Property 6: load is read-only
 //
-// Validates: Requirements 6.5, 6.6.
 //
 // Property 6 (design.md "Correctness Properties"): For any Storage_Region contents, load()
 // performs zero writes to the flash store, leaving the region byte-for-byte unchanged. Loading

@@ -48,7 +48,7 @@ inline persistence::VelocitySetRecord genVelocitySet(bool fat) {
     return v;
 }
 
-// Random playback settings inside the valid ranges (R6.4): Gate order never RANDOM.
+// Random playback settings inside the valid ranges: Gate order never RANDOM.
 inline void genPatternSettings(persistence::PatternConfig& p) {
     p.gateOrder = *rc::gen::inRange<int>(0, 3);
     p.pitchOrder = *rc::gen::inRange<int>(0, 4);

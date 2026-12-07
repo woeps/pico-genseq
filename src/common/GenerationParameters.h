@@ -22,7 +22,7 @@
 namespace common {
 
 // Musical scale selector. Stored as an id (not an expanded mask) so new scales
-// can be added without bumping the persistence format version (Req 1.6); the
+// can be added without bumping the persistence format version; the
 // runtime expands (id, root) into a 12-bit pitch-class membership mask once per
 // parameter change (design §2/§5.2). CHROMATIC == no constraint == default.
 enum class ScaleId : uint8_t {
@@ -32,22 +32,22 @@ enum class ScaleId : uint8_t {
     // ... extensible: append new scales here without a format bump.
 };
 
-// Policy for resolving an out-of-scale candidate pitch (Req 1.3).
+// Policy for resolving an out-of-scale candidate pitch.
 enum class QuantizeMode : uint8_t {
     NEAREST = 0,  // default — snap to the nearest allowed pitch
     DOWN,         // snap down to the nearest allowed pitch at or below
     UP,           // snap up to the nearest allowed pitch at or above
-    SKIP,         // suppress the step entirely (Req 1.4)
+    SKIP,         // suppress the step entirely
 };
 
-// Stream coupling mode (Req 5.2). INDEPENDENT == current behavior == default.
+// Stream coupling mode. INDEPENDENT == current behavior == default.
 enum class CouplingMode : uint8_t {
     INDEPENDENT = 0,  // default — every stream advances on its own position
     LOCKED,           // velocity index follows the pitch stream position
 };
 
 // Per-step probability sentinel: a step set to INHERIT falls back to the
-// per-Pattern probability (Req 2.4 / 9.5). This keeps "inherit" DISTINCT from an
+// per-Pattern probability. This keeps "inherit" DISTINCT from an
 // explicit 100 percent in a single byte, with no parallel is-set array. Explicit
 // values are 0..100 (an integer percent).
 static constexpr uint8_t STEP_PROB_INHERIT = 0xFF;
@@ -58,12 +58,12 @@ struct GenerationParameters {
     // the UI step/pitch granularity and keeps the struct small.
     static constexpr uint8_t kMaxSteps = 16;
 
-    // --- Scale constraint (Req 1) ---
+    // --- Scale constraint ---
     ScaleId scale = ScaleId::CHROMATIC;            // default: no constraint
     uint8_t scaleRoot = 0;                         // pitch class 0..11 (0 == C)
     QuantizeMode quantize = QuantizeMode::NEAREST;
 
-    // --- Step probability (Req 2) ---
+    // --- Step probability ---
     uint8_t patternProbability = 100;              // 0..100 percent; default 100
     uint8_t stepProbability[kMaxSteps];            // per-step override or INHERIT
     // Ticks per programmed step (from the GateSet NoteLength), used to map a tick
@@ -72,14 +72,14 @@ struct GenerationParameters {
     // back to per-Pattern), so a default Pattern is unaffected.
     uint8_t stepLength = 0;
 
-    // --- Velocity humanization (Req 3) ---
+    // --- Velocity humanization ---
     uint8_t humanizeRange = 0;                     // +/- amount; default 0
 
-    // --- Determinism (Req 4) ---
+    // --- Determinism ---
     bool seedSet = false;                          // default: free-running
     uint32_t seed = 0;
 
-    // --- Coupling (Req 5) ---
+    // --- Coupling ---
     CouplingMode coupling = CouplingMode::INDEPENDENT;  // default
 
     // --- Playing orders (per Pattern, one per Set) ---

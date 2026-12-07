@@ -1,8 +1,7 @@
 // Example test: destruction through the base interface
 //
-// Validates: Requirements 1.2.
 //
-// Requirement 1.2: THE IMidiOutput SHALL declare a virtual destructor such that a derived
+//: THE IMidiOutput SHALL declare a virtual destructor such that a derived
 // Transport can be safely destroyed through an IMidiOutput base pointer or reference without
 // leaking resources.
 //

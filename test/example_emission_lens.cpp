@@ -1,6 +1,6 @@
 // Emission-lens default-equivalence.
 //
-// Validates design invariant 1 (Requirements 1.5, 2.3, 3.3, 6.1): a Pattern
+// Validates design invariant 1: a Pattern
 // whose Generation Parameters are at their behavior-preserving defaults emits
 // EXACTLY the pre-milestone note stream. The lens (Sequencer::emitStep)
 // short-circuits on GenerationParameters::isDefault() to the original
@@ -127,7 +127,7 @@ void test_default_emits_stored_velocity() {
 }
 
 // Scale constraint SKIP suppresses an out-of-scale onset without stranding a
-// prior note; NEAREST resolves it instead (Req 1.3/1.4).
+// prior note; NEAREST resolves it instead.
 void test_scale_skip_and_nearest() {
     // SKIP: pitch 61 (C#) is out of C major; expect the onset suppressed.
     {
@@ -163,7 +163,7 @@ void test_scale_skip_and_nearest() {
 }
 
 // Velocity humanization stays within [stored-r, stored+r] and never hits 0 or
-// exceeds 127 (Req 3.1/3.2).
+// exceeds 127.
 void test_humanization_bounds() {
     Harness h;
     h.setPitch({60});
@@ -193,7 +193,7 @@ void test_humanization_bounds() {
     check(checked > 0, "at least one humanized onset observed");
 }
 
-// R4.1/R4.3/R4.5: with a Deterministic Seed set, RANDOM playing order is drawn
+//: with a Deterministic Seed set, RANDOM playing order is drawn
 // from the Pattern generation RNG, so the pitch order (not only probability and
 // humanization) replays identically after Stop->Play and in a fresh Sequencer
 // given the same seed, and a different seed yields a different order.
@@ -239,9 +239,9 @@ void test_seeded_random_order_replays() {
     const std::vector<uint8_t> reload = seededRandomRun(7, 1);   // fresh core1, same seed
     const std::vector<uint8_t> other = seededRandomRun(8, 1);
     check(a.size() >= 20, "seeded RANDOM run emits >= 20 note-ons");
-    check(a == restart, "seeded RANDOM pitch order identical after Stop->Play (R4.5)");
-    check(a == reload, "seeded RANDOM pitch order identical from the same seed (R4.3)");
-    check(a != other, "a different seed yields a different RANDOM pitch order (R4.1)");
+    check(a == restart, "seeded RANDOM pitch order identical after Stop->Play");
+    check(a == reload, "seeded RANDOM pitch order identical from the same seed");
+    check(a != other, "a different seed yields a different RANDOM pitch order");
 }
 
 // Bench report 2026-11-20: toggling one step in the GateSet grid while playing

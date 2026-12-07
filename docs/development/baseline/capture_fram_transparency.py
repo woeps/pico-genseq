@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""FRAM save transparency capture (task 9.3, Route A).
+"""FRAM save transparency capture (Route A).
 
 Triggers on the Save pin (GP5 -> logic channel L3) rising and captures a window
 wide enough to contain the full ~1.81 ms FRAM write plus margin on both sides.
 Then it checks the decisive question: do Tick (GP2 -> L0) and MIDI (GP3 -> L1)
-keep toggling DURING the Save-high window? For internal flash (task 9.2) they
+keep toggling DURING the Save-high window? For internal flash they
 went dark for ~37 ms. FRAM should keep them alive.
 
 Logic channel mapping (scopething logic index == BitScope Lx):

@@ -6,7 +6,7 @@ Host-side scripts that drive the firmware on real hardware over the serial
 keyboard would and self-resets via the watchdog, so these run with no keypress
 and no human power-cycle.
 
-## `roundtrip_12_3.py` — task 12.3 boot-load round-trip (FRAM)
+## `roundtrip_12_3.py` — boot-load round-trip (FRAM)
 
 Proves the external-FRAM persistence path end-to-end: set a distinctive config,
 commit it (the real Ctrl+S / A/B transactional commit), self-reboot, and confirm
@@ -37,7 +37,7 @@ python3 test/bench/roundtrip_12_3.py /dev/ttyACM0 177
 which carries genseq's stdio. Expect `PASS` and exit 0. Re-run with any BPM in
 [40,255]; distinct successive values confirm the A/B slot alternation.
 
-## `soak_12_3_12_4.py` — tasks 12.3/12.4 soak gates
+## `soak_12_3_12_4.py` — soak gates
 
 Runs the remaining Milestone-2 hardware gates hands-off and reports pass/fail:
 

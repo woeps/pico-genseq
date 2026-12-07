@@ -1,6 +1,6 @@
 // Property 8: per-Pattern generation determinism.
 //
-// Validates Requirements 4.1, 4.2, 4.3, 4.5: the per-Pattern generation random
+// Validates: the per-Pattern generation random
 // state (sequencer::PatternRng) reproduces the SAME sequence of draws from the
 // same seed, so a seeded Pattern replays identically across runs and across a
 // save/load round-trip (the seed is what is persisted, not the stream). Also
@@ -23,7 +23,7 @@ bool runProperty8() {
     bool ok = true;
 
     // Determinism: two RNGs seeded with the same value produce identical draw
-    // sequences (Req 4.2/4.3). This is the core reproducibility guarantee.
+    // sequences. This is the core reproducibility guarantee.
     ok &= rc::check(
         "Property 8a: same seed -> identical draw sequence",
         [](uint32_t seed, uint8_t nDraws) {
@@ -37,7 +37,7 @@ bool runProperty8() {
 
     // A save/load round-trip persists the SEED, not the live state; re-seeding a
     // fresh RNG with the stored seed reproduces the same material from the start
-    // (Req 4.3). Model: draw N, then "reload" by seeding a new RNG and draw N.
+    // Model: draw N, then "reload" by seeding a new RNG and draw N.
     ok &= rc::check(
         "Property 8b: re-seeding from the stored seed reproduces the sequence",
         [](uint32_t seed, uint8_t nDraws) {

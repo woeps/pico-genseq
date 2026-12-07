@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Task 12.4 — LIVE-load FRAM save transparency + note-safety capture.
+"""— LIVE-load FRAM save transparency + note-safety capture.
 
 Unlike the 9.3 harness (which self-triggered a synthetic FRAM write), this
 captures a REAL Ctrl+S save on the live firmware: core1 runs the actual

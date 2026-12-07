@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""GenSeq task 1.4 baseline capture harness (BitScope BS05U via scopething).
+"""GenSeq baseline capture harness (BitScope BS05U via scopething).
 
-Separates two measurements the spec (Req 11.7) wants reported independently:
+Separates two measurements the spec wants reported independently:
   * Logical Scheduling Jitter  -- deviation of Tick/MIDI trace edges from the
     ideal logical grid, measured on trace pins L0 (Tick) / L1 (MIDI dispatch).
   * MIDI Wire Skew             -- real UART serialization on L5 (GP8), where one

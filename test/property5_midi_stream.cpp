@@ -1,6 +1,6 @@
 // Host MIDI stream and ordering property.
 //
-// Validates Requirements 2.1-2.6, 4.1-4.7, 11.2 against the MidiEventQueue
+// Validates against the MidiEventQueue
 // deterministic ordering and the Sequencer transport output.
 //
 // Two properties:
@@ -10,8 +10,8 @@
 //       by intended timestamp ascending, then class priority (RealTime > NoteOff
 //       > NoteOn), then canonical PatternId, then enqueue sequence. This is the
 //       LOGICAL ordering guarantee; modeled DIN wire skew (the 320us/byte
-//       serialization) is explicitly NOT part of this host assertion (Req 4.3) —
-//       it is a hardware measurement (task 12.3). We check the drained sequence
+//       serialization) is explicitly NOT part of this host assertion —
+//       it is a hardware measurement. We check the drained sequence
 //       is sorted under the documented comparator, independent of insertion
 //       order, and that every enqueued event comes out exactly once.
 //

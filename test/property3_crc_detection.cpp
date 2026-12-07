@@ -1,6 +1,5 @@
 // Feature: persist-settings, Property 3: CRC detects corruption
 //
-// Validates: Requirements 3.6, 6.2.
 //
 // Property 3 (design.md "Correctness Properties"): For any valid Save_Record and any mutation
 // of its payload bytes that changes the payload, deserialization recomputes a CRC that does

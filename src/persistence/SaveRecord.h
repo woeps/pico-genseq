@@ -18,7 +18,6 @@ inline constexpr uint8_t MAGIC[2] = {'G', 'S'};  // "GS"
 // stored a Generation Parameters block + an explicit gate array inline per pattern, and v1
 // the bare per-pattern material. Both are still LOADABLE: each pattern becomes its own
 // Gate/Note/Velocity Set at the same slot index, so a legacy save plays exactly as before
-// (Req 6.5, R7.4).
 //
 // v4 drops the per-pattern MIDI channel and stores the
 // Instruments instead (channel, mute, Pattern Selection, route enable flags). A v1-v3 record is
@@ -53,7 +52,7 @@ enum class LoadStatus {
 std::vector<uint8_t> serialize(const PersistableConfig& cfg);
 
 // Parse+validate a raw byte span. On OK, writes the decoded config to `out`.
-// On any failure, `out` is left untouched (Req 3.6, 3.7, 6.x).
+// On any failure, `out` is left untouched.
 LoadStatus deserialize(const uint8_t* bytes, std::size_t len,
                        PersistableConfig& out);
 

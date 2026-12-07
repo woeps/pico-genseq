@@ -8,7 +8,7 @@
 #include "IMidiOutput.h"
 #include "midi_messages.h"
 
-// Centralized note lifecycle (// Requirements 5.1-5.5, 5.8).
+// Centralized note lifecycle.
 //
 // Every Note On / Note Off in the system passes through ONE NoteLifecycle
 // service so that ownership and release are always consistent:
@@ -16,14 +16,13 @@
 //   - Each monophonic Pattern runtime owns AT MOST ONE sounding note at a time
 //     (OwnedNote), recorded by its canonical channel+note at the moment of
 //     Note On. The pattern's later release uses THIS recorded identity, never
-//     the pattern's (possibly edited) current pitch/channel (Req 5.1, 5.2).
+//     the pattern's (possibly edited) current pitch/channel.
 //
 //   - An AGGREGATE reference count per (channel, note) pair tracks how many
 //     patterns currently sound that exact wire key. When several patterns hit
 //     the same key, every requested Note On is emitted (the approved
-//     independent-retrigger policy, Req 5.3) and the final Note Off is emitted
-//     only when the last owner releases and the count reaches zero (Req 5.4,
-//     5.5).
+//     independent-retrigger policy) and the final Note Off is emitted
+//     only when the last owner releases and the count reaches zero.
 //
 //   - The wire stream per (channel, note) strictly ALTERNATES Note On / Note
 //     Off. A Note On for a key that another pattern already sounds is preceded
@@ -35,9 +34,9 @@
 //     on the wire".
 //
 //   - releasePattern() releases exactly one pattern's owned note (used by a
-//     falling gate edge, mute, or remove at its effective boundary, Req 5.6).
+//     falling gate edge, mute, or remove at its effective boundary).
 //     releaseAll() / panic() release everything and leave both per-pattern and
-//     aggregate ownership empty (Stop / fail-closed, Req 5.8). panic()
+//     aggregate ownership empty (Stop / fail-closed). panic()
 //     additionally force-clears any residual aggregate counts so a leaked count
 //     can never strand a note.
 //
@@ -57,7 +56,7 @@ public:
     // released first (a monophonic pattern can only hold one note), so an
     // onset without a matching falling edge can never strand a note. Every
     // Note On is emitted on the wire, including a retrigger of a key another
-    // pattern already sounds (Req 5.3); such a retrigger is preceded by a Note
+    // pattern already sounds; such a retrigger is preceded by a Note
     // Off for that key so the wire alternates On/Off per key.
     //
     // A pattern may sound on several Instrument routes at once (one voice per route slot); each
@@ -122,7 +121,7 @@ public:
 
     // Fail-closed panic: release everything AND force-clear any residual
     // aggregate counts, guaranteeing zero per-pattern and aggregate ownership
-    // remains even if a count was somehow leaked (Req 5.8).
+    // remains even if a count was somehow leaked.
     void panic() {
         releaseAll();
         for (uint16_t ch = 0; ch < 16; ++ch) {
@@ -160,7 +159,7 @@ public:
 
     // Number of patterns currently holding a sounding note. Zero after Stop /
     // fault (the post-Stop invariant). Published cross-core for the literal
-    // stuck-note validation metric (task 12.4).
+    // stuck-note validation metric.
     // Counts sounding VOICES (a pattern routed to N channels counts N).
     uint16_t soundingCount() const {
         uint16_t c = 0;
@@ -173,7 +172,7 @@ public:
     }
 
     // True only when NO per-pattern note and NO aggregate count remain. The
-    // post-Stop / post-fault invariant (Req 5.8).
+    // post-Stop / post-fault invariant.
     bool ownershipEmpty() const {
         for (uint8_t i = 0; i < common::PATTERN_CAPACITY; ++i) {
             for (uint8_t route = 0; route < common::MAX_INSTRUMENTS; ++route) {

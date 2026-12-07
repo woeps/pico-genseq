@@ -1,6 +1,6 @@
 // Distinct latched Timing Fault UI state.
 //
-// Validates Requirements 10.3, 10.4, 10.7 against ui::state::UIState: the latched
+// Validates against ui::state::UIState: the latched
 // Timing Fault indicator is distinct plain state that preserves Working State and
 // is independent of the save/load SaveBanner feedback.
 //
@@ -50,7 +50,7 @@ void test_working_state_preserved() {
     s.timingFaultLatched = true;
     s.timingFaultCause = 2;  // MIDI_OUTPUT_OVERLOAD
 
-    // Working State is untouched (Req 10.3).
+    // Working State is untouched.
     check(s.patternCount == 3 && s.bpm == 140, "transport/pattern count preserved under fault");
     check(s.pitchSetOf(0).count == 5 && s.pitchSetOf(0).pitches[0] == 48,
           "pattern configuration preserved under fault");

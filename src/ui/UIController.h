@@ -29,11 +29,11 @@ public:
     void initialize();
     void update();
 
-    // Render-only UI pump (task 12.3): re-renders the active view + banner with
+    // Render-only UI pump: re-renders the active view + banner with
     // NO keyboard/save/host-control servicing, so it is safe to call from inside
     // TinyUSB's host delay (which is itself invoked from keyboard->update()).
     // Registered as the ui::setUiPump callback so a 500 ms USB enum debounce
-    // cannot blank the UI past the Req 8.7 <=50 ms budget.
+    // cannot blank the UI past the <=50 ms budget.
     void pumpRender();
     static void pumpTrampoline();
 
@@ -62,13 +62,13 @@ private:
     IView* activeView;
 
     // Durable settings persistence (persist-settings feature). The v1 backend
-    // is an external SPI FRAM (MB85RS2MTA, task 9.3/9.4): Mb85rsFramSpi is the
+    // is an external SPI FRAM (MB85RS2MTA): Mb85rsFramSpi is the
     // SPI1 transport, Mb85rsFram is the byte-addressed IFlashStore over it, and
-    // RecordStore adds the A/B transactional-commit layer (task 10.1/10.2) used
+    // RecordStore adds the A/B transactional-commit layer used
     // for both the boot load and the Ctrl+S save. Constructed in initialize()
     // in dependency order so each binds its predecessor by reference. FRAM is
     // byte-writable with no erase and no XIP-disable, so a save never parks the
-    // cores (the transparency proven in task 9.3).
+    // cores (the transparency proven in).
     std::unique_ptr<persistence::Mb85rsFramSpi> framSpi;
     std::unique_ptr<persistence::Mb85rsFram> framStore;
     std::unique_ptr<persistence::RecordStore> recordStore;
@@ -80,7 +80,7 @@ private:
     // core0. Only ever touched on core0 in drainSaveRequest().
     persistence::PersistableConfig framConfig_{};
 
-    // --- Literal timing metrics (task 12.3/12.4) -----------------------------
+    // --- Literal timing metrics -----------------------------
     // Measured directly on the live path so H:dump can report real numbers
     // instead of a proxy. lastSaveMicros_ is the wall-clock duration of the most
     // recent live RecordStore::commit (the save-time gap, vs the <=100 ms
@@ -90,9 +90,9 @@ private:
     uint32_t maxUiGapMicros_ = 0;
     uint64_t lastUpdateMicros_ = 0;
 
-    // --- Save-request draining / feedback timing (persist-settings, task 7.2) ---
+    // --- Save-request draining / feedback timing (persist-settings) ---
     // Guards against a duplicate/re-entrant save being launched while one is
-    // already running (Req 1.4). Because save() is synchronous on this
+    // already running. Because save() is synchronous on this
     // single-core UI loop (it parks core1 and performs the blocking flash
     // write), this flag is set immediately before the call and cleared right
     // after, so the debounce window is effectively the duration of the flash
@@ -101,8 +101,8 @@ private:
 
     // Whether a feedback banner is currently active and the time (ms since
     // boot) it was set. bannerSetMs is the timestamp captured when a banner is
-    // written into the UIState; task 7.3 consumes it to auto-dismiss the banner
-    // between 1 s and 2 s after it appeared (Req 7.3). Populated here so the
+    // written into the UIState consumes it to auto-dismiss the banner
+    // between 1 s and 2 s after it appeared. Populated here so the
     // Display-rendering seam in 7.3 only has to read them.
     bool bannerActive = false;
     bool playLedOn_ = false;  // play indicator currently applied to the board LED
@@ -111,22 +111,22 @@ private:
     // Tracks whether the currently-active banner has already been rendered to
     // the LED matrix, so updateSaveBanner() paints it exactly once per banner
     // rather than every tick (idempotent per banner, keeps the loop cheap and
-    // avoids fighting the active view — persist-settings, task 7.3).
+    // avoids fighting the active view — persist-settings).
     bool bannerRendered = false;
 
     void onStateChanged(const state::UIState& newState);
 
     // Drain a pending saveRequested flag, perform the (synchronous) save, and
-    // record the resulting banner + timestamp (persist-settings, task 7.2).
+    // record the resulting banner + timestamp (persist-settings).
     void drainSaveRequest();
 
     // Render the active save/boot banner on the LED matrix and auto-dismiss it
-    // after a bounded interval (persist-settings, task 7.3). See the .cpp for
+    // after a bounded interval (persist-settings). See the .cpp for
     // the deviation note: feedback is presented on the LedMatrix that
     // UIController actually owns rather than the design's (uninstantiated) LCD.
     void updateSaveBanner();
     // Mirror core1's timing fault into UIState and draw the load indicator pixel (15,4)
-    // (Requirement 11.7-11.9). `force` redraws the pixel even when the level is unchanged (after a
+    // `force` redraws the pixel even when the level is unchanged (after a
     // render or a banner overwrote it).
     void serviceLoadAndFault();
     void drawLoadPixel(bool force);

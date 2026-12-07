@@ -5,12 +5,12 @@
 // SDK-free free functions that turn a (ScaleId, root) pair into a 12-bit
 // pitch-class membership mask and resolve an arbitrary candidate pitch onto an
 // allowed pitch per a QuantizeMode. This is the SINGLE source of truth for
-// "which pitches are in scale": the sequencer calls it at emission (Req 1) and
-// the PitchSet view calls the SAME functions for its membership cue (Req 8.4),
+// "which pitches are in scale": the sequencer calls it at emission and
+// the PitchSet view calls the SAME functions for its membership cue,
 // so the view and the audible result can never disagree.
 //
 // Only <cstdint> and the header-only GenerationParameters enums — no std::vector,
-// no heap, no Pico SDK — so it is allocation-free on the Hot Path (Req 6.1) and
+// no heap, no Pico SDK — so it is allocation-free on the Hot Path and
 // compiles identically in firmware and host tests.
 
 #include <cstdint>
@@ -33,12 +33,12 @@ bool inScale(uint16_t mask, uint8_t n);
 
 // Resolve MIDI note `n` to an in-scale note per `mode`, writing the result to
 // `out` and returning true. Returns false ONLY for SKIP when `n` is out of
-// scale (the caller then suppresses the step, Req 1.4). For NEAREST/DOWN/UP the
+// scale (the caller then suppresses the step). For NEAREST/DOWN/UP the
 // search spans at most 12 semitones and always finds an allowed pitch (every
 // non-empty scale has a member within an octave), clamping to 0..127 at the
 // MIDI range edges. When `n` is already in scale, `out == n` and the result is
 // true for every mode. The octave of `n` is preserved except where DOWN/UP must
-// cross into an adjacent octave to find an allowed pitch (Req 1.2).
+// cross into an adjacent octave to find an allowed pitch.
 bool quantize(uint16_t mask, QuantizeMode mode, uint8_t n, uint8_t& out);
 
 }  // namespace scale

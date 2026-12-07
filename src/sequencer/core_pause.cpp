@@ -18,7 +18,7 @@ volatile bool g_pauseAcked = false;
 
 // Bounded wall-clock timeout for core1 to acknowledge the release so a new
 // request cannot race an in-progress spin. The ACK wait itself uses the
-// caller-supplied absolute-time timeout (task 9.1).
+// caller-supplied absolute-time timeout.
 constexpr uint32_t RELEASE_WAIT_MS = 50u;
 
 // core1's busy-wait. MUST live in RAM: while core0 erases/programs flash the XIP
@@ -49,7 +49,7 @@ bool corePauseRequestAndWait(uint32_t timeoutMs) {
     g_pauseAcked = false;
     g_pauseRequested = true;
     // Wait for a POSITIVE acknowledgement using an ABSOLUTE-TIME deadline
-    // (task 9.1, Req 8.8/9.8): deterministic regardless of core clock. On
+    //: deterministic regardless of core clock. On
     // timeout we return false WITHOUT having a confirmed pause, so the caller
     // must abort the flash write (no destructive erase/program).
     const absolute_time_t deadline = make_timeout_time_ms(timeoutMs);

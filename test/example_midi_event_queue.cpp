@@ -1,6 +1,6 @@
 // Fixed-capacity MIDI event queue.
 //
-// Validates Requirements 4.1, 4.2, 4.5, 4.7 against sequencer::MidiEventQueueT:
+// Validates against sequencer::MidiEventQueueT:
 //   - 4.1: deterministic coincident ordering. Events sharing an intended
 //     timestamp drain in the documented total order (class priority desc, then
 //     canonical PatternId asc, then enqueue sequence) regardless of insertion
@@ -130,7 +130,7 @@ void test_fixed_capacity_and_safety_reserve() {
     check(q.size() == 8, "fixed capacity: size never exceeds capacity (4.5)");
 }
 
-// Backlog high-water metric tracks the peak occupancy (Req 4.4 support).
+// Backlog high-water metric tracks the peak occupancy (support).
 void test_high_water() {
     sequencer::MidiEventQueueT<16, 4> q;
     for (int i = 0; i < 6; ++i)

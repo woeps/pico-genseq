@@ -6,7 +6,7 @@
 #include "../common/pitch_set.h"
 #include "../common/GenerationParameters.h"
 
-namespace sequencer { class PatternSnapshot; }  // fwd (task 6.4 receive path)
+namespace sequencer { class PatternSnapshot; }  // fwd (receive path)
 
 namespace commands {
 

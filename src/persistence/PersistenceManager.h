@@ -24,7 +24,7 @@ class PersistenceManager {
     explicit PersistenceManager(IFlashStore& store) : store_(store) {}
 
     // Serialize `snapshot`, guard against capacity, then erase+program the
-    // Storage_Region. See SaveOutcome for the failure taxonomy (Req 4.7).
+    // Storage_Region. See SaveOutcome for the failure taxonomy.
     SaveOutcome save(const PersistableConfig& snapshot);
 
     // Boot load: read the region, validate, and decode into `out`. Returns the

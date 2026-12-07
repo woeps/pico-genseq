@@ -4,14 +4,14 @@
 // state.
 //
 // One PatternRng per Pattern runtime is the single source of all stochastic
-// behavior for that Pattern when a Deterministic Seed is set (Req 4.1): RANDOM
+// behavior for that Pattern when a Deterministic Seed is set: RANDOM
 // playing-order position, Step Probability rolls, and Velocity Humanization all
 // draw from it, so a seed reproduces the WHOLE Pattern, not one stream.
 //
 // It is a named LCG (same multiplier/increment family as the existing per-stream
 // LCGs in PitchSet/VelocitySet) so its statistical behavior matches what the
 // streams already use. SDK-free, header-only, allocation-free — safe on the core1
-// Hot Path (Req 6.1).
+// Hot Path.
 //
 // IMPORTANT (design §3): when NO seed is set, the sequencer does NOT draw RANDOM
 // order from this RNG — it leaves the per-stream LCGs untouched so RANDOM output
@@ -27,7 +27,7 @@ class PatternRng {
 public:
     PatternRng() : state_(kDefaultSeed) {}
 
-    // Reset the state to a defined function of the seed (Req 4.2). A non-zero
+    // Reset the state to a defined function of the seed. A non-zero
     // mixing constant avoids a zero state (which an LCG with increment 12345
     // would still escape, but keeping it non-trivial makes small seeds diverge
     // quickly).

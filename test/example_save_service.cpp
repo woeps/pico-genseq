@@ -1,6 +1,6 @@
 // Bounded nonblocking save service.
 //
-// Validates Requirements 8.5-8.9 against persistence::SaveService over the
+// Validates against persistence::SaveService over the
 // in-memory FakeFlashStore:
 //   - begin() captures the accepted Working State; a second begin() while in
 //     flight is refused (no overlapping saves).

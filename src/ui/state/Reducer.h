@@ -53,13 +53,13 @@ void commitPatternSettings(UIState& state);
 void undoPatternSettings(UIState& state);
 
 // Seed core1 from a restored UIState by replaying the existing sync-command
-// path (persist-settings feature, task 6.3). Grows core1's pattern vector with
+// path (persist-settings feature). Grows core1's pattern vector with
 // PATTERN_ADD to match state.patternCount (pattern 0 already exists by
 // default), syncs every pattern's gate/pitch/velocity sets, applies the active
 // mask via PATTERN_ACTIVATE / PATTERN_DEACTIVATE, and sets the BPM. Pulls the
 // SDK (commands::) so it is firmware-only, not host-compilable.
 // --- Set libraries -------------
-// Point the three set views at the sets the selected pattern references (R4.2). Call when
+// Point the three set views at the sets the selected pattern references. Call when
 // entering a set view from the PatternsView, before the matching begin*Edit.
 void selectSlotsOfSelectedPattern(UIState& state);
 // Switch a set view to `slot` of its library: an uncommitted draft is discarded (and the
@@ -84,7 +84,7 @@ void assignSetRef(UIState& state, uint8_t pattern, SetType type, uint8_t slot);
 // Step a pattern's reference to the previous/next occupied slot of the library (wraps).
 void stepSetRef(UIState& state, uint8_t pattern, SetType type, int direction);
 
-// --- Go to pattern (Requirement 10) -------------------------------------------
+// --- Go to pattern -------------------------------------------
 // From a set view: jump to a pattern that references the selected set. 0 users -> notice
 // UNUSED; 1 user -> jump straight there; several -> open the picker (state.gotoPicker).
 // reduce() routes Ctrl+G here while a set view is active, and while the picker is open
@@ -93,9 +93,9 @@ void openGotoPattern(UIState& state, SetType type);
 // Move the picker cursor to the previous/next candidate pattern (ascending, wraps).
 void gotoPickerMove(UIState& state, int direction);
 // Select the highlighted pattern and switch to the PatternsView; an uncommitted draft is
-// discarded (R10.3, R10.5).
+// discarded.
 void gotoPickerConfirm(UIState& state);
-// Close the picker; slot, draft and view are unchanged (R10.4).
+// Close the picker; slot, draft and view are unchanged.
 void gotoPickerCancel(UIState& state);
 
 // --- Instruments ---------------------------------------

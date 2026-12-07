@@ -5,7 +5,7 @@
 
 #include "Mb85rsFram.h"
 
-// Firmware-only real SPI transport for the MB85RS2MTA FRAM (task 9.3 / 10.3).
+// Firmware-only real SPI transport for the MB85RS2MTA FRAM.
 //
 // Implements persistence::IFramSpi over the Pico SDK spi_* API with an explicit
 // software chip-select, so the save path is ordinary SPI traffic that NEVER
@@ -16,10 +16,10 @@
 // added to the host build. The host build tests the device logic through the
 // SDK-free Mb85rsFram + FakeFramSpi instead.
 //
-// Default wiring (TODO.md 9.3 plan): SPI1 on GP10-13, kept OFF the QSPI/XIP bus.
+// Default wiring: SPI1 on GP10-13, kept OFF the QSPI/XIP bus.
 //   GP10 = SCK, GP11 = MOSI (TX), GP12 = MISO (RX), GP13 = CS (software-driven).
 // VERIFY these do not clash with the LCD's runtime-assigned I2C pins before
-// wiring (see TODO.md). SPI mode 0, 8 MHz to start (the part supports 40 MHz).
+// wiring. SPI mode 0, 8 MHz to start (the part supports 40 MHz).
 
 #include "hardware/spi.h"
 #include "hardware/gpio.h"

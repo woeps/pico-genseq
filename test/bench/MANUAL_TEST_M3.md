@@ -34,7 +34,7 @@ GATE Prb 50, VELOCITY Hmn 20, Sed 7.** Step 1 tests clearing those back to defau
 
 - [ ] Boots normally (display/LED alive, keyboard responds). Space plays notes.
 
-## 1. Clear-to-default (R10.3)
+## 1. Clear-to-default
 
 1. VELOCITY editor (`F3 Left Up Down Enter`). Opens on `Cnt`.
 2. `Left` x3 -> `Hmn 20`. Hold `Down` to `0`.
@@ -45,7 +45,7 @@ GATE Prb 50, VELOCITY Hmn 20, Sed 7.** Step 1 tests clearing those back to defau
 
 - [ ] While playing: 4 notes per bar on every 4th sixteenth, pitches C4 G4 A4 C5 repeating, velocities 100 80 60 80 repeating. This is the pre-M3 behaviour.
 
-## 2. Step probability, per pattern (R2)
+## 2. Step probability, per pattern
 
 1. GATE editor -> `Prb`. While playing, press `Down` a few times.
 - [ ] No extra note fires on each key press (fixed 2026-11-20), and the thinning is audible
@@ -54,7 +54,7 @@ GATE Prb 50, VELOCITY Hmn 20, Sed 7.** Step 1 tests clearing those back to defau
 2. Set `0`, `Enter`. - [ ] Silence (clock keeps running).
 3. Set `100`, `Enter`. - [ ] Every onset sounds again.
 
-## 3. Per-step gate + probability grid (R9)
+## 3. Per-step gate + probability grid
 
 1. GATE editor, `Right` x7 -> `s0`: gate pixel (13,0) **green** (step 0 is on), value `inh` = INHERIT.
 2. `Right` -> `s1`: gate pixel dim red (off). `Enter` toggles it -> green.
@@ -67,7 +67,7 @@ GATE Prb 50, VELOCITY Hmn 20, Sed 7.** Step 1 tests clearing those back to defau
 - [ ] Gates are regenerated (Euclidean 5/16), but walking the grid shows `s0` still at `0` and `s1` at `100`. `Esc` to discard, or `Enter` to keep.
 7. Clean up: `Esc` (undo), or set `s0`/`s1` back to INHERIT, Pulses 4, commit.
 
-## 4. Scale constraint + quantize + cue (R1, R8)
+## 4. Scale constraint + quantize + cue
 
 1. PITCH editor (`F3 Left Up Right Enter`). Opens on `Cnt`. `Right` -> order, `Right` -> `p0 C4`.
 2. Change p1 (G4) to `G#4`: `Right`, `Up` once. `Enter` (commit), keep the editor open.
@@ -82,13 +82,13 @@ GATE Prb 50, VELOCITY Hmn 20, Sed 7.** Step 1 tests clearing those back to defau
 - [ ] Cue: C4 / A4 / C5 green, G#4 red.
 9. Clear: `Scl` `Down` -> `cro`, `Enter`. - [ ] No cue pixel on any pitch; G#4 plays as G#4. Set p1 back to G4 if you like.
 
-## 5. Velocity humanization (R3)
+## 5. Velocity humanization
 
 1. VELOCITY editor -> `Hmn`. `Shift+Up` x2 -> `20`. `Enter`.
 - [ ] Monitor: velocities jitter within ±20 of 100/80/60/80 (so 80..120, clamped at 127, etc.). Never 0.
 2. `Hmn 0`, `Enter`. - [ ] Exactly 100 80 60 80 again.
 
-## 6. Deterministic seed (R4)
+## 6. Deterministic seed
 
 1. Set GATE `Prb 50` and VELOCITY `Hmn 20` (commit both). PITCH order `Rnd` (field `Ord Fwd` -> `Up` x3 -> `Ord Rnd`), commit.
 2. VELOCITY `Sed`: `Up` from no-seed -> `0`, `Up` x7 -> `7`. `Enter`.
@@ -99,7 +99,7 @@ GATE Prb 50, VELOCITY Hmn 20, Sed 7.** Step 1 tests clearing those back to defau
 - [ ] Identical to the seed-7 runs in step 3 (this is the bug fixed in 7fa3b7d).
 6. `Sed` -> `Down` below 0 (no seed), commit. Play twice. - [ ] Runs now differ from each other.
 
-## 7. Stream coupling (R5)
+## 7. Stream coupling
 
 1. Clear seed/humanize/probability (as in section 1). VELOCITY `Cnt` -> `3` (velocities 100 80 60) so the lengths differ from the 4 pitches. Commit.
 2. `Cpl Ind` (default). - [ ] Pitch/velocity pairs drift: C4 gets 100, then 80, then 60...
@@ -107,7 +107,7 @@ GATE Prb 50, VELOCITY Hmn 20, Sed 7.** Step 1 tests clearing those back to defau
 - [ ] Each pitch always gets the same velocity: C4 = 100, G4 = 80, A4 = 60, C5 = 100 (pitch position mod 3).
 4. `Cpl Ind`, commit. - [ ] Drift returns.
 
-## 8. Live edits while playing (R10.5)
+## 8. Live edits while playing
 
 While playing at 200+ BPM, change each field above and commit.
 - [ ] Each change takes effect within a bar, the UI keeps responding, no stuck note after Stop.

@@ -1,16 +1,15 @@
-// Feature: persist-settings, Example: FlashResult -> SaveOutcome mapping (Req 4.7, 4.8)
+// Feature: persist-settings, Example: FlashResult -> SaveOutcome mapping
 //
-// Validates: Requirements 4.7, 4.8.
 //
-// Requirement 4.7 / design "PersistenceManager::save": the manager maps the underlying
+// / design "PersistenceManager::save": the manager maps the underlying
 // IFlashStore result onto a SaveOutcome:
 //
 //   FlashStore result        -> SaveOutcome
 //   -----------------------     -----------------------
 //   (write OK)                  SUCCESS
-//   ERASE_FAILED                FAIL_FLASH        (Req 4.8)
-//   PROGRAM_FAILED              FAIL_FLASH        (Req 4.8)
-//   VERIFY_MISMATCH             FAIL_FLASH        (Req 4.8)
+//   ERASE_FAILED                FAIL_FLASH
+//   PROGRAM_FAILED              FAIL_FLASH
+//   VERIFY_MISMATCH             FAIL_FLASH
 //   (record > capacity)         FAIL_CAPACITY     (capacity guard, no flash touched)
 //
 // This is an EXAMPLE test (not property-based). It drives PersistenceManager::save against a
@@ -168,11 +167,11 @@ int main() {
     if (!ok) {
         std::fprintf(stderr,
                      "FAIL: FlashResult -> SaveOutcome mapping did not match the documented "
-                     "taxonomy (Req 4.7, 4.8)\n");
+                     "taxonomy\n");
         return 1;
     }
 
     std::printf("PASS: PersistenceManager::save maps flash results to SaveOutcome as documented "
-                "(SUCCESS / FAIL_FLASH / FAIL_CAPACITY) (Req 4.7, 4.8)\n");
+                "(SUCCESS / FAIL_FLASH / FAIL_CAPACITY)\n");
     return 0;
 }

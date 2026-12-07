@@ -18,13 +18,13 @@ uint32_t readU32LE(const uint8_t* p) {
 }  // namespace
 
 // Serialize the snapshot, guard against the Storage_Region capacity BEFORE any
-// flash access (Req 3.5, 4.2), then erase+program and map the FlashResult onto
-// a SaveOutcome (Req 4.7, 4.8).
+// flash access, then erase+program and map the FlashResult onto
+// a SaveOutcome.
 SaveOutcome PersistenceManager::save(const PersistableConfig& snapshot) {
     const std::vector<uint8_t> bytes = serialize(snapshot);
 
     // Capacity check happens before any erase/program: an oversized record must
-    // never touch flash (Req 3.5, 4.2).
+    // never touch flash.
     if (bytes.size() > store_.capacity()) {
         return SaveOutcome::FAIL_CAPACITY;
     }
@@ -45,9 +45,9 @@ SaveOutcome PersistenceManager::save(const PersistableConfig& snapshot) {
 }
 
 // Boot load: read the Storage_Region, validate, and decode into `out`. This is
-// strictly read-only — no erase or program is ever issued (Req 6.5). On any
+// strictly read-only — no erase or program is ever issued. On any
 // non-OK LoadStatus the SaveRecord codec leaves `out` untouched, so the caller
-// retains its firmware defaults (Req 5.2, 6.5).
+// retains its firmware defaults.
 LoadStatus PersistenceManager::load(PersistableConfig& out) {
     const std::size_t capacity = store_.capacity();
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tasks 12.3/12.4 soak gates — autonomous, via the host-control channel.
+"""soak gates — autonomous, via the host-control channel.
 
 Runs the remaining Milestone-2 hardware gates hands-off and reports pass/fail:
 

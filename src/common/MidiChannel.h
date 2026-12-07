@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-// Canonical MIDI channel representation (// Requirements 5.1 and 5.9).
+// Canonical MIDI channel representation.
 //
 // The MIDI wire protocol numbers channels 0..15 (the low nibble of a channel
 // voice status byte). Humans and the UI number them 1..16. The previous

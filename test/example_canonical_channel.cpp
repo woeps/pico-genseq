@@ -1,6 +1,5 @@
 // Canonical MIDI channel conversion and validation.
 //
-// Validates Requirements 5.1 and 5.9:
 //   - one canonical internal MIDI channel representation covering all 16 protocol channels
 //     (0..15) without aliases;
 //   - user/boundary channels are 1..16 and convert losslessly to/from the canonical form;
@@ -34,7 +33,7 @@ void check(bool cond, const char* what) {
 
 // Every user channel 1..16 round-trips through the canonical representation, maps to a
 // distinct protocol channel 0..15, and produces a distinct status nibble. This is the
-// all-16-channels, alias-free coverage required by Req 5.9.
+// all-16-channels, alias-free coverage required.
 void test_all_sixteen_channels_distinct_and_roundtrip() {
     bool protocolSeen[16] = {false};
     for (int user = mc::USER_MIN; user <= mc::USER_MAX; ++user) {
@@ -76,7 +75,7 @@ void test_no_zero_one_alias() {
     check(!mc::isValidProtocolChannel(-1), "protocol channel -1 is invalid");
 }
 
-// The channel no longer lives on the Pattern (instruments task 4.1): it comes from the
+// The channel no longer lives on the Pattern: it comes from the
 // Instrument route table, and every route slot's protocol channel is a valid 0..15 value.
 void test_route_table_channels() {
     common::RouteTable table;

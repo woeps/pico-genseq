@@ -1,8 +1,7 @@
-// Feature: persist-settings, Example: Save_Record header layout (Req 3.1)
+// Feature: persist-settings, Example: Save_Record header layout
 //
-// Validates: Requirements 3.1.
 //
-// Requirement 3.1 / design "Save_Record binary layout (all little-endian)": every serialized
+// / design "Save_Record binary layout (all little-endian)": every serialized
 // Save_Record begins with a fixed 12-byte header laid out as:
 //
 //   Offset  Size  Field
@@ -138,11 +137,11 @@ int main() {
     if (!ok) {
         std::fprintf(stderr,
                      "FAIL: Save_Record header layout did not match the documented "
-                     "12-byte little-endian layout (Req 3.1)\n");
+                     "12-byte little-endian layout\n");
         return 1;
     }
 
     std::printf("PASS: Save_Record 12-byte header layout matches the documented "
-                "little-endian layout (Req 3.1)\n");
+                "little-endian layout\n");
     return 0;
 }

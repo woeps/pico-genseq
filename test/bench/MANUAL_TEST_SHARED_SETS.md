@@ -178,6 +178,6 @@ Starting point: 2 patterns, both on pitch set 0 and velocity set 0, pattern 1 on
 
 ## Not covered here
 
-- Loading a save made by firmware from before shared sets: verified on the bench (task 10.1,
+- Loading a save made by firmware from before shared sets: verified on the bench (,
   identical MIDI). Repeat it by flashing an older build, saving, then flashing this one.
 - Cross-core timing numbers: see git history up to f007b8c (the removed spec's `tasks.md`, 10.2).

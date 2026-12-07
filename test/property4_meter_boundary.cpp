@@ -1,23 +1,23 @@
 // Exhaustive meter and boundary property.
 //
-// Validates Requirements 1.1-1.7, 11.2 against sequencer::TransportTimeline and
+// Validates against sequencer::TransportTimeline and
 // common::TimeSignature.
 //
 // Three complementary checks:
 //
 //   (A) EXHAUSTIVE meter coverage: for EVERY supported (numerator, denominator)
 //       in {1..32} x {1,2,4,8,16,32}, ticksPerBeat == 96/denominator and
-//       ticksPerBar == numerator * ticksPerBeat exactly (Req 1.3, 1.7), and beat/
-//       bar boundaries fall exactly on those tick multiples (Req 1.2). Every
+//       ticksPerBar == numerator * ticksPerBeat exactly, and beat/
+//       bar boundaries fall exactly on those tick multiples. Every
 //       UNSUPPORTED denominator is rejected, never rounded.
 //
-//   (B) LONG-RUN phase is drift-free at BPM 40/120/255 (Req 1.5): the summed
+//   (B) LONG-RUN phase is drift-free at BPM 40/120/255: the summed
 //       integer tick durations equal the exact rational cumulative deadline
 //       floor(n*60e6/(bpm*PPQN)) for a long run, so no fractional-microsecond
 //       error accumulates.
 //
 //   (C) A mid-run BPM change preserves the tick index and the already-chosen
-//       intended timestamp of the current tick (Req 1.5): phase is not jumped
+//       intended timestamp of the current tick: phase is not jumped
 //       and pattern positions are not restarted.
 
 #include "TransportTimeline.h"
@@ -62,17 +62,17 @@ bool runProperty4Meter() {
 
             sequencer::TransportTimeline tl;
             const bool accepted = tl.setTimeSignature(sig);
-            RC_ASSERT(accepted == supported);  // rejected, not rounded (Req 1.7)
+            RC_ASSERT(accepted == supported);  // rejected, not rounded
             if (!supported) return;            // unsupported: nothing more to check
 
             const uint32_t tpb = ts::ticksPerBeat(sig);
             const uint32_t tpBar = ts::ticksPerBar(sig);
-            RC_ASSERT(tpb == 96u / denom);          // exact at PPQN 24 (Req 1.3)
-            RC_ASSERT(tpBar == num * tpb);           // bar = numerator beats (Req 1.3)
+            RC_ASSERT(tpb == 96u / denom);          // exact at PPQN 24
+            RC_ASSERT(tpBar == num * tpb);           // bar = numerator beats
             RC_ASSERT(tl.ticksPerBeat() == tpb);
             RC_ASSERT(tl.ticksPerBar() == tpBar);
 
-            // Beat/bar boundaries land exactly on tick multiples (Req 1.2).
+            // Beat/bar boundaries land exactly on tick multiples.
             tl.setBpm(120);
             tl.start(0);
             RC_ASSERT(tl.onBeatBoundary());          // tick 0 is a beat and bar boundary
@@ -86,7 +86,7 @@ bool runProperty4Meter() {
             }
         });
 
-    // (B) Long-run drift-free phase at the three representative BPMs (Req 1.5).
+    // (B) Long-run drift-free phase at the three representative BPMs.
     ok &= rc::check(
         "Property 4 (phase): cumulative tick timestamps equal the exact rational "
         "deadline floor(n*60e6/(bpm*24)) over a long run at BPM 40/120/255",
@@ -108,7 +108,7 @@ bool runProperty4Meter() {
         });
 
     // (C) Mid-run BPM change preserves tick index and current intended timestamp
-    // (Req 1.5): no phase jump, no position restart.
+    //: no phase jump, no position restart.
     ok &= rc::check(
         "Property 4 (bpm change): a mid-run BPM change keeps the tick index and "
         "the current tick's intended timestamp; new duration applies next tick",
@@ -133,7 +133,7 @@ bool runProperty4Meter() {
             // The post-change segment stays drift-free: after advancing m further
             // ticks, the elapsed time equals the timeline's exact integer
             // arithmetic, carrying the remainder left by the old bpm. This is the
-            // sound phase-preservation invariant (Req 1.5) — a single post-change
+            // sound phase-preservation invariant — a single post-change
             // step need NOT be near the new ideal because the old bpm's carried
             // remainder (a numerator in units of 60e6) is folded into it; the
             // per-tick carry telescopes so the SEGMENT total is exact.

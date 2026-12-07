@@ -1,7 +1,7 @@
 // Persistent fault indication
 // and explicit-Play acknowledgement.
 //
-// Validates Requirements 10.4, 10.5, 10.6 against ui::state fault-indication
+// Validates against ui::state fault-indication
 // policy helpers:
 //   - 11.2 (10.4): the fault matrix color is DISTINCT from every save/load
 //     banner color and takes precedence while latched;
@@ -40,7 +40,7 @@ void test_fault_color_precedence() {
     s.timingFaultLatched = true;
     check(us::shouldShowFault(s), "fault shown while latched");
     check(us::matrixFeedbackColor(s) == us::kFaultColor,
-          "fault color takes precedence over the save banner (Req 10.4)");
+          "fault color takes precedence over the save banner");
     check(us::kFaultColor != us::kSaveSuccessColor && us::kFaultColor != us::kSaveFailureColor &&
               us::kFaultColor != us::kLoadFailureColor,
           "fault color distinct from every save/load color");
@@ -74,7 +74,7 @@ void test_explicit_play_acknowledges() {
     check(!us::acknowledgeFaultOnPlay(s), "second Play is a no-op (already cleared)");
 }
 
-// Working State is preserved across the fault + acknowledgement (Req 10.3).
+// Working State is preserved across the fault + acknowledgement.
 void test_working_state_preserved_through_ack() {
     UIState s;
     s.patternCount = 4;

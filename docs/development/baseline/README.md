@@ -1,10 +1,10 @@
-# Hardware Timing Baseline (Milestone 2, Task 1.4)
+# Hardware Timing Baseline (Milestone 2)
 
 Captured baseline of the **current** GenSeq implementation before note-ownership
-and scheduler changes. Requirements 9.2, 9.3, 11.6, 11.7.
+and scheduler changes. .
 
 The point of this task is to separate two things the spec insists on reporting
-independently (Req 11.7):
+independently:
 
 - **Logical Scheduling Jitter** — deviation of an event's actual dispatch from
   its intended scheduler timestamp, excluding wire time. Measured on the
@@ -64,7 +64,7 @@ L0–L5.)
 
 ## Results
 
-### Tempo sweep, single pattern (Req 11.6)
+### Tempo sweep, single pattern
 
 | BPM | Ideal tick period | Measured period | Implied BPM | Logical jitter | Capture |
 |---|---|---|---|---|---|
@@ -83,7 +83,7 @@ Every measured deviation equals exactly one analyzer sample period
   `UartMidiOutput::write` is `uart_putc_raw` — a non-blocking push into the UART
   FIFO — so the logical cost of dispatching a MIDI byte is effectively zero.
 
-### MIDI wire (Req 11.7, wire skew)
+### MIDI wire (wire skew)
 
 Measured on L5 (GP8), the real UART line:
 
@@ -94,7 +94,7 @@ Measured on L5 (GP8), the real UART line:
 
 ### Load: 8 patterns @ 120 BPM
 
-> **Note (corrected during task 9.2):** the live-load captures in this task-1.4
+> **Note (corrected during):** the live-load captures in this task-1.4
 > section were taken with **8** patterns active. The later 9.2 captures (below)
 > use **10** patterns — the true worst-case load the device supports. Pattern
 > count affects only wire-burst length, not scheduler jitter, so the task-1.4
@@ -110,12 +110,12 @@ Measured on L5 (GP8), the real UART line:
 coincident notes serialize into a ~2.2 ms burst, so the last coincident note is
 skewed ~2.2 ms behind the first — entirely wire-bound (dispatch is < 25 ns).
 
-### 🔴 Ctrl+S save during playback (Req 9.2, 9.3) — the Milestone 2 defect
+### 🔴 Ctrl+S save during playback — the Milestone 2 defect
 
 Captured with Save (L3) + Tick (L0) + Wire (L5) together, triggered on Save
 rising (`captures/save_full_120bpm.npy`, 120 BPM):
 
-| Measurement | Value | Req 9.3 budget | Verdict |
+| Measurement | Value | budget | Verdict |
 |---|---|---|---|
 | **Save pause (full, contiguous)** | **32.63 ms** | — | one flash erase+program |
 | MIDI wire activity during save | **0.00%** (silent) | ≤ 1 ms MIDI interruption | **🔴 ~32× over budget** |
@@ -126,19 +126,19 @@ and performs a blocking internal-flash erase+program on core0. During the write,
 XIP is disabled, so **both cores stall and MIDI output ceases for ~33 ms** — over
 a full beat at 120 BPM, at the one-beat fault threshold. This is the empirical
 justification for Milestone 2's transparent-save work (RAM-resident execution
-path, or an external nonvolatile backend per Req 9.4).
+path, or an external nonvolatile backend per).
 
 ---
 
-# Task 9.2 — Internal flash save under worst-case live load
+# — Internal flash save under worst-case live load
 
-Task 1.4 (above) established the save pause with a single pattern on the
-**pre-Milestone-2** firmware (`b94a627`). Task 9.2 re-measures the save under
+(above) established the save pause with a single pattern on the
+**pre-Milestone-2** firmware (`b94a627`). re-measures the save under
 **worst-case live load on the current `agents` branch**, which has the hardened
-fail-closed pause protocol from task 9.1, and answers the two questions the 1.4
+fail-closed pause protocol, and answers the two questions the 1.4
 baseline could not: *(a)* does the hardened pause still freeze both cores, and
 *(b)* does the freeze endanger a note that is sounding when the save lands
-(stuck-note / note-duration safety for Req 9.2 and later 12.4)?
+(stuck-note / note-duration safety and later 12.4)?
 
 ### Evidence provenance (9.2)
 
@@ -148,13 +148,13 @@ baseline could not: *(a)* does the hardened pause still freeze both cores, and
 | Firmware image | `build-trace/genseq.elf` rebuilt on `agents` with the trace CMake flags |
 | Live load | **10 patterns active with gates on, transport running, MIDI wire saturated** |
 | Save trigger | Ctrl+S from a USB keyboard on the GenSeq host port (`Reducer::isSaveCombo`, global) |
-| Analyzer / driver | same BS05U + scopething as task 1.4 |
+| Analyzer / driver | same BS05U + scopething as |
 | Capture harness | `capture_coincident_save.py` (hardware trigger on L3, dict trigger `{3:1}`) |
 | Raw captures | `captures/save_live_120bpm_10pat.npy`, `captures/save_live_255bpm_10pat.npy`, `captures/save_coincident_255bpm_10pat.npy` |
 
 ### Results — freeze across tempos
 
-| Metric | 120 BPM | 255 BPM | Req 9.3 budget | Verdict |
+| Metric | 120 BPM | 255 BPM | budget | Verdict |
 |---|---|---|---|---|
 | Save pause (contiguous) | 34.94 ms | 37.03 ms | — | one flash erase+program+verify |
 | Beat length | 500 ms | 235 ms | — | — |
@@ -212,15 +212,15 @@ transparent save are:
 2. **An external nonvolatile backend (FRAM over SPI)** — writes over SPI with
    XIP never disabled, no erase cycle (byte-writable), ~10¹²–10¹⁴ endurance, and
    the SPI write can be DMA-driven for a fully CPU-free save. This is the leading
-   option task 9.3 prototypes. The backend-neutral `RecordStore` (task 10.1) was
+   option prototypes. The backend-neutral `RecordStore` was
    built so the A/B transactional commit (10.2) ports to it cleanly.
 
-Task 9.3 (external FRAM evaluation) requires acquiring an FRAM part and is the
+(external FRAM evaluation) requires acquiring an FRAM part and is the
 remaining input to the 9.4 checkpoint.
 
 ---
 
-## Interpretation (logical jitter vs wire skew, Req 11.7)
+## Interpretation (logical jitter vs wire skew)
 
 - **Logical scheduling jitter is below the analyzer floor in every normal
   scenario** — single pattern at 40/120/255 BPM and 8 patterns at 120 BPM. The
@@ -262,11 +262,11 @@ python3 capture_baseline.py save        # Ctrl+S pause (arm, then press Ctrl+S)
 
 ---
 
-## Task 9.3 — External FRAM save-path transparency (MB85RS2MTA)
+## — External FRAM save-path transparency (MB85RS2MTA)
 
 The 9.2 result above established that the internal-flash save is a **blocking
 freeze**: both cores dark for ~33–37 ms, zero ticks and zero MIDI for the whole
-interior. Task 9.3 evaluates an **external SPI FRAM** (Adafruit **MB85RS2MTA**,
+interior. evaluates an **external SPI FRAM** (Adafruit **MB85RS2MTA**,
 2 Mbit / 256 KB, Fujitsu) as the alternative backend, because FRAM is plain SPI
 with **no erase, no XIP-disable, and no core-park** — so a save should be
 *transparent*: sequencing continues straight through the write.
@@ -295,7 +295,7 @@ keyboard, no sequencer transport needed.
 | Write | Bytes | Duration | Result |
 |---|---|---|---|
 | **Real config save** (15 patterns, full sets) | 676 | **~1.81 ms** | OK |
-| Internal flash (task 9.2, for comparison) | — | ~33–37 ms (freeze) | — |
+| Internal flash (for comparison) | — | ~33–37 ms (freeze) | — |
 | Stress write (scope visualization only) | 12,288 | ~32.4 ms | OK |
 
 A full worst-case config save to FRAM is **~1.81 ms vs the ~37 ms flash freeze —
@@ -355,10 +355,10 @@ decision (internal flash vs external FRAM vs RAM-resident).
 
 ---
 
-## Task 12.4 — LIVE-load save transparency (real Ctrl+S on the FRAM backend)
+## — LIVE-load save transparency (real Ctrl+S on the FRAM backend)
 
-Task 9.3 proved the FRAM *driver* is transparent in isolation (a synthetic write
-on one core while another emitted a tick waveform). Task 12.4 proves the same for
+proved the FRAM *driver* is transparent in isolation (a synthetic write
+on one core while another emitted a tick waveform). proves the same for
 the **real live save path**: `UIController::drainSaveRequest` → the A/B
 `RecordStore::commit` onto FRAM on core0, while core1 runs the actual `Sequencer`
 emitting real MIDI. Trigger is a genuine Ctrl+S.
@@ -381,7 +381,7 @@ emitting real MIDI. Trigger is a genuine Ctrl+S.
 
 The first captures appeared to show the inter-tick interval DOUBLING during a
 save (9.8 → 19.6 ms), suggesting a stall. It was an **undersampling artifact**:
-the `serviceTick` pulse is only ~5.5 µs wide (task 1.4), and the capture sampled
+the `serviceTick` pulse is only ~5.5 µs wide, and the capture sampled
 at 20–60 µs/sample, so roughly half the tick edges were missed, faking a 2×
 spacing. Static analysis had already found no cross-core coupling (the save path
 disables no interrupts, takes no lock, shares no bus with core1; `corePause` is
@@ -401,7 +401,7 @@ sampleable.
 Ticks fire straight through the live save at exact cadence; a MIDI dispatch also
 lands inside the save window with no cadence disruption. The live FRAM save is
 **transparent** — the same conclusion as 9.3, now on the real firmware. Contrast
-internal flash (task 9.2): ~37 ms with zero ticks and zero MIDI.
+internal flash: ~37 ms with zero ticks and zero MIDI.
 
 Capture: `captures/fram_live_save_255bpm.npy` (tick, midi, save columns).
 Harness: [`test/bench/capture_12_4_live.py`](../../../test/bench/capture_12_4_live.py).

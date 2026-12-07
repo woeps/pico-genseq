@@ -5,11 +5,11 @@
 // MIDI bytes. The bridge also models the core1 loop (one command, then one update()).
 //
 //   9.1  Three patterns sharing ONE note set under three different gate sets emit exactly the
-//        stream they emit when each owns an identical private copy (R3.2, R9.3).
+//        stream they emit when each owns an identical private copy.
 //   9.2  The same equality holds for PENDULUM and RANDOM orders, which only holds if every
-//        pattern keeps its own cursor and random state (R3.4, R3.5).
+//        pattern keeps its own cursor and random state.
 //   9.3  An edit of a shared set is applied to all its patterns before the tick that is already
-//        due, because of the batch frame (R8.2); the control sends the same edit unframed and
+//        due, because of the batch frame; the control sends the same edit unframed and
 //        shows the tick DOES see mixed material, so the test would catch a missing frame.
 //
 // Compiles the real Reducer.cpp + SetLibrary.cpp and links genseq_emission (Sequencer). Own main().

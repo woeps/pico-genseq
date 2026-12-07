@@ -1,19 +1,18 @@
-// Feature: persist-settings, Example: Ctrl+S recognition and debounce (Req 1.1, 1.2, 1.4)
+// Feature: persist-settings, Example: Ctrl+S recognition and debounce
 //
-// Validates: Requirements 1.1, 1.2, 1.4.
 //
 // This is an EXAMPLE test (not property-based). It exercises ui::state::reduce (Reducer.cpp)
 // directly with a small RecordingView so it can observe both the resulting UIState and whether
 // the event was routed to the active view.
 //
 // Cases:
-//   A (Req 1.1, 1.2): reduce(defaultState, keyPressed(S, mod::CTRL, ts), &view) recognizes the
+//   A: reduce(defaultState, keyPressed(S, mod::CTRL, ts), &view) recognizes the
 //       Save_Combo, sets saveRequested == true, and consumes the event GLOBALLY so it is never
 //       routed to the active view (view.handleEventCalled stays false).
-//   B (Req 1.3 sanity): reduce(defaultState, keyPressed(S, mod::NONE, ts), &view) does NOT set
+//   B (sanity): reduce(defaultState, keyPressed(S, mod::NONE, ts), &view) does NOT set
 //       saveRequested and DOES route to the active view (view.handleEventCalled == true). This
 //       overlaps Property 7 but is included here as a contrasting example.
-//   C (Req 1.4 debounce, reducer contract): starting from a state that ALREADY has
+//   C (debounce, reducer contract): starting from a state that ALREADY has
 //       saveRequested == true (modeling a save already requested / in progress), a second
 //       Ctrl+S leaves saveRequested == true (idempotent — re-setting the flag is harmless) and
 //       is still consumed globally (view.handleEventCalled stays false).
@@ -30,7 +29,7 @@
 //       they do not assert any suppression behavior the reducer does not have.
 //
 // -------------------------------------------------------------------------------------------
-// Standalone-target arrangement (mirrors property7_s_routing.cpp / task 6.4):
+// Standalone-target arrangement (mirrors property7_s_routing.cpp /):
 //
 // ui::state::reduce lives in Reducer.cpp, which references commands::sendCommand / sendGateSet /
 // sendPitchSet / sendVelocitySet (the multicore FIFO seam) and common:: symbols. To build it
@@ -122,7 +121,7 @@ int main() {
 
     bool ok = true;
 
-    // ---- Case A (Req 1.1, 1.2): Ctrl+S is recognized and consumed globally. ----
+    // ---- Case A: Ctrl+S is recognized and consumed globally. ----
     {
         RecordingView view;
         state::UIState state{};  // defaults: saveRequested == false
@@ -140,7 +139,7 @@ int main() {
                "Case A: Ctrl+S was routed to the active view (should be consumed globally)", ok);
     }
 
-    // ---- Case B (Req 1.3 sanity): plain S (no CTRL) routes to the view, no save. ----
+    // ---- Case B (sanity): plain S (no CTRL) routes to the view, no save. ----
     {
         RecordingView view;
         state::UIState state{};  // defaults: saveRequested == false
@@ -158,7 +157,7 @@ int main() {
                "Case B: plain S (no CTRL) was not routed to the active view", ok);
     }
 
-    // ---- Case C (Req 1.4): idempotent flag-set when a save is already requested. ----
+    // ---- Case C: idempotent flag-set when a save is already requested. ----
     // Model a save already requested/in progress by starting from a state whose
     // saveRequested flag is already set. The reducer must (1) keep saveRequested
     // true (setting it again is harmless) and (2) still consume the event globally.
@@ -186,11 +185,11 @@ int main() {
     if (!ok) {
         std::fprintf(stderr,
                      "FAIL: Ctrl+S recognition/debounce example did not match the reducer "
-                     "contract (Req 1.1, 1.2, 1.4)\n");
+                     "contract\n");
         return 1;
     }
 
     std::printf("PASS: Ctrl+S is recognized and consumed globally, plain S routes to the view, "
-                "and re-requesting a save is idempotent (Req 1.1, 1.2, 1.4)\n");
+                "and re-requesting a save is idempotent\n");
     return 0;
 }

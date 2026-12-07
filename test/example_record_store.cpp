@@ -1,13 +1,13 @@
 // Backend-neutral A/B record store.
 //
-// Validates Requirement 9.1 (backend-neutral storage layer) and the
+// Validates (backend-neutral storage layer) and the
 // transactional A/B shape it defines for 9.6/9.7, against persistence::RecordStore
 // over the in-memory FakeFlashStore:
 //   - commit() writes to the alternate slot and bumps the generation, leaving the
-//     previous record intact (Req 9.6);
+//     previous record intact;
 //   - load() returns the newest valid committed record;
 //   - an interrupted/failed commit (injected flash failure) leaves the previous
-//     committed record selectable on the next load (Req 9.7);
+//     committed record selectable on the next load;
 //   - a CRC-corrupted or uncommitted slot is skipped during selection.
 //
 // Standalone example (own main(), no RapidCheck); built unconditionally; excluded from glob.
@@ -72,10 +72,10 @@ void test_failed_commit_preserves_previous() {
     store.injectFailure(persistence::FlashResult::VERIFY_MISMATCH);
     check(rs.commit(cfg(200, 72)) == CommitResult::FAIL_WRITE, "second commit fails on injected error");
 
-    // The previous (generation 1) record is still selectable (Req 9.7).
+    // The previous (generation 1) record is still selectable.
     PersistableConfig out{};
     check(rs.load(out) == LoadStatus::OK && out.bpm == 120,
-          "previous committed record preserved after a failed commit (Req 9.6/9.7)");
+          "previous committed record preserved after a failed commit");
     check(rs.currentGeneration() == 1, "generation unchanged after failed commit");
 }
 

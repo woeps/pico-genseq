@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Task 11.3 (part b) -- seeded determinism on silicon (R4.2/R4.3/R4.5).
+"""(part b) -- seeded determinism on silicon.
 
 Pattern 0 is given RNG-driven material through its real matrix-UI controls:
 per-Pattern Step Probability 50 % (trigger/suppress rolls) + Velocity
@@ -8,8 +8,8 @@ note stream is captured from the firmware's host-control MIDI tap (the exact
 bytes handed to the MIDI UART) and compared:
 
   A  fresh Play from Stop
-  A2 Stop -> Play again in the same boot          (R4.5 restart re-seeds)
-  B  H:save -> watchdog reboot -> FRAM boot load   (R4.3 saved seed reproduces)
+  A2 Stop -> Play again in the same boot          (restart re-seeds)
+  B  H:save -> watchdog reboot -> FRAM boot load   (saved seed reproduces)
   S  sensitivity: seed 8 must DIFFER from seed 7   (proves the capture sees the RNG)
 
 Modes:
@@ -121,7 +121,7 @@ def set_playing(want):
 
 
 def configure(seed):
-    """Drive the R10 controls from whatever state to: prob 50, humanize 20, seed."""
+    """Drive the controls from whatever state to: prob 50, humanize 20, seed."""
     set_playing(False)
     d = dump()
     prob = int(d.get("genProb", "100"))
@@ -228,7 +228,7 @@ def main():
     print(f"  configured seed 7 via UI: {ok7}  (prob={d.get('genProb')} humanize={d.get('genHumanize')} "
           f"seedSet={d.get('genSeedSet')} seed={d.get('genSeed')})")
     if not ok7:
-        print("FAIL: could not configure via the R10 controls")
+        print("FAIL: could not configure via the controls")
         return 1
     a = capture()
     print(f"  A  fresh play           : {summary(a)}")
@@ -259,8 +259,8 @@ def main():
     r1, n1 = same(a, a2)
     r2, n2 = same(a, b)
     diff = not same(a, s8)[0]
-    print(f"  {'PASS' if r1 else 'FAIL'}  A == A2 over first {n1} events (restart re-seeds, R4.5)")
-    print(f"  {'PASS' if r2 else 'FAIL'}  A == B  over first {n2} events (saved seed reproduces, R4.3)")
+    print(f"  {'PASS' if r1 else 'FAIL'}  A == A2 over first {n1} events (restart re-seeds)")
+    print(f"  {'PASS' if r2 else 'FAIL'}  A == B  over first {n2} events (saved seed reproduces)")
     print(f"  {'PASS' if diff else 'FAIL'}  seed 8 != seed 7 (capture is RNG-sensitive)")
     ok = r1 and r2 and diff and ok8
     print(f"  reference saved to {REF} (run --after-power-cycle after a cold power-cycle)")

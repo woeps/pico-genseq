@@ -16,7 +16,7 @@
 
 namespace sequencer {
 
-// Cross-core stuck-note telemetry (task 12.4). Written by core1 in update();
+// Cross-core stuck-note telemetry. Written by core1 in update();
 // read lock-free by core0 for H:dump.
 volatile uint32_t g_soundingNotes = 0;
 volatile uint32_t g_midiLateMs = 0;
@@ -51,7 +51,7 @@ Sequencer::Sequencer(IMidiOutput& output, IMonotonicClock& clock)
 }
 
 #if GENSEQ_HOST_CONTROL
-// Task 11.3 bench MIDI tap: a single-producer (core1) / single-consumer (core0,
+// bench MIDI tap: a single-producer (core1) / single-consumer (core0,
 // only while disarmed) byte log of EXACTLY what is handed to the MIDI UART, so a
 // host can compare decoded MIDI across runs (seed determinism) with no analyzer
 // wire. Host-control builds only; shipping firmware is byte-identical.
@@ -137,7 +137,7 @@ void Sequencer::update() {
     // Publish the sounding-note count every call — BEFORE the not-playing early
     // return — so it reflects Stop's releaseAll() (0 after Stop) rather than
     // freezing at the last played value. Single aligned 32-bit store, read
-    // lock-free by core0 (task 12.4 literal stuck-note metric).
+    // lock-free by core0 (literal stuck-note metric).
     g_soundingNotes = noteLifecycle.soundingCount();
     g_timingFaultLatched = fault.latched() ? 1u : 0u;
     g_timingFaultCause = static_cast<uint32_t>(fault.cause());
@@ -172,22 +172,21 @@ void Sequencer::update() {
 
     if (!playing) return;
 
-    // All musical time advances through Scheduler::service(now) (tasks 5.1-5.3,
-    // Req 3.1-3.8). The scheduler runs immediate safety work first, advances
+    // All musical time advances through Scheduler::service(now). The scheduler runs immediate safety work first, advances
     // every due tick up to its documented per-service work budget, reconciles
     // missed ticks below one beat WITHOUT obsolete Note On output, and signals a
     // fault when lateness reaches one beat.
     const uint64_t currentTime = clock.nowMicros();
 
-    auto safety = []() { /* reserved: pending safety-op draining (tasks 6.x) */ };
+    auto safety = []() { /* reserved: pending safety-op draining */ };
     auto tick = [this](uint64_t /*intendedMicros*/) {
         instrumentation::PerformanceTrace::tickBegin();
         serviceTick(/*reconcileOnly=*/false);
         instrumentation::PerformanceTrace::tickEnd();
     };
     auto reconcile = [this](uint64_t /*intendedMicros*/) {
-        // Missed tick: advance phase and emit crossed releases only (Req 3.5),
-        // no obsolete Note On and no obsolete Clock byte (Req 3.4/3.6).
+        // Missed tick: advance phase and emit crossed releases only,
+        // no obsolete Note On and no obsolete Clock byte.
         serviceTick(/*reconcileOnly=*/true);
     };
 
@@ -196,14 +195,14 @@ void Sequencer::update() {
     const ServiceReport report =
         scheduler.service(currentTime, std::move(safety), std::move(tick), std::move(reconcile));
 
-    // Fail closed at one beat of lateness (task 5.3, Req 3.7): the scheduler
+    // Fail closed at one beat of lateness: the scheduler
     // serviced nothing this call and asked us to fault.
     if (report.faulted) {
         enterTimingFault(PerformanceFaultCause::SCHEDULER_LATENESS, report.faultLatenessUs);
         return;
     }
 
-    // MIDI output overload (Requirement 11.6): the buffered bytes would leave the wire 250 ms or
+    // MIDI output overload: the buffered bytes would leave the wire 250 ms or
     // more late. Short surges below that only smear the timing (and show amber); a load the
     // cable cannot carry keeps growing the buffer and reaches it. Fail closed.
     const uint32_t backlog = meteredOutput.backlog();
@@ -218,28 +217,26 @@ void Sequencer::enterTimingFault(PerformanceFaultCause cause, uint64_t measureme
 
     instrumentation::PerformanceTrace::setFault(true);
 
-    // Stop generating new Pattern events and release every owned note (Req 10.1,
-    // 10.2). Working State (patterns + their configuration) is preserved; only
+    // Stop generating new Pattern events and release every owned note. Working State (patterns + their configuration) is preserved; only
     // runtime transport stops.
     playing = false;
     timeline.stop();
     const bool emitStop = midiClockEnabled;
     noteLifecycle.releaseAll();
 
-    // Emit MIDI Stop when MIDI Clock Output is enabled (Req 10.2 / 2.3).
+    // Emit MIDI Stop when MIDI Clock Output is enabled.
     if (emitStop) {
         sendMidiByte(midi::SystemRealTimeMessage::STOP);
     }
     // Runtime positions are reset on the next explicit Play acknowledgement
-    // (Req 10.6), not here, so Working State inspection after a fault is stable.
+    // not here, so Working State inspection after a fault is stable.
 }
 
 void Sequencer::serviceTick(bool reconcileOnly) {
     // MIDI Clock: at PPQN 24, 24 Clock messages per quarter note means exactly
     // one Clock per logical tick. Emitted only when the unified setting is on
-    // (task 4.1, Req 2.2). A reconciled (missed) tick emits NO Clock byte — the
+    // A reconciled (missed) tick emits NO Clock byte — the
     // missed clock pulse is obsolete and must not be replayed in a burst
-    // (task 5.2, Req 3.6).
     if (midiClockEnabled && !reconcileOnly) {
         sendMidiByte(midi::SystemRealTimeMessage::TIMING_CLOCK);
     }
@@ -262,17 +259,17 @@ void Sequencer::serviceTick(bool reconcileOnly) {
 
         if (flank == common::RISING) {
             // A reconciled (missed) tick must NOT emit an obsolete Note On
-            // (task 5.2, Req 3.4): the authoritative phase has already moved past
+            //: the authoritative phase has already moved past
             // this onset. Advance the material so the next authoritative tick is
             // phase-correct, but emit nothing on the wire.
             if (!reconcileOnly) {
-                // Route the onset through the emission lens (task 3/4): it applies
+                // Route the onset through the emission lens: it applies
                 // the Pattern's Generation Parameters and either emits the note-on
                 // via NoteLifecycle (recording ownership by canonical channel and
                 // the exact sounding pitch) or suppresses the step. A suppressed
                 // step strands no note; stream positions still advance on the
                 // FALLING edge exactly as an emitted step, so phrase length and
-                // determinism are unchanged (Req 2.2).
+                // determinism are unchanged.
                 const EmitDecision decision = emitStep(i);
                 if (decision.result == EmitResult::EMITTED) {
                     // One note, sent on every Instrument route of this pattern in ascending
@@ -290,9 +287,9 @@ void Sequencer::serviceTick(bool reconcileOnly) {
             }
         } else if (flank == common::FALLING) {
             // Release the captured onset via its recorded identity, NOT the
-            // pattern's current (possibly edited) pitch (task 2.4, Req 5.2). This
+            // pattern's current (possibly edited) pitch. This
             // IS emitted during reconciliation: a note whose release boundary was
-            // crossed must be released so it does not hang (task 5.2, Req 3.5).
+            // crossed must be released so it does not hang.
             noteLifecycle.releasePattern(id);
             advanceStreams(i, pitchSet, velocitySet);
         }
@@ -321,7 +318,7 @@ Sequencer::EmitDecision Sequencer::emitStep(size_t patternIndex) {
     // suppressed step consumes exactly one probability draw and NO pitch/velocity
     // draw, so the RNG stream stays aligned and seeded replay is identical.
 
-    // Step probability (Req 2): per-step override (if not INHERIT) else the
+    // Step probability: per-step override (if not INHERIT) else the
     // per-Pattern value. The per-step array is indexed by PROGRAMMED STEP, not
     // tick position: createEuclidean places step N at tick N*stepLength, so the
     // owning programmed step of the current onset is getPosition()/stepLength
@@ -340,8 +337,8 @@ Sequencer::EmitDecision Sequencer::emitStep(size_t patternIndex) {
         return EmitDecision{};  // probability suppressed this step
     }
 
-    // Scale constraint (Req 1). SKIP on an out-of-scale pitch suppresses the step
-    // without stranding a note (Req 1.4).
+    // Scale constraint. SKIP on an out-of-scale pitch suppresses the step
+    // without stranding a note.
     uint8_t note = pitchSet.getPitch();
     if (gp.scale != common::ScaleId::CHROMATIC) {
         const uint16_t mask = common::scale::membershipMask(gp.scale, gp.scaleRoot);
@@ -352,13 +349,13 @@ Sequencer::EmitDecision Sequencer::emitStep(size_t patternIndex) {
         note = resolved;
     }
 
-    // Velocity humanization (Req 3): perturb within +/- range, clamp to 1..127
+    // Velocity humanization: perturb within +/- range, clamp to 1..127
     // (never 0 — that reads as note-off — and never above 127). Under LOCKED
     // coupling the velocity is read from the index driven by the pitch position
-    // (Req 5), not the velocity stream's own position.
+    // not the velocity stream's own position.
     uint8_t vel;
     if (gp.coupling == common::CouplingMode::LOCKED) {
-        // Length reconciliation (Req 5.4): a bounded, allocation-free modulo map
+        // Length reconciliation: a bounded, allocation-free modulo map
         // of the pitch position onto the velocity set. Read-only — it does not
         // advance or mutate the velocity stream, so the FALLING-edge release path
         // is untouched. An empty velocity set falls back to the stream getter
@@ -386,7 +383,7 @@ Sequencer::EmitDecision Sequencer::emitStep(size_t patternIndex) {
 }
 
 namespace {
-// Seeded RANDOM-order step (design §3, Req 4.1): same position rule as the
+// Seeded RANDOM-order step (design §3): same position rule as the
 // stream's own lcgNext() path, but the draw comes from the Pattern RNG so the
 // seed reproduces the order. Non-RANDOM orders keep their own advance().
 template <typename Stream>
@@ -565,7 +562,7 @@ bool Sequencer::canApplyCommand(const commands::CommandMessage& msg) const {
 
 void Sequencer::processCommand(const commands::CommandMessage& msg,
                                const sequencer::PatternSnapshot& snapshot) {
-    // Allocation-free core1 path (task 6.4, Req 7.9). Validation and metrics are
+    // Allocation-free core1 path. Validation and metrics are
     // identical to processCommand(msg); only the three multiword pattern-set
     // commands read their payload from `snapshot` instead of CommandMessage's
     // (now-empty) vectors. canApplyCommand checks `count <= vector.size()` for
@@ -779,7 +776,7 @@ void Sequencer::resetPerformanceMetrics() {
 }
 
 void Sequencer::play() {
-    // Explicit Play acknowledges a latched Timing Fault (task 5.3, Req 10.6):
+    // Explicit Play acknowledges a latched Timing Fault:
     // clear the fault so playback can restart from defined positions below. The
     // acknowledge() is idempotent — a no-op when not faulted.
     const FaultTransition ack = fault.acknowledge();
@@ -787,11 +784,11 @@ void Sequencer::play() {
         instrumentation::PerformanceTrace::setFault(false);
     }
 
-    // Deterministic repeated Play (Req 5.10): a Play while already playing does
+    // Deterministic repeated Play: a Play while already playing does
     // NOT abandon existing ownership and does NOT emit an unmatched Start/Stop.
     if (playing) return;
 
-    // Fresh start from defined positions (Req 1.6): reset every pattern's
+    // Fresh start from defined positions: reset every pattern's
     // runtime positions so playback begins at the start of each cycle.
     for (auto& pattern : patterns) {
         pattern.getGateSet().reset();
@@ -800,14 +797,14 @@ void Sequencer::play() {
     }
 
     // Re-establish each pattern's generation random state at this boundary so a
-    // seeded pattern reproduces its material from the defined start (Req 4.2).
+    // seeded pattern reproduces its material from the defined start.
     reseedGenerationState();
 
-    // Begin one monotonic Transport Timeline shared by every pattern (Req 1.1).
+    // Begin one monotonic Transport Timeline shared by every pattern.
     timeline.start(clock.nowMicros());
     playing = true;
 
-    // Unified MIDI Clock Output (task 4.1, Req 2.1): exactly one Start before
+    // Unified MIDI Clock Output: exactly one Start before
     // the first Clock or note event, only when enabled.
     if (midiClockEnabled) {
         sendMidiByte(midi::SystemRealTimeMessage::START);
@@ -819,17 +816,17 @@ void Sequencer::stop() {
     playing = false;
     timeline.stop();
 
-    // Release every owned note and clear all ownership (Req 5.8).
+    // Release every owned note and clear all ownership.
     noteLifecycle.releaseAll();
 
-    // Unified MIDI Clock Output (task 4.1, Req 2.3): exactly one Stop for this
+    // Unified MIDI Clock Output: exactly one Stop for this
     // transition to stopped, only when enabled. Emitted only if we were actually
     // playing so a redundant Stop produces no unmatched transport message.
     if (midiClockEnabled && wasPlaying) {
         sendMidiByte(midi::SystemRealTimeMessage::STOP);
     }
 
-    // Reset every pattern's runtime positions to their defined start (Req 1.6).
+    // Reset every pattern's runtime positions to their defined start.
     for (auto& pattern : patterns) {
         pattern.getGateSet().reset();
         pattern.getPitchSet().reset();
@@ -838,7 +835,7 @@ void Sequencer::stop() {
 }
 
 void Sequencer::setBPM(uint16_t bpm) {
-    // Phase-preserving BPM change (Req 1.5): the timeline keeps the current tick
+    // Phase-preserving BPM change: the timeline keeps the current tick
     // index and intended timestamp and applies the new duration from the next
     // tick. It does not restart pattern positions.
     timeline.setBpm(bpm);
@@ -854,7 +851,7 @@ void Sequencer::addPattern(const common::Pattern& pattern) {
 void Sequencer::removePattern(size_t index) {
     if (patterns.size() <= 1 || index >= patterns.size()) return;
     // Release every note this pattern owns BEFORE destroying its runtime state
-    // so removal can never strand a sounding note (Req 5.6).
+    // so removal can never strand a sounding note.
     noteLifecycle.releasePattern(patternIds[index]);
     idAllocator.release(patternIds[index]);
     patterns.erase(patterns.begin() + index);
@@ -887,7 +884,7 @@ void Sequencer::activatePattern(size_t index) {
 void Sequencer::deactivatePattern(size_t index) {
     if (index < patterns.size()) {
         // Mute releases ownership at its effective boundary so a muted pattern
-        // leaves no hanging note (Req 5.6).
+        // leaves no hanging note.
         noteLifecycle.releasePattern(patternIds[index]);
         patterns[index].setActive(false);
     }
@@ -899,7 +896,7 @@ void Sequencer::setPatternGateSet(size_t patternIndex,
     // sounding note by its recorded onset identity, independent of the pattern's
     // gate/pitch/velocity material, so the currently sounding note completes
     // using its original lifecycle and the replacement controls the NEXT note
-    // (task 2.5, Req 5.7). An empty gate set simply produces no further edges.
+    // An empty gate set simply produces no further edges.
     if (patternIndex < patterns.size()) {
         common::GateSet next(gates);
         adoptGatePlayback(next, patterns[patternIndex].getGateSet(), playing);

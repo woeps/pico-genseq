@@ -242,7 +242,7 @@ target_compile_definitions(genseq PRIVATE
 pico_add_extra_outputs(genseq)
 
 # ---------------------------------------------------------------------------
-# Optional standalone FRAM bring-up / wiring-check firmware (task 9.3).
+# Optional standalone FRAM bring-up / wiring-check firmware.
 # Separate executable; built only when GENSEQ_BUILD_FRAM_BRINGUP=ON so it never
 # affects the default genseq build. Emits on UART0 (GP0/GP1, reaches a
 # picoprobe UART bridge) and USB-CDC (/dev/ttyACM when the target USB is cabled).
@@ -274,7 +274,7 @@ if(GENSEQ_BUILD_FRAM_BRINGUP)
 endif()
 
 # ---------------------------------------------------------------------------
-# FRAM save-path transparency trace harness (task 9.3, Route A).
+# FRAM save-path transparency trace harness (Route A).
 # Drives a real FRAM eraseAndProgram while core1 emits 255 BPM Tick+MIDI
 # on the 9.2 trace pins, so the BitScope shows whether ticks/MIDI keep
 # flowing during a FRAM write (the transparency question).

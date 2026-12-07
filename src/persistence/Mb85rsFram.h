@@ -6,7 +6,7 @@
 #include "IFlashStore.h"
 
 // MB85RS2MTA (Adafruit 4718) external SPI FRAM backend — performance-safe-
-// foundation task 9.3 driver prep, behind the existing IFlashStore interface so
+// foundation driver prep, behind the existing IFlashStore interface so
 // the backend-neutral RecordStore (10.1) and SaveService (8.2) reuse unchanged.
 //
 // WHY FRAM FIXES THE SAVE DEFECT (the 9.2 finding): internal flash writes

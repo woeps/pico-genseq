@@ -3,11 +3,11 @@
 #include "../UiPump.h"
 
 // Keep the UI/input loop responsive DURING TinyUSB's blocking host delays
-// (task 12.3). TinyUSB's host enumeration spins in tusb_time_delay_ms_api()
+// TinyUSB's host enumeration spins in tusb_time_delay_ms_api()
 // for up to ENUM_DEBOUNCING_DELAY_MS + ENUM_RESET_DELAY_MS = 500 ms, called
 // inline from tuh_task() on the core0 UI loop. A composite/wireless receiver
 // (e.g. a Logitech Unifying dongle) can re-trigger this periodically, which
-// otherwise blows the Req 8.7 <=50 ms UI/input service-gap budget.
+// otherwise blows the <=50 ms UI/input service-gap budget.
 //
 // tusb_time_delay_ms_api is TU_ATTR_WEAK, so we override it: instead of a bare
 // busy-wait, we pump a registered UI-render callback while the delay elapses.

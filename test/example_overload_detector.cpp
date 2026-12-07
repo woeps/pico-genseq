@@ -1,6 +1,6 @@
 // Output backlog accounting + overload.
 //
-// Validates Requirements 4.4, 4.5, 4.6 against sequencer::OverloadDetector:
+// Validates against sequencer::OverloadDetector:
 //   - 4.4: current and maximum backlog are tracked and exposed.
 //   - 4.6: a backlog that stays non-empty for ONE BEAT of monotonic time latches
 //     a sustained-overload signal (the caller then enters Timing Fault); a

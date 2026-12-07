@@ -249,7 +249,7 @@ namespace commands {
 
     CommandMessage receiveCommandInto(sequencer::PatternSnapshot& snapshot) {
         // Allocation-free sibling of receiveCommand() for the core1 timing path
-        // (task 6.4, Req 7.9): identical FIFO decode, but multiword payloads land
+        //: identical FIFO decode, but multiword payloads land
         // in the reused `snapshot` instead of the heap-backed vector members. The
         // returned message carries only scalar fields; its vectors stay empty.
         commands::CommandMessage msg;
@@ -325,7 +325,7 @@ namespace commands {
             }
         } else if (msg.cmd == Command::GEN_PARAMS_SET) {
             // Fixed 8-word payload decoded into the snapshot's GenerationParameters
-            // (task 10.4). Allocation-free: a POD copy into the reused snapshot.
+            // Allocation-free: a POD copy into the reused snapshot.
             snapshot.setGenerationParameters(decodeGenParamsPayload());
         }
         return msg;

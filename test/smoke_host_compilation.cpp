@@ -77,13 +77,13 @@ bool verifyExactTickBoundary(uint16_t bpm) {
     const uint64_t base = 0xFFFFFFFFULL - 1000ULL;  // clock value captured at play()
     const uint64_t tickDurationUs = 60ULL * 1000ULL * 1000ULL / (bpm * 24ULL);
     // Exact rational deadline of logical tick n (the timeline carries the
-    // division remainder so it is drift-free, task 3.2 / Req 1.5):
+    // division remainder so it is drift-free):
     //   deadline(n) = base + floor(n * 60e6 / (bpm * PPQN))
     const auto deadline = [&](uint64_t n) -> uint64_t {
         return base + (n * 60ULL * 1000ULL * 1000ULL) / (bpm * 24ULL);
     };
 
-    // Unified MIDI Clock Output (task 4.1): PLAY emits exactly one Start and no
+    // Unified MIDI Clock Output: PLAY emits exactly one Start and no
     // Clock yet (Clock bytes are emitted per serviced tick, below).
     if (!expectBytes(recording.record(), {sequencer::midi::SystemRealTimeMessage::START},
                      bpm, "play")) {
@@ -122,7 +122,7 @@ bool verifyExactTickBoundary(uint16_t bpm) {
     // Service the second tick deliberately late (past its exact deadline).
     // Current behavior still processes exactly one tick, and advances from the
     // ideal deadline rather than rebasing the phase to the late observation
-    // time. The falling edge releases the recorded onset note (task 2.4). A
+    // time. The falling edge releases the recorded onset note. A
     // Clock byte precedes it.
     constexpr uint64_t lateByUs = 500;
     clock.setMicros(deadline(2) + lateByUs);

@@ -1,4 +1,4 @@
-// Instruments task 2.2 -- RouteTable and removePatternBit (design section 1).
+// -- RouteTable and removePatternBit (design section 1).
 //
 // Validates: the boot default equals the pre-Instrument behaviour; set() keeps the transposed
 // routes[] consistent with patterns[]; removePatternBit equals a brute-force reference for every

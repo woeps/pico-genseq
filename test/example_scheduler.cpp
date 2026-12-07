@@ -1,6 +1,6 @@
 // Scheduler::service(now).
 //
-// Validates Requirements 3.1-3.8 against sequencer::Scheduler:
+// Validates against sequencer::Scheduler:
 //   - 5.1 (3.1-3.3): every serviced tick carries its INTENDED deadline timestamp
 //     (not the observation time); SAFETY work runs first every call; per-service
 //     work is BOUNDED by a documented tick budget, surplus reported not burst.

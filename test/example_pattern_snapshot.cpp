@@ -1,6 +1,6 @@
 // Fixed-capacity Pattern snapshot.
 //
-// Validates Requirements 7.4, 7.9, 7.10 against sequencer::PatternSnapshot: the
+// Validates against sequencer::PatternSnapshot: the
 // allocation-free container core1 decodes a command's gate/pitch/velocity
 // material INTO (reused in place) so the receive->apply path performs no
 // steady-state heap allocation and keeps a documented fixed memory footprint.
@@ -68,7 +68,7 @@ void test_pitch_velocity() {
 }
 
 // clear() resets the reused buffer: one instance serves many commands with no
-// reallocation (the allocation-free discipline, Req 7.9).
+// reallocation (the allocation-free discipline).
 void test_clear_reuse() {
     PatternSnapshot s;
     s.target = common::PatternId(2, 5);

@@ -1,6 +1,6 @@
 // Fixed-capacity CommandInbox.
 //
-// Validates Requirements 7.1-7.4, 7.8, 6.9 against sequencer::CommandInboxT:
+// Validates against sequencer::CommandInboxT:
 //   - 6.1 (7.1-7.3): single-producer/single-consumer ring; a complete command is
 //     published in one slot, so the consumer never blocks for payload words;
 //     tryPush/tryPop never block and the ring is fixed-capacity (full is refused,

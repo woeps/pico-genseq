@@ -1,13 +1,12 @@
 // Property 1: byte-stream order and value preservation through IMidiOutput
 //
-// Validates: Requirements 1.4, 2.4, 5.2.
 //
 // Property 1 (design.md "Correctness Properties"): For any finite sequence of MIDI bytes
 // written one at a time through an IMidiOutput reference into a recording implementation, the
 // recorded sequence equals the written sequence exactly — same length, same values, same
 // order, with no byte dropped, duplicated, altered, or reordered. The single-byte case
 // establishes that a write through the base reference dispatches exactly that one byte to the
-// concrete implementation (Req 1.4).
+// concrete implementation.
 //
 // -------------------------------------------------------------------------------------------
 // Shared test-runner arrangement (see test/test_main.cpp):
@@ -41,7 +40,7 @@ bool runProperty1() {
         "exactly — same length, values, and order, nothing dropped/duplicated/altered/reordered",
         [](const std::vector<uint8_t>& input) {
             RecordingMidiOutput recording;
-            // Bind through the BASE reference to exercise polymorphic dispatch (Req 1.4).
+            // Bind through the BASE reference to exercise polymorphic dispatch.
             sequencer::IMidiOutput& out = recording;
 
             for (uint8_t byte : input) {
@@ -52,7 +51,7 @@ bool runProperty1() {
             RC_ASSERT(recording.record() == input);
         });
 
-    // --- Property 1 (single-byte dispatch): Req 1.4 -------------------------------------
+    // --- Property 1 (single-byte dispatch): -------------------------------------
     // A single write through the base reference dispatches exactly that one byte to the
     // concrete implementation: the record has size 1 and holds the written value.
     ok &= rc::check(

@@ -1,11 +1,11 @@
 // Snapshot + save-coordination tests.
 //
-// Validates Requirements 8.1-8.9 across the save path (SaveSnapshot + SaveService
+// Validates across the save path (SaveSnapshot + SaveService
 // + RecordStore over the in-memory FakeFlashStore), covering the coordination
 // cases 8.2's example does not: the draft/working/pending distinctions, mutation
 // after capture, a transactional (A/B) failure preserving the previous record,
 // and — crucially — that UNSAFE coordination performs ZERO destructive writes
-// (Req 8.8: a save that cannot establish a safe write condition fails without a
+// (a save that cannot establish a safe write condition fails without a
 // destructive storage write).
 //
 // Standalone example (own main(), no RapidCheck); built unconditionally; excluded from glob.

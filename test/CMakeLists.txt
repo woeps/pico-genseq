@@ -33,7 +33,7 @@ enable_testing()
 # support these sanitizers; a toolchain that does not will simply reject the
 # flags at configure/compile time, which is the signal to build without them.
 # ---------------------------------------------------------------------------
-option(GENSEQ_SANITIZE "Build host tests with ASan + UBSan (task 12.1)" OFF)
+option(GENSEQ_SANITIZE "Build host tests with ASan + UBSan" OFF)
 if(GENSEQ_SANITIZE)
     message(STATUS "GENSEQ_SANITIZE=ON: building with -fsanitize=address,undefined")
     add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -g)
@@ -128,7 +128,7 @@ set(EMISSION_INCLUDE_DIRS
 )
 
 # A static library carrying the emission logic. Building this at all is the
-# host-compilation smoke check (Req 5.5): it proves the sequencer emission TU
+# host-compilation smoke check: it proves the sequencer emission TU
 # compiles with zero Pico SDK libraries.
 add_library(genseq_emission STATIC ${EMISSION_SOURCES})
 target_include_directories(genseq_emission PUBLIC ${EMISSION_INCLUDE_DIRS})
@@ -137,7 +137,6 @@ target_include_directories(genseq_emission PUBLIC ${EMISSION_INCLUDE_DIRS})
 
 # ---------------------------------------------------------------------------
 # Persistence codec + manager: the SDK-free persistence translation units
-# (task 8.2).
 #
 # Compiled host-side:
 #   - src/persistence/SaveRecord.cpp         (pure codec: serialize/deserialize/crc32)
@@ -184,9 +183,9 @@ target_include_directories(genseq_persistence PUBLIC ${PERSISTENCE_INCLUDE_DIRS}
 # Pure host build: links NONE of the Pico SDK libraries.
 
 # ---------------------------------------------------------------------------
-# Example test: destruction through the base interface (task 2.3).
+# Example test: destruction through the base interface.
 #
-# A standalone example (not property-based) validating Requirement 1.2: deleting
+# A standalone example (not property-based) validating: deleting
 # a derived IMidiOutput through an IMidiOutput* base pointer runs the derived
 # destructor. It includes only the SDK-free IMidiOutput.h and links no Pico SDK
 # libraries and no RapidCheck, so it builds host-side unconditionally.
@@ -201,9 +200,9 @@ target_include_directories(genseq_example_destruction PRIVATE ${EMISSION_INCLUDE
 add_test(NAME genseq_example_destruction COMMAND genseq_example_destruction)
 
 # ---------------------------------------------------------------------------
-# Example test: Save_Record header layout (task 2.7).
+# Example test: Save_Record header layout.
 #
-# A standalone example (not property-based) validating Requirement 3.1: a
+# A standalone example (not property-based) validating: a
 # serialized Save_Record begins with the fixed 12-byte header (magic {'G','S'},
 # version 1, reserved 0, little-endian payloadLength, little-endian crc32) with
 # the payload starting at offset HEADER_SIZE.
@@ -229,9 +228,9 @@ target_link_libraries(genseq_example_header_layout PRIVATE genseq_persistence)
 add_test(NAME genseq_example_header_layout COMMAND genseq_example_header_layout)
 
 # ---------------------------------------------------------------------------
-# Example test: FlashResult -> SaveOutcome mapping (task 3.8).
+# Example test: FlashResult -> SaveOutcome mapping.
 #
-# A standalone example (not property-based) validating Requirements 4.7 and 4.8:
+# A standalone example (not property-based) validating:
 # PersistenceManager::save maps the underlying IFlashStore result onto a
 # SaveOutcome — an OK write -> SUCCESS; each injected flash failure
 # (ERASE_FAILED / PROGRAM_FAILED / VERIFY_MISMATCH) -> FAIL_FLASH; and an
@@ -291,12 +290,12 @@ target_link_libraries(genseq_example_boot_banner_policy PRIVATE genseq_persisten
 add_test(NAME genseq_example_boot_banner_policy COMMAND genseq_example_boot_banner_policy)
 
 # ---------------------------------------------------------------------------
-# Example test: banner distinctness + FlashResult -> SaveOutcome mapping (task 7.4).
+# Example test: banner distinctness + FlashResult -> SaveOutcome mapping.
 #
-# A standalone example (not property-based) validating Requirements 4.7, 4.8, 6.7, 7.2:
+# A standalone example (not property-based) validating:
 #   - Part 1 (7.2, 6.7): ui::state::SaveBanner SUCCESS / FAILURE / NOT_LOADED are mutually
 #     distinct enum values (and distinct from NONE) — the host-testable proxy for "distinct
-#     success / failure / not-loaded indications". HARDWARE DEVIATION: task 7.3 presents the
+#     success / failure / not-loaded indications". HARDWARE DEVIATION: presents the
 #     banners as distinct LED-matrix COLORS (no LCD is wired), so the concrete color
 #     distinctness is asserted on-target; this host check guarantees the three enum states the
 #     UI switches on are distinct so that color mapping is well-defined.
@@ -326,9 +325,9 @@ target_link_libraries(genseq_example_banner_mapping PRIVATE genseq_persistence)
 add_test(NAME genseq_example_banner_mapping COMMAND genseq_example_banner_mapping)
 
 # ---------------------------------------------------------------------------
-# Example test: exactly-once core1 launch guard (task 4.3).
+# Example test: exactly-once core1 launch guard.
 #
-# A standalone example (not property-based) validating Requirement 4.4: repeated
+# A standalone example (not property-based) validating: repeated
 # invocation of createSequencerTask launches core1 exactly once and does not
 # construct a second Sequencer/UartMidiOutput.
 #
@@ -355,10 +354,10 @@ target_link_libraries(genseq_example_launch_guard PRIVATE genseq_emission)
 add_test(NAME genseq_example_launch_guard COMMAND genseq_example_launch_guard)
 
 # ---------------------------------------------------------------------------
-# Smoke test: host compilation with zero Pico SDK libraries (task 6.4).
+# Smoke test: host compilation with zero Pico SDK libraries.
 #
 # An EXPLICIT, self-documenting host-compilation smoke check validating Requirements
-# 1.3, 3.2, 5.1, 5.5. Per the design's Testing Strategy ("Smoke (Req 1.3, 3.2, 5.1, 5.5)"),
+# 1.3, 3.2, 5.1, 5.5. Per the design's Testing Strategy ("Smoke"),
 # the build succeeding with zero errors IS the check.
 #
 # The smoke TU (test/smoke_host_compilation.cpp) #includes IMidiOutput.h standalone (proving
@@ -381,7 +380,7 @@ target_link_libraries(genseq_smoke_host_compilation PRIVATE genseq_emission)
 add_test(NAME genseq_smoke_host_compilation COMMAND genseq_smoke_host_compilation)
 
 # ---------------------------------------------------------------------------
-# Reducer property test: non-CTRL S routes to the active view (task 6.4).
+# Reducer property test: non-CTRL S routes to the active view.
 #
 # Property 7 (persist-settings): for any modifier bitmask WITHOUT the CTRL bit,
 # a KEY_PRESSED S is delegated to the active view and never requests a save.
@@ -402,9 +401,9 @@ add_test(NAME genseq_smoke_host_compilation COMMAND genseq_smoke_host_compilatio
 set(REDUCER_PROPERTY7_SRC "${TEST_DIR}/property7_s_routing.cpp")
 
 # ---------------------------------------------------------------------------
-# Example test: Ctrl+S recognition and debounce intent (task 6.5).
+# Example test: Ctrl+S recognition and debounce intent.
 #
-# A standalone example (not property-based) validating Requirements 1.1, 1.2, 1.4:
+# A standalone example (not property-based) validating:
 # reduce() recognizes the Ctrl+S Save_Combo and consumes it GLOBALLY (sets
 # saveRequested, does NOT route to the active view); plain S (no CTRL) still routes
 # to the view and requests no save; and a second Ctrl+S while a save is already
@@ -441,9 +440,9 @@ target_link_libraries(genseq_example_save_combo PRIVATE genseq_emission)
 add_test(NAME genseq_example_save_combo COMMAND genseq_example_save_combo)
 
 # ---------------------------------------------------------------------------
-# Example test: canonical MIDI channel conversion and validation (task 2.1).
+# Example test: canonical MIDI channel conversion and validation.
 #
-# A standalone example (not property-based) validating Requirements 5.1 and 5.9:
+# A standalone example (not property-based) validating:
 # one canonical internal protocol channel (0..15) covering all 16 channels with
 # no aliases, lossless 1..16 user-channel conversion, removal of the old channel
 # 0/1 alias, and common::Pattern's canonical-channel accessor.
@@ -462,9 +461,9 @@ target_link_libraries(genseq_example_canonical_channel PRIVATE genseq_emission)
 add_test(NAME genseq_example_canonical_channel COMMAND genseq_example_canonical_channel)
 
 # ---------------------------------------------------------------------------
-# Example test: supported Time Signature ranges (task 3.1).
+# Example test: supported Time Signature ranges.
 #
-# A standalone example (not property-based) validating Requirements 1.3 and 1.7:
+# A standalone example (not property-based) validating:
 # bounded numerator (1..32) and the power-of-two denominator set {1,2,4,8,16,32}
 # whose every member divides 96 exactly at PPQN 24, exact beat/bar tick
 # derivation, and rejection (not rounding) of unsupported values.
@@ -482,9 +481,9 @@ target_link_libraries(genseq_example_time_signature PRIVATE genseq_emission)
 add_test(NAME genseq_example_time_signature COMMAND genseq_example_time_signature)
 
 # ---------------------------------------------------------------------------
-# Example test: stable PatternId runtime identity (task 2.2).
+# Example test: stable PatternId runtime identity.
 #
-# A standalone example (not property-based) validating Requirements 5.1, 6.9,
+# A standalone example (not property-based) validating ,
 # 7.8: a PatternId stays stable when another pattern is removed/reordered, a
 # reused slot gets a higher generation so a stale reference is rejected, and the
 # allocator is fixed-capacity and allocation-free.
@@ -501,7 +500,7 @@ target_include_directories(genseq_example_pattern_id PRIVATE ${EMISSION_INCLUDE_
 target_link_libraries(genseq_example_pattern_id PRIVATE genseq_emission)
 add_test(NAME genseq_example_pattern_id COMMAND genseq_example_pattern_id)
 
-# Instrument routing model (instruments task 2.2): RouteTable and removePatternBit.
+# Instrument routing model: RouteTable and removePatternBit.
 set(EXAMPLE_ROUTE_TABLE_SRC "${TEST_DIR}/example_route_table.cpp")
 add_executable(genseq_example_route_table "${EXAMPLE_ROUTE_TABLE_SRC}")
 target_include_directories(genseq_example_route_table PRIVATE ${EMISSION_INCLUDE_DIRS})
@@ -512,9 +511,9 @@ add_test(NAME genseq_example_route_table COMMAND genseq_example_route_table)
 # Example test: GenerationParameters value object.
 #
 # A standalone example (not property-based) validating the behavior-preserving
-# default contract (Requirements 1.5, 2.3, 3.3): a default-constructed value
+# default contract: a default-constructed value
 # reports isDefault(), each single non-default field flips it false, and the
-# STEP_PROB_INHERIT sentinel is distinct from an explicit 100/0 (Req 9.5).
+# STEP_PROB_INHERIT sentinel is distinct from an explicit 100/0.
 #
 # It includes only the SDK-free header-only common/GenerationParameters.h; links
 # genseq_emission for consistency with the sibling examples (no symbols actually
@@ -531,7 +530,7 @@ add_test(NAME genseq_example_generation_parameters COMMAND genseq_example_genera
 # ---------------------------------------------------------------------------
 # Example test: scale model library.
 #
-# A standalone example validating Requirements 1.1, 1.2, 1.3, 1.6: membership for
+# A standalone example validating: membership for
 # major/natural-minor across roots, chromatic passes everything, each
 # quantization mode over out-of-scale inputs, octave behavior, and SKIP
 # suppression. Links genseq_emission for the real common/Scale.cpp. Own main(),
@@ -574,9 +573,9 @@ target_link_libraries(genseq_example_stream_coupling PRIVATE genseq_emission)
 add_test(NAME genseq_example_stream_coupling COMMAND genseq_example_stream_coupling)
 
 # ---------------------------------------------------------------------------
-# Example test: centralized NoteLifecycle (task 2.3).
+# Example test: centralized NoteLifecycle.
 #
-# A standalone example validating Requirements 5.1-5.5, 5.8: ownership recorded
+# A standalone example validating: ownership recorded
 # at onset, release by recorded identity, overlapping-pattern retrigger with an
 # aggregate refcount (final note-off only when the last owner releases),
 # monophonic replacement, and releaseAll/panic leaving zero per-pattern AND
@@ -595,9 +594,9 @@ target_link_libraries(genseq_example_note_lifecycle PRIVATE genseq_emission)
 add_test(NAME genseq_example_note_lifecycle COMMAND genseq_example_note_lifecycle)
 
 # ---------------------------------------------------------------------------
-# Example test: TransportTimeline (task 3.2).
+# Example test: TransportTimeline.
 #
-# A standalone example validating Requirements 1.1-1.5: start() establishes the
+# A standalone example validating: start() establishes the
 # timeline, beat/bar boundaries derive from the tick index and meter, long-run
 # tick timestamps are drift-free (carried remainder, checked against an exact
 # rational reference across BPMs), a mid-run BPM change preserves tick index and
@@ -616,7 +615,6 @@ add_test(NAME genseq_example_transport_timeline COMMAND genseq_example_transport
 
 # ---------------------------------------------------------------------------
 # Example test: Sequencer integration of NoteLifecycle + TransportTimeline
-# (tasks 2.4, 2.5, 3.3, 4.1).
 #
 # Drives the REAL Sequencer through its public API with a FakeMonotonicClock to
 # validate the wave-3 hot-path wiring: falling edges release the recorded onset
@@ -636,7 +634,7 @@ target_link_libraries(genseq_example_sequencer_integration PRIVATE genseq_emissi
 add_test(NAME genseq_example_sequencer_integration COMMAND genseq_example_sequencer_integration)
 
 # Golden MIDI stream: fingerprint of the
-# per-pattern-sets emission, which the set-library refactor must reproduce (Req 9.1).
+# per-pattern-sets emission, which the set-library refactor must reproduce.
 set(EXAMPLE_GOLDEN_STREAM_SRC "${TEST_DIR}/example_golden_stream.cpp")
 set(EXAMPLE_SET_LIBRARY_SRC "${TEST_DIR}/example_set_library.cpp")
 set(EXAMPLE_SET_PERSISTENCE_SRC "${TEST_DIR}/example_set_persistence.cpp")
@@ -661,7 +659,7 @@ target_link_libraries(genseq_example_batch_framing PRIVATE genseq_emission)
 add_test(NAME genseq_example_batch_framing COMMAND genseq_example_batch_framing)
 
 # ---------------------------------------------------------------------------
-# Example test: allocation-free core1 command path (task 6.4).
+# Example test: allocation-free core1 command path.
 #
 # Proves Sequencer::processCommand(msg, snapshot) — the application half of the
 # core1 cut-over to commands::receiveCommandInto — is behaviorally equivalent to
@@ -676,7 +674,7 @@ target_link_libraries(genseq_example_command_snapshot_path PRIVATE genseq_emissi
 add_test(NAME genseq_example_command_snapshot_path COMMAND genseq_example_command_snapshot_path)
 
 # ---------------------------------------------------------------------------
-# Example test: steady-state zero-allocation gate (task 12.2 / Req 7.9).
+# Example test: steady-state zero-allocation gate.
 #
 # Overrides global operator new to count allocations and asserts the per-tick
 # scheduling+emission path and the allocation-free command-decode path perform
@@ -691,9 +689,9 @@ target_link_libraries(genseq_example_steady_state_allocation PRIVATE genseq_emis
 add_test(NAME genseq_example_steady_state_allocation COMMAND genseq_example_steady_state_allocation)
 
 # ---------------------------------------------------------------------------
-# Example test: fixed-capacity MIDI event queue (task 4.2).
+# Example test: fixed-capacity MIDI event queue.
 #
-# A standalone example validating Requirements 4.1, 4.2, 4.5, 4.7: deterministic
+# A standalone example validating: deterministic
 # coincident ordering (timestamp, class priority, PatternId), real-time priority,
 # fixed capacity with no growth, and reserved safety capacity (ordinary events
 # refused into the reserve; a full-queue safety event reports DirectRequired).
@@ -710,9 +708,9 @@ target_link_libraries(genseq_example_midi_event_queue PRIVATE genseq_emission)
 add_test(NAME genseq_example_midi_event_queue COMMAND genseq_example_midi_event_queue)
 
 # ---------------------------------------------------------------------------
-# Example test: Scheduler::service(now) front end (task 5.1).
+# Example test: Scheduler::service(now) front end.
 #
-# A standalone example validating Requirements 3.1, 3.2, 3.3: every serviced tick
+# A standalone example validating: every serviced tick
 # carries its intended (deadline) timestamp independent of the observation time,
 # immediate safety work runs first on every call, and the per-service work is
 # bounded by a documented tick budget (surplus overdue ticks reported, not
@@ -730,9 +728,9 @@ target_link_libraries(genseq_example_scheduler PRIVATE genseq_emission)
 add_test(NAME genseq_example_scheduler COMMAND genseq_example_scheduler)
 
 # ---------------------------------------------------------------------------
-# Example test: output overload detection (task 4.3).
+# Example test: output overload detection.
 #
-# A standalone example validating Requirements 4.4, 4.5, 4.6: current/max backlog
+# A standalone example validating: current/max backlog
 # accounting, a backlog sustained for one beat of monotonic time latching a
 # sustained-overload signal, and a transient backlog that drains before one beat
 # NOT latching. OverloadDetector.h is header-only and SDK-free.
@@ -745,9 +743,9 @@ target_link_libraries(genseq_example_overload_detector PRIVATE genseq_emission)
 add_test(NAME genseq_example_overload_detector COMMAND genseq_example_overload_detector)
 
 # ---------------------------------------------------------------------------
-# Example test: fixed-capacity CommandInbox + sequence IDs/acks (tasks 6.1, 6.2).
+# Example test: fixed-capacity CommandInbox + sequence IDs/acks.
 #
-# A standalone example validating Requirements 7.1-7.4, 7.8, 6.9: single-producer/
+# A standalone example validating: single-producer/
 # single-consumer ring with complete-slot publish (no payload-word blocking),
 # fixed capacity (full refused, not grown), bounded drain, monotonic sequence IDs
 # with Accepted/Applied/Rejected ack status, and stale-generation rejection
@@ -761,7 +759,7 @@ target_link_libraries(genseq_example_command_inbox PRIVATE genseq_emission)
 add_test(NAME genseq_example_command_inbox COMMAND genseq_example_command_inbox)
 
 # ---------------------------------------------------------------------------
-# Example test: fake-clock scheduler + fault integration (task 5.4).
+# Example test: fake-clock scheduler + fault integration.
 #
 # Drives the REAL Sequencer across the three lateness regimes: under one beat
 # (reconcile, no catch-up burst, no fault), at/beyond one beat (fail closed:
@@ -776,7 +774,7 @@ target_link_libraries(genseq_example_scheduler_fault PRIVATE genseq_emission)
 add_test(NAME genseq_example_scheduler_fault COMMAND genseq_example_scheduler_fault)
 
 # ---------------------------------------------------------------------------
-# Example test: fixed-capacity Pattern snapshot (task 6.4).
+# Example test: fixed-capacity Pattern snapshot.
 #
 # Validates the allocation-free container core1 decodes commands into: gate
 # bitset round-trip, count clamping at protocol caps, pitch/velocity round-trip,
@@ -790,7 +788,7 @@ target_link_libraries(genseq_example_pattern_snapshot PRIVATE genseq_emission)
 add_test(NAME genseq_example_pattern_snapshot COMMAND genseq_example_pattern_snapshot)
 
 # ---------------------------------------------------------------------------
-# Example test: TimingPolicy + effective-tick resolution (task 7.1).
+# Example test: TimingPolicy + effective-tick resolution.
 #
 # Validates Immediate/Next Beat/Next Bar resolution against the Transport
 # Timeline across meters, the on-boundary -> next-boundary convention, and isDue.
@@ -804,9 +802,9 @@ target_link_libraries(genseq_example_timing_policy PRIVATE genseq_emission)
 add_test(NAME genseq_example_timing_policy COMMAND genseq_example_timing_policy)
 
 # ---------------------------------------------------------------------------
-# Example test: Save Snapshot semantics (task 8.1).
+# Example test: Save Snapshot semantics.
 #
-# Validates Requirements 8.1-8.4: capture() takes an immutable by-value copy of
+# Validates: capture() takes an immutable by-value copy of
 # accepted Working State; a later edit to the live state cannot mutate the
 # in-progress snapshot; accepted (pending-application) changes are included and
 # unkept drafts excluded (via what the caller passes). SaveSnapshot.h +
@@ -823,9 +821,9 @@ target_link_libraries(genseq_example_save_snapshot PRIVATE genseq_emission)
 add_test(NAME genseq_example_save_snapshot COMMAND genseq_example_save_snapshot)
 
 # ---------------------------------------------------------------------------
-# Example test: atomic Pattern snapshot application (task 7.4).
+# Example test: atomic Pattern snapshot application.
 #
-# Validates Requirements 5.7, 6.8, 7.1: the complete gate/pitch/velocity material
+# Validates: the complete gate/pitch/velocity material
 # is swapped atomically; a sounding note (owned by NoteLifecycle) survives; the
 # release uses the recorded onset. Header-only applier; links genseq_emission for
 # common::Pattern + the sets.
@@ -838,9 +836,9 @@ target_link_libraries(genseq_example_pattern_snapshot_apply PRIVATE genseq_emiss
 add_test(NAME genseq_example_pattern_snapshot_apply COMMAND genseq_example_pattern_snapshot_apply)
 
 # ---------------------------------------------------------------------------
-# Example test: bounded nonblocking save service (task 8.2).
+# Example test: bounded nonblocking save service.
 #
-# Validates Requirements 8.5-8.9: begin/pump/terminal state machine over the
+# Validates: begin/pump/terminal state machine over the
 # in-memory FakeFlashStore, distinct SUCCESS/FAIL outcomes, snapshot immutability
 # across post-begin edits, no overlapping saves, and the UI/input service-gap
 # metric. Links genseq_persistence (serialize/manager); SaveService/SaveSnapshot
@@ -858,9 +856,9 @@ target_link_libraries(genseq_example_save_service PRIVATE genseq_persistence)
 add_test(NAME genseq_example_save_service COMMAND genseq_example_save_service)
 
 # ---------------------------------------------------------------------------
-# Example test: distinct latched Timing Fault UI state (task 11.1).
+# Example test: distinct latched Timing Fault UI state.
 #
-# Validates Requirements 10.3, 10.4, 10.7: the latched fault indicator is
+# Validates: the latched fault indicator is
 # distinct from the SaveBanner feedback, preserves Working State, is cleared only
 # explicitly, and retains a machine-readable cause. ui/state/UIState.h is
 # header-only (depends only on the header-only common::PlayingOrder enum).
@@ -877,9 +875,9 @@ target_link_libraries(genseq_example_fault_ui_state PRIVATE genseq_emission)
 add_test(NAME genseq_example_fault_ui_state COMMAND genseq_example_fault_ui_state)
 
 # ---------------------------------------------------------------------------
-# Example test: backend-neutral A/B record store (task 10.1).
+# Example test: backend-neutral A/B record store.
 #
-# Validates Req 9.1 + the A/B transactional shape for 9.6/9.7: commit alternates
+# Validates + the A/B transactional shape for 9.6/9.7: commit alternates
 # slots and bumps generation; load selects the newest valid committed record; a
 # failed/interrupted commit preserves the previous record; capacity guard. Links
 # genseq_persistence (serialize/deserialize) + the in-memory FakeFlashStore.
@@ -896,7 +894,7 @@ target_link_libraries(genseq_example_record_store PRIVATE genseq_persistence)
 add_test(NAME genseq_example_record_store COMMAND genseq_example_record_store)
 
 # ---------------------------------------------------------------------------
-# Example test: MB85RS2MTA FRAM driver protocol (task 9.3 prep).
+# Example test: MB85RS2MTA FRAM driver protocol (prep).
 #
 # Proves the SDK-free Mb85rsFram IFlashStore driver against a host device model
 # (FakeFramSpi): round-trip, 3-byte addressing beyond 64 KB, WREN sequencing,
@@ -914,9 +912,9 @@ target_link_libraries(genseq_example_fram_driver PRIVATE genseq_persistence)
 add_test(NAME genseq_example_fram_driver COMMAND genseq_example_fram_driver)
 
 # ---------------------------------------------------------------------------
-# Example test: persistent fault indication + explicit-Play ack (tasks 11.2/11.3).
+# Example test: persistent fault indication + explicit-Play ack.
 #
-# Validates Req 10.4/10.5/10.6: the fault matrix color is distinct and takes
+# Validates: the fault matrix color is distinct and takes
 # precedence, does not auto-dismiss, and an explicit Play clears the latch (only
 # then). ui/state/FaultIndication.h + UIState.h are header-only.
 # ---------------------------------------------------------------------------
@@ -932,9 +930,9 @@ target_link_libraries(genseq_example_fault_indication PRIVATE genseq_emission)
 add_test(NAME genseq_example_fault_indication COMMAND genseq_example_fault_indication)
 
 # ---------------------------------------------------------------------------
-# Example test: snapshot + save-coordination (task 8.3).
+# Example test: snapshot + save-coordination.
 #
-# Validates Req 8.1-8.9: draft/working/pending distinctions, mutation after
+# Validates: draft/working/pending distinctions, mutation after
 # capture, a transactional A/B failure preserving the previous record, and that
 # unsafe coordination (capacity/injected failure) performs ZERO destructive
 # writes. Links genseq_persistence + the in-memory FakeFlashStore.
@@ -953,7 +951,7 @@ add_test(NAME genseq_example_save_coordination COMMAND genseq_example_save_coord
 # ---------------------------------------------------------------------------
 # Property-test executable.
 #
-# The property tests (task 6.3+) live in test/*.cpp. They are auto-discovered
+# The property tests (+) live in test/*.cpp. They are auto-discovered
 # via glob so 6.3 can simply drop in its .cpp. Only built when RapidCheck is
 # available.
 # ---------------------------------------------------------------------------
@@ -981,24 +979,24 @@ if(RAPIDCHECK_AVAILABLE)
     # The boot-banner policy example is its own dedicated target with its own
     # main(); exclude it so the shared runner keeps a single main().
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_BOOT_BANNER_POLICY_SRC}")
-    # The banner-mapping example (task 7.4) is its own dedicated target with its
+    # The banner-mapping example is its own dedicated target with its
     # own main(); exclude it so the shared runner keeps a single main().
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_BANNER_MAPPING_SRC}")
     # The reducer property test is its own dedicated target with its own main()
     # (it compiles Reducer.cpp + commands:: seams); exclude it from the shared
     # runner so the two main()s do not collide.
     list(REMOVE_ITEM TEST_SOURCES "${REDUCER_PROPERTY7_SRC}")
-    # The Ctrl+S example (task 6.5) is its own dedicated example target with its
+    # The Ctrl+S example is its own dedicated example target with its
     # own main() (it compiles Reducer.cpp + commands:: seams); exclude it from the
     # shared runner so the two main()s do not collide.
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_SAVE_COMBO_SRC}")
-    # The canonical-channel example (task 2.1) is its own dedicated target with
+    # The canonical-channel example is its own dedicated target with
     # its own main(); exclude it from the shared runner.
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_CANONICAL_CHANNEL_SRC}")
-    # The time-signature example (task 3.1) is its own dedicated target with its
+    # The time-signature example is its own dedicated target with its
     # own main(); exclude it from the shared runner.
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_TIME_SIGNATURE_SRC}")
-    # The pattern-id example (task 2.2) is its own dedicated target with its own
+    # The pattern-id example is its own dedicated target with its own
     # main(); exclude it from the shared runner.
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_PATTERN_ID_SRC}")
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_ROUTE_TABLE_SRC}")
@@ -1020,7 +1018,7 @@ if(RAPIDCHECK_AVAILABLE)
     # compiles Reducer.cpp + its own main(); exclude it from the shared runner.
     set(EXAMPLE_VELOCITY_GENPARAMS_VIEW_SRC "${TEST_DIR}/example_velocity_genparams_view.cpp")
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_VELOCITY_GENPARAMS_VIEW_SRC}")
-    # The GEN_PARAMS_SET FIFO round-trip (task 10.4) compiles command.cpp with a
+    # The GEN_PARAMS_SET FIFO round-trip compiles command.cpp with a
     # std::queue FIFO double + its own main(); exclude it from the shared runner.
     set(EXAMPLE_GENPARAMS_FIFO_SRC "${TEST_DIR}/example_genparams_fifo.cpp")
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_GENPARAMS_FIFO_SRC}")
@@ -1034,7 +1032,7 @@ if(RAPIDCHECK_AVAILABLE)
     # dedicated targets with their own main(); exclude them from the shared runner.
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_NOTE_LIFECYCLE_SRC}")
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_TRANSPORT_TIMELINE_SRC}")
-    # The Sequencer integration example (tasks 2.4/2.5/3.3/4.1) is its own target
+    # The Sequencer integration example is its own target
     # with its own main(); exclude it from the shared runner.
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_SEQUENCER_INTEGRATION_SRC}")
     # The allocation-free command-path example (6.4) is its own target with its
@@ -1072,7 +1070,7 @@ if(RAPIDCHECK_AVAILABLE)
 
     if(NOT TEST_SOURCES)
         message(STATUS
-            "No test/*.cpp sources found yet (task 6.3 adds them). Property-test "
+            "No test/*.cpp sources found yet (adds them). Property-test "
             "executable will be created once test sources exist.")
     else()
         add_executable(genseq_property_tests ${TEST_SOURCES})
@@ -1083,13 +1081,13 @@ if(RAPIDCHECK_AVAILABLE)
         )
         # Link the persistence codec/manager alongside the emission logic so any
         # persistence property/example tests dropped into test/*.cpp (and their
-        # test/persistence/FakeFlashStore.h) compile and link (task 8.2).
+        # test/persistence/FakeFlashStore.h) compile and link.
         target_link_libraries(genseq_property_tests PRIVATE genseq_emission genseq_persistence rapidcheck)
 
         add_test(NAME genseq_property_tests COMMAND genseq_property_tests)
     endif()
 
-    # Dedicated reducer property-test target (task 6.4). Compiles the real
+    # Dedicated reducer property-test target. Compiles the real
     # Reducer.cpp host-side alongside the test TU (which supplies host-safe
     # commands:: seams and its own main()); links genseq_emission for common/*
     # and rapidcheck for the property runner.
@@ -1110,7 +1108,7 @@ endif()
 
 # ---------------------------------------------------------------------------
 # Example test: PitchSet scale controls + membership cue (generative-engine-
-# expansion task 8.3). Compiles the real Reducer.cpp + PersistMapping.cpp with
+# expansion). Compiles the real Reducer.cpp + PersistMapping.cpp with
 # host-safe commands:: seam stubs; links genseq_emission for common::scale and
 # the enums. Own main(), standalone target (NOT in the shared glob).
 # ---------------------------------------------------------------------------
@@ -1153,8 +1151,8 @@ target_link_libraries(genseq_example_gateset_grid_view PRIVATE genseq_emission)
 add_test(NAME genseq_example_gateset_grid_view COMMAND genseq_example_gateset_grid_view)
 
 # ---------------------------------------------------------------------------
-# Example test: VelocitySet gen-params + R10 control map (generative-engine-
-# expansion task 10). Compiles Reducer.cpp + PersistMapping.cpp with host-safe
+# Example test: VelocitySet gen-params + control map (generative-engine-
+# expansion). Compiles Reducer.cpp + PersistMapping.cpp with host-safe
 # commands:: seam stubs; links genseq_emission. Own main().
 # ---------------------------------------------------------------------------
 add_executable(genseq_example_velocity_genparams_view
@@ -1192,7 +1190,7 @@ target_include_directories(genseq_example_set_library PRIVATE
 target_link_libraries(genseq_example_set_library PRIVATE genseq_emission)
 add_test(NAME genseq_example_set_library COMMAND genseq_example_set_library)
 
-# Format v3 persistence (task 7.5): shared refs, legacy migration, invalid-reference rejection.
+# Format v3 persistence: shared refs, legacy migration, invalid-reference rejection.
 add_executable(genseq_example_set_persistence
     "${EXAMPLE_SET_PERSISTENCE_SRC}"
     "${SRC_DIR}/ui/state/PersistMapping.cpp"
@@ -1209,7 +1207,7 @@ target_include_directories(genseq_example_set_persistence PRIVATE
 target_link_libraries(genseq_example_set_persistence PRIVATE genseq_emission)
 add_test(NAME genseq_example_set_persistence COMMAND genseq_example_set_persistence)
 
-# Instrument persistence (instruments task 9.5): v4 block, legacy migration, validation.
+# Instrument persistence: v4 block, legacy migration, validation.
 add_executable(genseq_example_instrument_persistence
     "${EXAMPLE_INSTRUMENT_PERSISTENCE_SRC}"
     "${SRC_DIR}/ui/state/PersistMapping.cpp"
@@ -1226,7 +1224,7 @@ target_include_directories(genseq_example_instrument_persistence PRIVATE
 target_link_libraries(genseq_example_instrument_persistence PRIVATE genseq_emission)
 add_test(NAME genseq_example_instrument_persistence COMMAND genseq_example_instrument_persistence)
 
-# Shared sets on the real sequencer (tasks 9.1-9.3): reducer fan-out bridged into a Sequencer.
+# Shared sets on the real sequencer: reducer fan-out bridged into a Sequencer.
 add_executable(genseq_example_sequencer_sharing
     "${EXAMPLE_SEQUENCER_SHARING_SRC}"
     "${SRC_DIR}/ui/state/Reducer.cpp"
@@ -1272,7 +1270,7 @@ target_include_directories(genseq_example_multicast_sets PRIVATE
 target_link_libraries(genseq_example_multicast_sets PRIVATE genseq_emission)
 add_test(NAME genseq_example_multicast_sets COMMAND genseq_example_multicast_sets)
 
-# Instrument routing (instruments task 5.3): INSTRUMENT_SET wire format + core1 fan-out.
+# Instrument routing: INSTRUMENT_SET wire format + core1 fan-out.
 add_executable(genseq_example_instrument_routing
     "${EXAMPLE_INSTRUMENT_ROUTING_SRC}"
     "${SRC_DIR}/commands/command.cpp"
@@ -1284,7 +1282,7 @@ target_include_directories(genseq_example_instrument_routing PRIVATE
 target_link_libraries(genseq_example_instrument_routing PRIVATE genseq_emission)
 add_test(NAME genseq_example_instrument_routing COMMAND genseq_example_instrument_routing)
 
-# Pattern settings task 4: playing orders in GEN_PARAMS_SET, per-pattern order on a shared Set.
+# Pattern settings: playing orders in GEN_PARAMS_SET, per-pattern order on a shared Set.
 add_executable(genseq_example_pattern_orders
     "${EXAMPLE_PATTERN_ORDERS_SRC}"
     "${SRC_DIR}/commands/command.cpp"
@@ -1308,7 +1306,7 @@ target_include_directories(genseq_example_gate_order PRIVATE ${EMISSION_INCLUDE_
 target_link_libraries(genseq_example_gate_order PRIVATE genseq_emission)
 add_test(NAME genseq_example_gate_order COMMAND genseq_example_gate_order)
 
-# Non-blocking MIDI output buffer and overload fault (instruments tasks 14.4 / 15.3).
+# Non-blocking MIDI output buffer and overload fault.
 add_executable(genseq_example_midi_byte_queue "${EXAMPLE_MIDI_BYTE_QUEUE_SRC}")
 target_include_directories(genseq_example_midi_byte_queue PRIVATE ${EMISSION_INCLUDE_DIRS})
 target_link_libraries(genseq_example_midi_byte_queue PRIVATE genseq_emission)

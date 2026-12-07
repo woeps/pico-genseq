@@ -1,6 +1,5 @@
 // Feature: persist-settings, Property 5: capacity guard
 //
-// Validates: Requirements 1.6, 3.5, 4.2.
 //
 // Property 5 (design.md "Correctness Properties"): For any snapshot whose serialized Save_Record
 // exceeds the Storage_Region capacity, save() reports a capacity failure, performs no erase or
@@ -51,7 +50,7 @@ rc::Gen<persistence::PersistableConfig> genOversizedConfig() {
 }  // namespace
 
 bool runPersistProperty5() {
-    // Capacity (R6.3): the maximum setup (15 patterns, 16 Sets of each type, every Set at full
+    // Capacity: the maximum setup (15 patterns, 16 Sets of each type, every Set at full
     // length, 16 Instruments) still fits one 4096-byte record-store slot (4000 usable bytes).
     bool fits = rc::check(
         "Property 5b: a record with 15 patterns and 16 full Sets of each type fits the slot",

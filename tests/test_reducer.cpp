@@ -427,7 +427,7 @@ TEST(gen_params_are_built_from_pattern_settings_and_the_gate_sets_step_values) {
     CHECK_EQ(gp.stepProbability[2], 30);
 }
 
-// --- Set editor context pattern (task 7.2) ---------------------------------------
+// --- Set editor context pattern ---------------------------------------
 
 TEST(set_context_pattern_is_set_by_enter_in_patterns_and_cleared_by_f_keys_and_closing) {
     state::UIState s;

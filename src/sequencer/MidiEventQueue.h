@@ -4,41 +4,41 @@
 
 #include "../common/PatternId.h"
 
-// Fixed-capacity MIDI event queue (// Requirements 4.1, 4.2, 4.5, 4.7).
+// Fixed-capacity MIDI event queue.
 //
 // The sequencer produces MIDI events faster, at a coincident timestamp, than a
 // single 31,250-baud DIN wire can serialize them. This queue is the bounded
 // staging area between event production and the UART. Its guarantees:
 //
-//   - FIXED CAPACITY (Req 4.5): a compile-time ring buffer. It never grows and
+//   - FIXED CAPACITY: a compile-time ring buffer. It never grows and
 //     never heap-allocates, so a dense edit/pattern load cannot create an
 //     unbounded delayed-event backlog.
 //
-//   - DETERMINISTIC COINCIDENT ORDERING (Req 4.1): events are drained in a total
+//   - DETERMINISTIC COINCIDENT ORDERING: events are drained in a total
 //     order that does NOT depend on insertion race timing. The order key is
 //     (intended timestamp, class priority, PatternId, enqueue sequence):
 //       1. earlier intended timestamp first;
 //       2. at the same timestamp, higher class priority first — real-time
 //          (Clock/Start/Stop) outranks a safety release (Note Off), which
-//          outranks an ordinary Note On (Req 4.2 real-time priority; releases
+//          outranks an ordinary Note On (real-time priority; releases
 //          ahead of new notes so a key is freed before it is re-struck);
 //       3. same timestamp and class: lower canonical PatternId first (a stable,
 //          reproducible tiebreak independent of arrival order);
 //       4. final tiebreak: enqueue sequence, so equal keys keep FIFO order.
 //
-//   - RESERVED SAFETY CAPACITY (Req 4.7): a slice of the capacity is reserved so
+//   - RESERVED SAFETY CAPACITY: a slice of the capacity is reserved so
 //     a flood of Note On events can never fill the queue to the point where a
 //     Note Off, Stop, or panic cannot be staged. Ordinary events are rejected
 //     once only the reserved slots remain; safety events may use every slot and,
 //     if even those are exhausted, report that the caller must take the bounded
 //     DIRECT path (emit immediately) rather than drop a release.
 //
-//   - BACKLOG METRICS (Req 4.4 support): current depth and high-water mark are
+//   - BACKLOG METRICS (support): current depth and high-water mark are
 //     exposed for the validation-build instrumentation.
 //
 // This header is SDK-free (only <cstdint> and the canonical PatternId type) so it
 // compiles unchanged in firmware and host tests. Sustained-overload fault
-// detection (Req 4.6) and the UART drain live in later tasks (4.3 / 4.4); this
+// detection and the UART drain live in later tasks (4.3 / 4.4); this
 // component owns only bounded staging and deterministic ordering.
 
 namespace sequencer {
@@ -46,7 +46,7 @@ namespace sequencer {
 // Event class, ordered by drain priority at a coincident timestamp. Higher
 // numeric value drains first. Real-time transport bytes are single-byte MIDI
 // real-time messages that may be legally interleaved and must not wait behind a
-// channel message (Req 4.2). A release (Note Off) is safety-critical and drains
+// channel message. A release (Note Off) is safety-critical and drains
 // ahead of a new Note On so a wire key is freed before it is re-struck.
 enum class MidiEventClass : uint8_t {
     NoteOn = 0,     // ordinary new note — lowest priority
@@ -116,7 +116,7 @@ public:
     }
 
     // Stage one event. Ordinary (Note On) events are refused once only the
-    // reserved safety slots remain free (Req 4.7). Safety events (Note Off /
+    // reserved safety slots remain free. Safety events (Note Off /
     // real-time Stop / panic) may use every slot; when even those are gone the
     // queue reports DirectRequired so the caller takes the bounded direct path
     // rather than dropping a release.
@@ -209,7 +209,7 @@ private:
 };
 
 // Default production sizing: 64 events with 8 reserved for safety traffic. These
-// bounds are documented and host-tested; the hardware validation (task 12.3)
+// bounds are documented and host-tested; the hardware validation
 // confirms the high-water mark stays within them under worst-case load.
 using MidiEventQueue = MidiEventQueueT<64, 8>;
 

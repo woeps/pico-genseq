@@ -4,12 +4,12 @@
 
 // Output backlog accounting and overload detection.
 //
-// The MidiEventQueue (task 4.2) is bounded, so demand beyond the 31,250-baud DIN
-// wire cannot grow an unbounded delayed queue (Req 4.5) — the queue refuses
+// The MidiEventQueue is bounded, so demand beyond the 31,250-baud DIN
+// wire cannot grow an unbounded delayed queue — the queue refuses
 // ordinary events once full. This component turns that bounded backlog into a
-// FAULT SIGNAL: it tracks the current and maximum backlog (Req 4.4) and declares
+// FAULT SIGNAL: it tracks the current and maximum backlog and declares
 // a sustained overload when the backlog stays non-empty for ONE BEAT of
-// continuous monotonic time (Req 4.6). The caller (the scheduler/sequencer) then
+// continuous monotonic time. The caller (the scheduler/sequencer) then
 // enters the latched Timing Fault.
 //
 // "Sustained for one beat" is measured in monotonic microseconds, not tick
@@ -50,7 +50,7 @@ public:
         }
 
         // Backlog has been non-empty since windowStartMicros_. Latch a fault once
-        // that has lasted a whole beat (Req 4.6).
+        // that has lasted a whole beat.
         if (oneBeatMicros > 0 && (nowMicros - windowStartMicros_) >= oneBeatMicros) {
             overloaded_ = true;
         }

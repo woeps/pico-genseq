@@ -1,6 +1,5 @@
 // Feature: persist-settings, Property 1: serialization round-trip
 //
-// Validates: Requirements 2.3, 3.2, 3.3, 3.4, 5.3.
 //
 // Property 1 (design.md "Correctness Properties"): For any valid PersistableConfig snapshot,
 // serializing it into a Save_Record and then deserializing that record produces a

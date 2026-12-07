@@ -60,14 +60,14 @@
 #endif
 
 namespace {
-// Completion / watchdog bounds from the design (Req 1.1, 7.5). save() here is
+// Completion / watchdog bounds from the design. save() here is
 // synchronous and bounded by the RP2040 flash erase+program time (a handful of
 // milliseconds, far under COMPLETION_LIMIT_MS), so these are defensive guards:
 // if a save ever exceeded the completion limit, we still report a FAILURE
 // banner rather than trusting a late outcome.
 constexpr uint32_t SAVE_COMPLETION_LIMIT_MS = 2000;
 
-// --- Banner auto-dismiss + colors (persist-settings, task 7.3) ---------------
+// --- Banner auto-dismiss + colors (persist-settings) ---------------
 //
 // DEVIATION FROM DESIGN: the design's "Feedback via Display" component assumed a
 // 16x2 HD44780 I2C LCD (`hardware::Display`). That class exists but is NOT
@@ -77,13 +77,13 @@ constexpr uint32_t SAVE_COMPLETION_LIMIT_MS = 2000;
 // invent hardware pins (which could break the build or misbehave on-device),
 // the banner feedback is presented on the LedMatrix that UIController actually
 // owns. This satisfies the requirement's INTENT — distinct, auto-dismissed
-// success / failure / not-loaded feedback (Req 7.1, 7.2, 7.3, 6.7).
+// success / failure / not-loaded feedback.
 //
-// Dismiss threshold sits in the required [1000, 2000] ms window (Req 7.3).
+// Dismiss threshold sits in the required [1000, 2000] ms window.
 constexpr uint32_t BANNER_DISMISS_MS = 1500;
 
 // Colors are 0xXXGGRRBB (matches the existing views' convention). The three
-// banners are visually DISTINCT (Req 7.2): success is green, failure is red,
+// banners are visually DISTINCT: success is green, failure is red,
 // and the boot "config not loaded" case is amber (green + red, no blue).
 constexpr uint32_t BANNER_COLOR_SUCCESS = 0x00FF0000;    // green
 constexpr uint32_t BANNER_COLOR_FAILURE = 0x0000FF00;    // red
@@ -96,7 +96,7 @@ namespace ui {
 // TinyUSB host-delay override) can reach the live controller. Single instance.
 static UIController* g_pumpTarget = nullptr;
 
-// Live UI timing telemetry read by HostControl's H:dump (task 12.3 literal
+// Live UI timing telemetry read by HostControl's H:dump (literal
 // metrics). Written only here on core0.
 uint32_t g_lastSaveMicros = 0;
 uint32_t g_maxUiGapMicros = 0;
@@ -117,7 +117,7 @@ void UIController::initialize()
 
     // Register the render-only UI pump so a TinyUSB host enumeration delay
     // (invoked from keyboard->update() later) cannot blank the UI past the
-    // Req 8.7 <=50 ms budget. Must be set before the keyboard is brought up.
+    // <=50 ms budget. Must be set before the keyboard is brought up.
     g_pumpTarget = this;
     ui::setUiPump(&UIController::pumpTrampoline);
 
@@ -146,9 +146,9 @@ void UIController::initialize()
         onStateChanged(newState);
     });
 
-    // Load-and-restore on boot (persist-settings feature, task 7.1).
+    // Load-and-restore on boot (persist-settings feature).
     //
-    // Ordering guarantee (Req 5.1): core1's Sequencer launches with
+    // Ordering guarantee: core1's Sequencer launches with
     // playing == false and emits no MIDI until it receives a PLAY command,
     // which only ever originates from a user pressing SPACE. Keyboard input is
     // brought up at the very end of initialize(), AFTER this block, so the
@@ -156,7 +156,7 @@ void UIController::initialize()
     // dispatched and before the sequencer produces any MIDI. We must not
     // dispatch PLAY here.
     // Construct the v1 persistence backend: external SPI FRAM behind the A/B
-    // transactional RecordStore (task 9.4 decision). Dependency order:
+    // transactional RecordStore (decision). Dependency order:
     // transport -> byte store -> record layer. The FRAM region is 8192 bytes
     // (two 4096-byte A/B slots), matching the storage geometry the host suite
     // validates. init() brings up SPI1 + the software CS.
@@ -295,7 +295,7 @@ void UIController::initialize()
     if (status == persistence::LoadStatus::OK) {
         // Valid saved config: fold it into the authoritative state in place and
         // notify, then replay the sync commands to seed core1 from the restored
-        // configuration (Req 5.3, 5.4).
+        // configuration.
         state::applyPersistableConfig(boot, cfg);
         state::getStateManager().notifyStateChanged();
 
@@ -376,7 +376,7 @@ void UIController::onStateChanged(const state::UIState& newState)
 void UIController::drainSaveRequest()
 {
     // Only act on a pending request, and never launch a second save while one
-    // is already running (in-progress debounce, Req 1.4).
+    // is already running (in-progress debounce).
     if (!state::getStateManager().getState().saveRequested || saveInProgress) {
         return;
     }
@@ -393,11 +393,11 @@ void UIController::drainSaveRequest()
 
     // Step 1: map the (consistent, single-threaded) live state to the durable
     // config in the off-stack member. The UI loop is single-threaded, so the
-    // live reference is never torn (Req 2.1, 2.2).
+    // live reference is never torn.
     state::toPersistableConfig(state::getStateManager().getState(), framConfig_);  // in place, no 2 KB stack temp
 
     // Step 2: clear saveRequested so the same request is not re-run next tick
-    // even if the save fails (Req 1.4). Mutated IN PLACE: UIState is ~1.4 KB in
+    // even if the save fails. Mutated IN PLACE: UIState is ~1.4 KB in
     // M3 (not the ~700 B this comment once assumed), and the two by-value copies
     // this function used to hold were merged into one 3640 B frame
     // (-fstack-usage) -- bigger than core0's whole 2 KB stack -- which overflowed
@@ -405,11 +405,11 @@ void UIController::drainSaveRequest()
     state::getStateManager().mutableState().saveRequested = false;
     state::getStateManager().notifyStateChanged();
 
-    // Step 3: the A/B transactional commit onto the FRAM backend (task 10.2).
+    // Step 3: the A/B transactional commit onto the FRAM backend.
     // Writes the slot NOT holding the newest valid record so an interrupted
-    // commit falls back to the previous one (Req 9.6/9.7). FRAM is byte-writable
+    // commit falls back to the previous one. FRAM is byte-writable
     // with no XIP-disable and the commit is allocation-free, so this neither
-    // parks the cores nor touches the shared heap (task 9.3).
+    // parks the cores nor touches the shared heap.
     instrumentation::PerformanceTrace::saveBegin();
     const uint64_t saveT0 = to_us_since_boot(get_absolute_time());
     const persistence::CommitResult commit = recordStore->commit(framConfig_);
@@ -428,7 +428,7 @@ void UIController::drainSaveRequest()
     saveInProgress = false;
 
     // Map the outcome to a banner. Any failure variant collapses to FAILURE
-    // (Req 1.5, 1.6, 7.1, 7.2). Defensive watchdog (Req 1.1, 7.5): if the write
+    // Defensive watchdog: if the write
     // somehow exceeded the completion bound, force FAILURE even on success.
     const state::SaveBanner banner =
         (outcome == persistence::SaveOutcome::SUCCESS &&
@@ -452,11 +452,10 @@ void UIController::updateSaveBanner()
     const state::UIState& state = state::getStateManager().getState();
 
     // Latch step (handles BOTH the save-outcome banners already latched in
-    // drainSaveRequest() AND the boot NOT_LOADED banner set by task 7.1, which
+    // drainSaveRequest() AND the boot NOT_LOADED banner set, which
     // set UIState.saveBanner but not bannerActive/bannerSetMs). If a banner is
     // pending in the state but no timer is running yet, start the timer now so
     // the boot banner is shown and auto-dismissed just like a save banner
-    // (Req 6.7).
     if (!bannerActive && state.saveBanner != state::SaveBanner::NONE) {
         bannerActive = true;
         bannerSetMs = to_ms_since_boot(get_absolute_time());
@@ -470,7 +469,7 @@ void UIController::updateSaveBanner()
     const uint32_t now = to_ms_since_boot(get_absolute_time());
     const uint32_t elapsed = now - bannerSetMs;
 
-    // Auto-dismiss once the banner has been visible long enough (Req 7.3). We
+    // Auto-dismiss once the banner has been visible long enough. We
     // clear the banner flag, reset UIState.saveBanner to NONE, and re-issue the
     // current state via setState() so the subscribed onStateChanged() path
     // re-renders the active view's normal content over the matrix.
@@ -562,7 +561,7 @@ void UIController::pumpTrampoline()
 
 void UIController::update()
 {
-    // Track the UI-loop service gap (task 12.3 literal metric): the interval
+    // Track the UI-loop service gap (literal metric): the interval
     // since the previous update(). A save that blocked the loop too long would
     // show here as a gap approaching the 100 ms save limit / 50 ms UI limit.
     const uint64_t nowUs = to_us_since_boot(get_absolute_time());
@@ -585,15 +584,15 @@ void UIController::update()
 
     // Drain any pending Ctrl+S save request. The save() call is synchronous but
     // bounded by the flash write time, so keyboard/display updates simply
-    // resume on the next tick (Req 7.4). Task 7.3 owns clearing the banner
+    // resume on the next tick. owns clearing the banner
     // after 1-2 s using bannerActive / bannerSetMs recorded here.
     drainSaveRequest();
 
     // Present / auto-dismiss any active save or boot banner on the LED matrix
-    // (persist-settings, task 7.3). Runs after drainSaveRequest() so a
+    // (persist-settings). Runs after drainSaveRequest() so a
     // freshly-latched save banner is picked up this tick, and BEFORE
     // ledMatrix->update() so the fill()/clear() it issues is flushed to the
-    // strip on this same tick. Non-blocking (Req 7.4).
+    // strip on this same tick. Non-blocking.
     updateSaveBanner();
 
     serviceLoadAndFault();

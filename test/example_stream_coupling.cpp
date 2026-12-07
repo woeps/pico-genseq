@@ -1,6 +1,6 @@
 // Stream coupling.
 //
-// Validates Requirements 5.1, 5.2, 5.3, 5.4: INDEPENDENT coupling advances every
+// Validates: INDEPENDENT coupling advances every
 // stream as today; LOCKED drives the velocity index from the pitch position via
 // the defined modulo map (pitchPos % velocityCount), which is bounded and
 // read-only (never advances/strands the velocity stream) and reconciles
@@ -106,7 +106,7 @@ void test_independent_is_today() {
 // LOCKED with mismatched lengths: 3 pitches, 2 velocities. Velocity index =
 // pitchPos % 2. Pitch positions at successive onsets are 0,1,2 (FORWARDS), so
 // velocity indices are 0,1,0 -> velocities v0,v1,v0. This proves the modulo
-// reconciliation (Req 5.4) and that velocity follows pitch, not its own stream.
+// reconciliation and that velocity follows pitch, not its own stream.
 void test_locked_follows_pitch_with_mismatch() {
     Harness h;
     h.setPitch({60, 62, 64});   // 3

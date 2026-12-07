@@ -1,6 +1,5 @@
 // Supported Time Signature ranges.
 //
-// Validates Requirements 1.3 and 1.7:
 //   - a bounded, documented numerator range (1..32) and a power-of-two denominator set
 //     {1,2,4,8,16,32} whose every member divides 96 (TICKS_PER_WHOLE_NOTE at PPQN 24) EXACTLY,
 //     so every supported beat boundary is exactly representable;
@@ -30,7 +29,7 @@ void check(bool cond, const char* what) {
     }
 }
 
-// Every supported denominator divides TICKS_PER_WHOLE_NOTE (96) exactly — the Req 1.7
+// Every supported denominator divides TICKS_PER_WHOLE_NOTE (96) exactly — the 
 // "exactly representable at the chosen PPQN" guarantee — and is a power of two.
 void test_supported_denominators_divide_exactly() {
     for (int i = 0; i < ts::SUPPORTED_DENOMINATOR_COUNT; ++i) {

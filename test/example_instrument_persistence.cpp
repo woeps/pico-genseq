@@ -1,4 +1,4 @@
-// Instruments tasks 9.5 -- format v4 Instrument block, legacy migration and validation.
+// -- format v4 Instrument block, legacy migration and validation.
 //
 //   - a v4 record round-trips Instruments (channel, mute, members, enabled);
 //   - v1, v2 and v3 records load as one Instrument per distinct channel, ascending, every route

@@ -4,7 +4,7 @@
 #include "../../persistence/PersistableConfig.h"
 
 // Pure, SDK-free translation between the core0 UIState mirror and the durable
-// persistence::PersistableConfig snapshot (persist-settings feature, task 6.3).
+// persistence::PersistableConfig snapshot (persist-settings feature).
 //
 // These functions perform ONLY the in-memory field mapping. They deliberately
 // do NOT touch flash, the multicore FIFO, or commands:: - so this translation

@@ -1,7 +1,7 @@
 // Core1 command batch framing (host).
 //
 // BATCH_BEGIN(n) holds the tick path until n commands have been applied (or BATCH_END arrives),
-// so a set edit fanned out to several patterns is never observed half applied (R8.2). A batch
+// so a set edit fanned out to several patterns is never observed half applied. A batch
 // that stalls for more than one tick period is abandoned so the clock cannot freeze, and is
 // counted in PerformanceMetrics::batchTimeouts. Standalone example (own main()).
 

@@ -40,7 +40,7 @@ void GateSetView::handleEvent(state::UIState& state, const events::Event& event)
         case combo(KeyId::ENTER):
             if (isPressed) {
                 // On the per-step grid, ENTER toggles the selected step's gate
-                // (R9.2); elsewhere it commits the draft as before. Commit is
+                // elsewhere it commits the draft as before. Commit is
                 // still reachable from any generator field.
                 if (state.selectedGateSetProperty == state::GateSetProperty::STEP_GRID) {
                     state::toggleGateStep(newState);
@@ -93,10 +93,10 @@ void GateSetView::render(const state::UIState& state)
             ledMatrix.drawNumber(state.gateSetDraft.gateLength, 0xFFFF0011);
             break;
         case state::GateSetProperty::STEP_GRID: {
-            // R9 per-step grid: show which step is selected, its gate state, and
+            // per-step grid: show which step is selected, its gate state, and
             // its probability (or INHERIT). Label "s<NN>"; the gate is shown as a
             // pixel (green on / dim off) at a reserved column, and the probability
-            // as a number (or a distinct INHERIT marker) per R9.4/R9.6.
+            // as a number (or a distinct INHERIT marker).
             const uint8_t s = state.selectedGateStep;
             char stepLabel[4] = {'s', '\0', '\0', '\0'};
             if (s < 10) {

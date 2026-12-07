@@ -1,4 +1,4 @@
-// Instruments task 6.4 / 6.5 -- Instrument list reducer: creation, channels, membership, route
+// -- Instrument list reducer: creation, channels, membership, route
 // enable, mute, pattern add/remove hooks, command folding and core0/core1 mask agreement.
 #include "framework.h"
 #include "helpers.h"
@@ -83,7 +83,7 @@ TEST(delete_last_instrument_refused_and_other_delete_frees_slot_and_empties_rout
     state::createInstrument(s);  // slot 1
     state::toggleInstrumentPattern(s, 1, 2);
     commands::testing::reset();
-    state::deleteInstrument(s, 1);  // has a pattern: allowed (R1.7)
+    state::deleteInstrument(s, 1);  // has a pattern: allowed
     CHECK_EQ(s.instrumentOccupied, 0x0001);
     CHECK_EQ(s.selectedInstrument, 0);
     const auto* m = lastSet(1);
@@ -282,7 +282,7 @@ TEST(select_steps_over_occupied_slots_without_wrapping) {
 }
 
 // Random operation sequences keep the invariants of design section 2, and the UI masks stay equal
-// to the core1 RouteTable when both see the same pattern removals (task 6.5).
+// to the core1 RouteTable when both see the same pattern removals.
 TEST(random_operations_keep_invariants_and_ui_masks_match_the_route_table) {
     Lcg rng;
     for (int run = 0; run < 200; ++run) {

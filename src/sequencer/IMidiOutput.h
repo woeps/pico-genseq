@@ -14,7 +14,7 @@ namespace sequencer {
         virtual void write(uint8_t byte) = 0;
 
         // Bytes accepted but not yet on the wire (a buffering output). A direct output has
-        // none. The sequencer's overload detection watches this (Requirement 11.6).
+        // none. The sequencer's overload detection watches this.
         virtual uint32_t backlog() const { return 0; }
     };
 

@@ -1,4 +1,4 @@
-// Instruments tasks 5.3 / 4.3 -- INSTRUMENT_SET wire format and core1 fan-out.
+// -- INSTRUMENT_SET wire format and core1 fan-out.
 //
 // Runs the REAL command.cpp encoder/decoder over a std::queue FIFO double and the real Sequencer:
 //   - INSTRUMENT_SET round-trips (slot, channel, mask) through both receive paths and drains the
@@ -9,7 +9,7 @@
 //     channel recorded at Note On and leave the other routes sounding;
 //   - malformed commands (slot, channel or mask out of range) change nothing;
 //   - a seeded, probabilistic pattern produces the same notes after a route is (re-)enabled as
-//     one that was routed all along (the random draws do not depend on routing, R9.7);
+//     one that was routed all along (the random draws do not depend on routing);
 //   - PATTERN_REMOVE compacts the route table like the UI does.
 // Own main(), excluded from the glob.
 
@@ -203,7 +203,7 @@ void test_malformed_commands_change_nothing() {
     check(on.size() == 1 && on[0] == msg(ON, 0, 60, 100), "rejected commands left the routes unchanged");
 }
 
-// R9.7: a pattern's random draws do not depend on its routes.
+//: a pattern's random draws do not depend on its routes.
 std::vector<uint8_t> runSeeded(bool routedFromStart, uint64_t enableAfter, uint64_t total) {
     Core1 c;
     c.material(0, 60);

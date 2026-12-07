@@ -203,7 +203,7 @@ struct LegacySets {
 };
 
 // What a v3/v4 record of (`cfg`, `ls`) must load as: `cfg` with every pattern's settings taken
-// from the Sets it references, gateOrder FORWARDS (R6.1).
+// from the Sets it references, gateOrder FORWARDS.
 inline persistence::PersistableConfig expectedFromLegacySets(persistence::PersistableConfig cfg,
                                                              const LegacySets& ls) {
     for (uint8_t p = 0; p < cfg.patternCount; ++p) {

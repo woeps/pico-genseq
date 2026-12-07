@@ -1,6 +1,5 @@
 // Feature: persist-settings, Property 2: store round-trip
 //
-// Validates: Requirements 4.6, 5.4, 5.5.
 //
 // Property 2 (design.md "Correctness Properties"): For any valid PersistableConfig, performing a
 // successful save(cfg) into an IFlashStore and then a load() from the same store yields a config

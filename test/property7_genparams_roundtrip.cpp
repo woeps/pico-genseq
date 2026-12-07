@@ -1,6 +1,5 @@
 // Property 7 (updated for format v3): legacy record migration.
 //
-// Validates Requirements 6.5, 1.7, 9.8 and set-library R7.3/R7.4:
 //   - a v2 Save_Record (per-pattern inline material + Generation Parameters + explicit gate
 //     array) still LOADS and migrates to the v3 libraries: pattern i owns gate/note/velocity
 //     set i, with the generation parameters split by hosting set;

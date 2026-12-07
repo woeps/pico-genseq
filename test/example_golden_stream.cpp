@@ -3,7 +3,7 @@
 // Drives the real Sequencer with three patterns that each own DIFFERENT gate, pitch and
 // velocity material (FORWARDS, PENDULUM and RANDOM orders) for 192 ticks and fingerprints the
 // emitted byte stream (FNV-1a 64). The set-library refactor must reproduce this exact stream
-// when every pattern references its own set of each type (Requirement 9.1, task 9.4).
+// when every pattern references its own set of each type.
 //
 // Run with --print to emit the current fingerprint after an intentional behaviour change.
 // Standalone example (own main(), no RapidCheck); excluded from the property glob.

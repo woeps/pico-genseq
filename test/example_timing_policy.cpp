@@ -1,6 +1,6 @@
 // TimingPolicy + effective-tick calc.
 //
-// Validates Requirements 6.1, 6.8 against sequencer::timing_policy: Immediate,
+// Validates against sequencer::timing_policy: Immediate,
 // Next Beat, and Next Bar resolve to the correct absolute logical tick against
 // the Transport Timeline, with zero boundary error and the deterministic
 // "on a boundary -> next boundary" convention.
@@ -77,7 +77,7 @@ void test_meter_3_8() {
 void test_is_due() {
     check(!tp::isDue(24, 23), "not due before the boundary");
     check(tp::isDue(24, 24), "due exactly at the boundary");
-    check(tp::isDue(24, 30), "due after the boundary (zero boundary error, Req 6.8)");
+    check(tp::isDue(24, 30), "due after the boundary (zero boundary error)");
 }
 
 // 7.2: approved per-operation default policies.
@@ -85,17 +85,17 @@ void test_default_policies() {
     using sequencer::OperationKind;
     using sequencer::TimingPolicy;
     namespace t = sequencer::timing_policy;
-    // Immediate (Req 6.2).
+    // Immediate.
     check(t::defaultPolicy(OperationKind::Play) == TimingPolicy::Immediate, "Play default Immediate");
     check(t::defaultPolicy(OperationKind::Stop) == TimingPolicy::Immediate, "Stop default Immediate");
     check(t::defaultPolicy(OperationKind::Panic) == TimingPolicy::Immediate, "Panic default Immediate");
     check(t::defaultPolicy(OperationKind::Audition) == TimingPolicy::Immediate, "Audition default Immediate");
     check(t::defaultPolicy(OperationKind::Keep) == TimingPolicy::Immediate, "Keep default Immediate");
     check(t::defaultPolicy(OperationKind::Undo) == TimingPolicy::Immediate, "Undo default Immediate");
-    // Next Beat (Req 6.3).
+    // Next Beat.
     check(t::defaultPolicy(OperationKind::Mute) == TimingPolicy::NextBeat, "Mute default NextBeat");
     check(t::defaultPolicy(OperationKind::Unmute) == TimingPolicy::NextBeat, "Unmute default NextBeat");
-    // Next Bar (Req 6.4-6.6).
+    // Next Bar.
     check(t::defaultPolicy(OperationKind::SetReplacement) == TimingPolicy::NextBar, "SetReplacement default NextBar");
     check(t::defaultPolicy(OperationKind::Remove) == TimingPolicy::NextBar, "Remove default NextBar");
     check(t::defaultPolicy(OperationKind::SceneTransition) == TimingPolicy::NextBar, "SceneTransition default NextBar");
@@ -117,7 +117,7 @@ void test_global_override() {
     check(t::effectivePolicy(OperationKind::SetReplacement, true, TimingPolicy::NextBeat) == TimingPolicy::NextBeat,
           "override NextBeat moves SetReplacement to NextBeat");
 
-    // ...but safety ops ALWAYS stay Immediate regardless of the override (Req 6.7).
+    // ...but safety ops ALWAYS stay Immediate regardless of the override.
     check(t::effectivePolicy(OperationKind::Stop, true, TimingPolicy::NextBar) == TimingPolicy::Immediate,
           "override never moves Stop off Immediate");
     check(t::effectivePolicy(OperationKind::Panic, true, TimingPolicy::NextBar) == TimingPolicy::Immediate,

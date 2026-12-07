@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-// Cross-core diagnostic telemetry (task 12.4 literal metrics).
+// Cross-core diagnostic telemetry (literal metrics).
 //
 // core1 (the sequencer) publishes a snapshot of its sounding-note count after
 // every update(); core0 (host-control / UI) reads it for the H:dump stuck-note
@@ -14,10 +14,10 @@ namespace sequencer {
 
 // Written ONLY by core1 (Sequencer::update), read by anyone. Number of patterns
 // currently holding a sounding note. MUST be 0 after Stop / fail-closed fault
-// (the post-Stop ownership invariant, Req 5.8) — the literal stuck-note signal.
+// (the post-Stop ownership invariant) — the literal stuck-note signal.
 extern volatile uint32_t g_soundingNotes;
 
-// MIDI output load and timing fault (Requirement 11). Written only by core1, read by core0 for
+// MIDI output load and timing fault. Written only by core1, read by core0 for
 // the load indicator pixel and the fault mirror in UIState.
 //   g_midiLateMs        : ms since boot when a byte last waited >= 10 ms in the output buffer
 //                         (0 = never).
@@ -31,7 +31,7 @@ extern volatile uint32_t g_timingFaultCause;
 #define GENSEQ_HOST_CONTROL 0
 #endif
 #if GENSEQ_HOST_CONTROL
-// Task 11.3 bench MIDI tap (host-control builds only). core1 appends every byte
+// bench MIDI tap (host-control builds only). core1 appends every byte
 // handed to the MIDI UART while armed; core0 reads it only after disarming.
 constexpr uint32_t kMidiTapCapacity = 4096;
 extern volatile uint32_t g_midiTapArmed;

@@ -4,15 +4,15 @@
 
 #include "PerformanceMetrics.h"
 
-// Latched fail-closed Timing Fault (// Requirements 3.7, 10.1-10.7).
+// Latched fail-closed Timing Fault.
 //
-// When scheduling lateness reaches one beat (Req 3.7) or the MIDI output stays
-// overloaded for one beat (Req 4.6), the system must FAIL CLOSED: stop producing
+// When scheduling lateness reaches one beat or the MIDI output stays
+// overloaded for one beat, the system must FAIL CLOSED: stop producing
 // new Pattern events, release all note ownership, emit a MIDI Stop when MIDI
 // Clock Output is enabled, PRESERVE Working State, latch a machine-readable
 // cause plus the relevant measurement, and NOT restart automatically. Only an
 // explicit Play acknowledges the fault, resets runtime positions, and starts a
-// fresh timeline (Req 10.6).
+// fresh timeline.
 //
 // `PerformanceFault` owns ONLY the latch, the cause, and the latched measurement
 // — the pure state machine. The side effects (releaseAll, optional Stop, timeline
@@ -20,7 +20,7 @@
 // report a transition, so this component stays SDK-free and host-testable with no
 // dependency on NoteLifecycle, the MIDI output, or the timeline.
 //
-// Idempotence (Req 10 "entering is idempotent"): enter() while already latched
+// Idempotence ("entering is idempotent"): enter() while already latched
 // updates nothing and reports no new transition, so a repeated fault trigger does
 // not emit a second Stop or re-run cleanup.
 
@@ -51,7 +51,7 @@ public:
         return t;
     }
 
-    // Explicit Play acknowledgement (Req 10.6). Clears the latch and reports the
+    // Explicit Play acknowledgement. Clears the latch and reports the
     // transition so the caller resets runtime positions and starts a new
     // timeline. A no-op (acknowledged=false) when not currently faulted.
     FaultTransition acknowledge() {

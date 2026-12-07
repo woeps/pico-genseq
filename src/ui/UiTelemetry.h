@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-// core0 UI timing telemetry for the H:dump literal metrics (task 12.3).
+// core0 UI timing telemetry for the H:dump literal metrics.
 // Written by UIController on core0, read by HostControl (also core0) — same
 // core, so a plain read is consistent. Kept as a tiny shared header so the
 // dump reports real measured numbers, not a proxy.

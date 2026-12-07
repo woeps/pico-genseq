@@ -1,6 +1,5 @@
 // Stable PatternId runtime identity.
 //
-// Validates Requirements 5.1, 6.9, 7.8:
 //   - a PatternId is stable: removing or reordering ANOTHER pattern does not retarget it, so
 //     an operation or note-ownership record bound to a PatternId still names the same pattern;
 //   - a slot freed and later reused comes back with a HIGHER generation, so a reference
@@ -41,7 +40,7 @@ void test_validity() {
     check(alloc.isLive(a), "freshly allocated id is live");
 }
 
-// Removing one pattern leaves OTHER patterns' identities untouched (Req 6.9/5.1): their id
+// Removing one pattern leaves OTHER patterns' identities untouched: their id
 // value is unchanged and still live, even though a vector index would have shifted.
 void test_identity_stable_across_removal() {
     PatternIdAllocator alloc;
@@ -60,7 +59,7 @@ void test_identity_stable_across_removal() {
 }
 
 // A freed slot reused by a new pattern gets a strictly higher generation, so an operation
-// still holding the OLD id is detected as stale and rejected (Req 7.8).
+// still holding the OLD id is detected as stale and rejected.
 void test_stale_generation_rejected_on_reuse() {
     PatternIdAllocator alloc;
     const PatternId p0 = alloc.allocate();  // slot 0, gen g1

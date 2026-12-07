@@ -1,11 +1,11 @@
 // =============================================================================
-// FRAM save-path transparency trace harness (task 9.3, Route A)
+// FRAM save-path transparency trace harness (Route A)
 // =============================================================================
 //
 // Purpose
 // -------
 // Prove on real silicon that an external-FRAM save does NOT freeze sequencing
-// the way the internal-flash save does (task 9.2 measured a ~37 ms both-core
+// the way the internal-flash save does (measured a ~37 ms both-core
 // freeze: zero ticks, zero MIDI for the whole write). FRAM is plain SPI with no
 // XIP-disable and no core-park, so a FRAM write should be transparent: ticks and
 // MIDI must keep flowing straight through it.
@@ -24,7 +24,7 @@
 //   GP5 = Save       (L3)   core1 holds HIGH for the whole FRAM write  <-- trigger
 //   (GP4 Operation / GP6 Fault unused here)
 //
-// FRAM wiring (verified, TODO.md 9.3): SPI1 GP10=SCK GP11=MOSI GP12=MISO GP13=CS.
+// FRAM wiring (verified): SPI1 GP10=SCK GP11=MOSI GP12=MISO GP13=CS.
 //
 // stdio: UART0 (GP0/GP1 -> picoprobe bridge) AND USB-CDC. The harness also
 // prints the measured FRAM write duration each cycle, so the latency number is
@@ -178,7 +178,7 @@ int main() {
         gpio_put(pin, 0);
     }
 
-    std::printf("\n=== FRAM save-path transparency trace (task 9.3, Route A) ===\n");
+    std::printf("\n=== FRAM save-path transparency trace (Route A) ===\n");
     std::printf("Tick=GP2(L0) MIDI=GP3 Save=GP5(L3); FRAM SPI1 GP10-13\n");
     std::printf("core0: %u us/tick (255 BPM), %d MIDI bursts/tick\n",
                 TICK_PERIOD_US, MIDI_BYTES_PER_TICK);

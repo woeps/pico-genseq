@@ -4,7 +4,7 @@
 
 #include "../common/TimeSignature.h"
 
-// Global Transport Timeline (// Requirements 1.1-1.5).
+// Global Transport Timeline.
 //
 // One monotonic musical timeline shared by every Pattern. It owns:
 //   - BPM and PPQN;
@@ -13,7 +13,7 @@
 //   - the intended monotonic timestamp of each tick;
 //   - derived beat and bar indices.
 //
-// Phase preservation across BPM changes (Req 1.5): the duration of one tick in
+// Phase preservation across BPM changes: the duration of one tick in
 // microseconds is `60e6 / (bpm * PPQN)`, which is rarely integral. Rather than
 // discard the fractional microsecond each tick (which would accumulate drift),
 // the timeline carries the remainder in fixed-point and folds it into the next
@@ -33,7 +33,7 @@ public:
     TransportTimeline() = default;
 
     // Configure meter. Returns false and leaves the timeline unchanged for an
-    // unsupported signature (Req 1.3; rejection, not rounding — Req 1.7).
+    // unsupported signature (rejection, not rounding).
     bool setTimeSignature(common::TimeSignature ts) {
         if (!common::time_signature::isSupported(ts)) return false;
         meter_ = ts;
@@ -42,7 +42,7 @@ public:
     common::TimeSignature timeSignature() const { return meter_; }
 
     // Set BPM. During playback the change applies from the next tick and the
-    // current phase/tick index are preserved (Req 1.5). Returns false for a
+    // current phase/tick index are preserved. Returns false for a
     // zero/implausible BPM.
     bool setBpm(uint16_t bpm) {
         if (bpm == 0) return false;
@@ -51,7 +51,7 @@ public:
     }
     uint16_t bpm() const { return bpm_; }
 
-    // Begin a new timeline at `startMicros` (Req 1.1, 1.6). Tick 0 is intended
+    // Begin a new timeline at `startMicros`. Tick 0 is intended
     // exactly at startMicros; subsequent intended timestamps accumulate from it.
     void start(uint64_t startMicros) {
         running_ = true;
@@ -70,7 +70,7 @@ public:
     uint32_t ticksPerBeat() const { return common::time_signature::ticksPerBeat(meter_); }
     uint32_t ticksPerBar() const { return common::time_signature::ticksPerBar(meter_); }
 
-    // Beat/bar indices derived from the tick index and meter (Req 1.2).
+    // Beat/bar indices derived from the tick index and meter.
     uint64_t beatIndex() const {
         const uint32_t tpb = ticksPerBeat();
         return tpb ? tickIndex_ / tpb : 0;
@@ -89,7 +89,7 @@ public:
     }
 
     // Microsecond duration of the current tick at the active BPM, using the
-    // carried remainder so no fractional-microsecond drift accumulates (Req 1.5).
+    // carried remainder so no fractional-microsecond drift accumulates.
     // Advancing uses this value and folds the leftover into remainderNum_.
     uint64_t currentTickDurationMicros() const {
         // 60e6 / (bpm * PPQN) microseconds per tick, exact numerator preserved.

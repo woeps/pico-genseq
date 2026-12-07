@@ -1,4 +1,4 @@
-// Pattern settings task 4 -- the playing orders travel in GEN_PARAMS_SET.
+// Pattern settings -- the playing orders travel in GEN_PARAMS_SET.
 //
 // Runs the REAL command.cpp encoder/decoder over a std::queue FIFO double and the real Sequencer:
 //   - gateOrder, pitchOrder and velocityOrder round-trip through word 8 and the FIFO drains;
@@ -163,7 +163,7 @@ void test_two_patterns_one_set_different_orders() {
     check(f0 == a0, "a mid-play order change on pattern 1 does not touch pattern 0");
 }
 
-// Task 5.2: a Set swap never resets a Pattern's order.
+//: a Set swap never resets a Pattern's order.
 void test_set_swap_keeps_order() {
     Core1 c;
     c.orders(1, PlayingOrder::BACKWARDS, PlayingOrder::BACKWARDS, PlayingOrder::PENDULUM);

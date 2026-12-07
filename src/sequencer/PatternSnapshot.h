@@ -7,11 +7,11 @@
 #include "../common/GenerationParameters.h"  // common::GenerationParameters (POD)
 
 // Fixed-capacity Pattern snapshot for core1 command handling (performance-safe-
-// foundation task 6.4, Requirements 7.4, 7.9, 7.10).
+// foundation).
 //
 // The current core1 receive path (commands::receiveCommand) decodes gate/pitch/
 // velocity payloads into std::vector members and calls .assign(), which HEAP-
-// ALLOCATES on the timing-critical core1 while sequencing. Req 7.9 forbids any
+// ALLOCATES on the timing-critical core1 while sequencing. forbids any
 // steady-state allocation on the receive/scheduling/application paths. This
 // snapshot is the allocation-free replacement: a POD, fixed-capacity container
 // core1 can reuse in place (no construction, no growth, no free) to carry one
@@ -23,11 +23,11 @@
 //   - pitches : up to kMaxSetLen bytes.
 //   - velocities: up to kMaxSetLen bytes.
 //
-// Bounded per-cycle draining (Req 7.4) is provided by CommandInbox::drain; this
+// Bounded per-cycle draining is provided by CommandInbox::drain; this
 // type is what each drained command decodes INTO, reusing one buffer, so the
 // whole receive->apply path is heap-free. SDK-free: only <cstdint> and the
 // header-only canonical id / PlayingOrder enum, so it compiles in firmware and
-// host tests identically. No logging lives here (Req 7.10).
+// host tests identically. No logging lives here.
 
 #ifndef GENSEQ_CORE1_BOOT_TRACE_NO_ROM_CLEAR
 #define GENSEQ_CORE1_BOOT_TRACE_NO_ROM_CLEAR 0
@@ -111,7 +111,7 @@ public:
 
     common::PatternId target{};  // which pattern this snapshot applies to
 
-    // Documented fixed memory footprint (bytes), for the handoff budget (Req 7.2).
+    // Documented fixed memory footprint (bytes), for the handoff budget.
     static constexpr uint32_t footprintBytes() {
         return kGateWords * 4u + kMaxSetLen * 2u + 16u +
                static_cast<uint32_t>(sizeof(common::GenerationParameters));

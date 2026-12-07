@@ -18,13 +18,13 @@
 
 namespace sequencer {
 
-class PatternSnapshot;  // fwd (task 6.4 allocation-free receive path)
+class PatternSnapshot;  // fwd (allocation-free receive path)
 
 // Instrumented MIDI output adapter: forwards every byte to the real transport
 // while counting it and firing the dispatch trace markers. ALL MIDI emission —
 // transport bytes via sendMidiByte and note bytes via NoteLifecycle — goes
 // through one instrumented path so midiBytesDispatched and the PerformanceTrace
-// dispatch markers see the complete stream (Req 3.8 / 11.5). Defined in the
+// dispatch markers see the complete stream. Defined in the
 // header because it is tiny and used by the Sequencer's member layout below.
 class MeteredMidiOutput : public IMidiOutput {
 public:
@@ -47,8 +47,7 @@ public:
     void update();
     void processCommand(commands::CommandMessage msg);
 
-    // Allocation-free command application for the core1 timing path (task 6.4,
-    // Req 7.9). The multiword pattern-set payloads are read from `snapshot`
+    // Allocation-free command application for the core1 timing path. The multiword pattern-set payloads are read from `snapshot`
     // (filled by commands::receiveCommandInto) instead of from heap-backed
     // CommandMessage vectors. Non-set commands behave exactly like
     // processCommand(msg); set commands apply from the snapshot's fixed buffers.
@@ -86,14 +85,14 @@ private:
     std::vector<common::Pattern> patterns;
     // Stable identity for each pattern slot, parallel to `patterns`. Note
     // ownership binds to these ids, so removing/reordering a pattern never
-    // retargets another pattern's sounding note (tasks 2.2, 2.4).
+    // retargets another pattern's sounding note.
     std::vector<common::PatternId> patternIds;
     common::PatternIdAllocator idAllocator;
     // Per-Pattern generation random state,
     // parallel to `patterns`. Drives probability/humanization always, and RANDOM
     // playing order ONLY when the Pattern has a Deterministic Seed set — the
     // unseeded path leaves the per-stream LCGs untouched so RANDOM output is
-    // byte-identical to pre-milestone (Req 4.1/4.4).
+    // byte-identical to pre-milestone.
     std::vector<PatternRng> patternRng;
     bool playing;
     bool midiClockEnabled;
@@ -104,13 +103,13 @@ private:
     uint8_t batchRemaining = 0;
     uint64_t batchLastActivityUs = 0;
 
-    // Global musical timeline (task 3.2) and the single note-ownership service
-    // all emission passes through (task 2.3).
+    // Global musical timeline and the single note-ownership service
+    // all emission passes through.
     TransportTimeline timeline;
     NoteLifecycle noteLifecycle;
-    // Latched fail-closed Timing Fault (task 5.3). Entering it stops new events,
+    // Latched fail-closed Timing Fault. Entering it stops new events,
     // releases ownership, optionally emits Stop, and prohibits auto-restart; an
-    // explicit Play acknowledges and restarts (Req 10.1-10.7).
+    // explicit Play acknowledges and restarts.
     PerformanceFault fault;
     // Instrument routing (core1's copy): which channels each pattern sounds on.
     common::RouteTable routeTable;
@@ -130,7 +129,7 @@ private:
     void setPatternVelocitySet(size_t patternIndex, uint8_t count,
                                const std::vector<uint8_t>& velocities);
 
-    // Snapshot-reading appliers (task 6.4): construct the replacement set from
+    // Snapshot-reading appliers: construct the replacement set from
     // the fixed-capacity PatternSnapshot buffers, so no CommandMessage vector is
     // populated on the core1 receive path. Each replaces ONLY its own set,
     // preserving the pattern's other material (the wire sends gate/pitch/velocity
@@ -142,7 +141,7 @@ private:
     void setPatternVelocitySetFromSnapshot(size_t patternIndex,
                                            const sequencer::PatternSnapshot& snap);
 
-    // Apply Generation Parameters from the snapshot's POD member (task 6.1/6.2),
+    // Apply Generation Parameters from the snapshot's POD member,
     // on the allocation-free core1 path.
     // Multicast (set-library fan-out): build the set ONCE, then copy it into every pattern in
     // `mask`; each pattern keeps its own playback phase exactly as the single-pattern apply.
@@ -154,7 +153,7 @@ private:
                                          const sequencer::PatternSnapshot& snap);
 
     // Advance one logical tick. When reconcileOnly is true the tick is a MISSED
-    // tick being reconciled (task 5.2): pattern phase advances and crossed
+    // tick being reconciled: pattern phase advances and crossed
     // releases are emitted, but NO obsolete Note On and NO MIDI Clock byte are
     // produced. When false it is the authoritative-phase tick (normal emission).
     void serviceTick(bool reconcileOnly = false);
@@ -163,7 +162,7 @@ private:
     // a Pattern's Generation Parameters are applied between the stored stream
     // values and the MIDI note-on. Returns whether a note was emitted or the
     // step was suppressed (by SKIP-mode scale resolution, or — once wired in
-    // tasks 4/5 — by a probability roll). A SUPPRESSED step emits no note-on and
+    // — by a probability roll). A SUPPRESSED step emits no note-on and
     // strands no prior note; the caller advances stream positions exactly as the
     // unsuppressed case so phrase length and determinism are unchanged.
     //
@@ -179,7 +178,7 @@ private:
     EmitDecision emitStep(size_t patternIndex);
 
     // Re-establish each Pattern's generation random state at a defined musical
-    // boundary (Req 4.2/4.5): a Pattern with a Deterministic Seed resets its
+    // boundary: a Pattern with a Deterministic Seed resets its
     // PatternRng to seed(); a Pattern without one gets the documented default
     // seeding. Called on Play and on fault-recovery restart so seeded Patterns
     // reproduce their material from the defined starting position.
@@ -187,11 +186,11 @@ private:
 
     // FALLING-edge stream advance. Unseeded: each stream's own advance() (and
     // its private RANDOM LCG), unchanged. Seeded: RANDOM-order streams draw
-    // their next position from the Pattern RNG (design §3, Req 4.1).
+    // their next position from the Pattern RNG (design §3).
     void advanceStreams(size_t patternIndex, common::PitchSet& pitchSet,
                         common::VelocitySet& velocitySet);
 
-    // Fail-closed Timing Fault entry (task 5.3): release all ownership, emit Stop
+    // Fail-closed Timing Fault entry: release all ownership, emit Stop
     // when enabled, stop playback, and latch the cause. Working State (the
     // patterns and their configuration) is preserved; only runtime transport
     // stops. Idempotent via the PerformanceFault latch.

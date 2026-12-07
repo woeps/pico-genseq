@@ -4,16 +4,16 @@
 
 #include "PersistableConfig.h"
 
-// Save Snapshot semantics (// Requirements 8.1-8.4).
+// Save Snapshot semantics.
 //
 // When Save is requested, the persistence coordinator must capture ONE immutable,
-// internally consistent copy of accepted Working State (Req 8.1) that:
+// internally consistent copy of accepted Working State that:
 //   - INCLUDES accepted working changes even when their audible application is
-//     still pending a quantized boundary (Req 8.2) — the snapshot reflects
+//     still pending a quantized boundary — the snapshot reflects
 //     ACCEPTED intent, not what core1 has reached;
-//   - EXCLUDES unkept audition drafts (Req 8.3) — only Working State is captured;
+//   - EXCLUDES unkept audition drafts — only Working State is captured;
 //   - is FROZEN at capture: later edits to the live Working State cannot mutate an
-//     in-progress snapshot (Req 8.4).
+//     in-progress snapshot.
 //
 // `SaveSnapshot` is that immutable capture. It holds a by-VALUE copy of the
 // accepted `PersistableConfig` taken at `capture()` time; because it is a value
@@ -23,7 +23,7 @@
 // the immutability half of the contract and is SDK-free / host-testable.
 //
 // Capture is a plain struct copy (no heap), so it is cheap and allocation-free on
-// core0 and never touches the real-time path (Req 8.5 is the orchestration task
+// core0 and never touches the real-time path (is the orchestration task
 // 8.2's concern; here we only define the snapshot object).
 
 namespace persistence {
@@ -39,7 +39,7 @@ public:
     // live state remains, so an edit to the caller's working state cannot change
     // THIS captured value.
     void capture(const PersistableConfig& acceptedWorkingState) {
-        config_ = acceptedWorkingState;  // by-value copy — the freeze (Req 8.4)
+        config_ = acceptedWorkingState;  // by-value copy — the freeze
         valid_ = true;
     }
 

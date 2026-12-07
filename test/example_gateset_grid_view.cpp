@@ -1,16 +1,16 @@
 // GateSet per-step gate+probability grid
 // editor (host).
 //
-// Validates Requirements 9.* at the reducer / Working-State / persistence seams:
-//   - navigation reaches the STEP_GRID and walks the step cursor (R9.1);
-//   - ENTER toggles the selected step's gate on/off (R9.2);
+// Validates .* at the reducer / Working-State / persistence seams:
+//   - navigation reaches the STEP_GRID and walks the step cursor;
+//   - ENTER toggles the selected step's gate on/off;
 //   - UP/DOWN cycles the step probability INHERIT -> 0 -> ... -> 100, with
-//     INHERIT distinct from an explicit 0/100 (R9.4/R9.5);
+//     INHERIT distinct from an explicit 0/100;
 //   - a generator property change regenerates GATE states but PRESERVES per-step
-//     probability (R9.3);
+//     probability;
 //   - a generator-only config expands to the SAME tick gate array as the old
-//     createEuclidean path (R9.7 byte-identical default);
-//   - grid state survives a PersistMapping round-trip (R9.8).
+//     createEuclidean path (byte-identical default);
+//   - grid state survives a PersistMapping round-trip.
 //
 // Compiles the real Reducer.cpp + PersistMapping.cpp with host-safe commands::
 // seam stubs; links genseq_emission for common::GateSet. Own main(), excluded
@@ -27,7 +27,7 @@
 #include <vector>
 
 // --- Host-safe commands:: seams. sendGateSet records the last gate array so the
-// test can assert the expanded output (R9.7). -----------------------------------
+// test can assert the expanded output. -----------------------------------
 static std::vector<bool> g_lastGateArray;
 namespace commands {
 void sendCommand(Command, uint8_t, uint8_t) {}
@@ -104,7 +104,7 @@ void test_probability_ladder() {
     check(s.gateSetDraft.stepProbability[0] == STEP_PROB_INHERIT, "returns to INHERIT below 0%");
 }
 
-// R9.3: changing a generator property regenerates gate states but keeps
+//: changing a generator property regenerates gate states but keeps
 // per-step probability.
 void test_generator_reseeds_gates_keeps_probability() {
     UIState s = freshState();
@@ -124,13 +124,13 @@ void test_generator_reseeds_gates_keeps_probability() {
     s.selectedGateSetProperty = GateSetProperty::PULSES;
     adjustGateSetValue(s, 1, false);
     check(s.gateSetDraft.stepProbability[3] == savedProb,
-          "generator change PRESERVES per-step probability (R9.3)");
+          "generator change PRESERVES per-step probability");
     // gateStates now reflect the generator (not necessarily the manual toggle).
     // We can't assert the exact pattern, but probability survived, which is the
     // contract under test.
 }
 
-// R9.7: a generator-only config expands to the SAME tick gate array as the old
+//: a generator-only config expands to the SAME tick gate array as the old
 // createEuclidean path.
 void test_generator_only_byte_identical() {
     UIState s = freshState();
@@ -147,10 +147,10 @@ void test_generator_only_byte_identical() {
     const common::GateSet ref = common::GateSet::createEuclidean(
         g.steps, g.pulses, g.rotation, stepLen, g.gateLength);
     check(fromGrid == ref.getGates(),
-          "generator-only grid expansion == createEuclidean output (R9.7)");
+          "generator-only grid expansion == createEuclidean output");
 }
 
-// R9.8: grid state survives a PersistMapping round-trip.
+//: grid state survives a PersistMapping round-trip.
 void test_persist_roundtrip() {
     UIState s = freshState();
     s.selectedGateSetProperty = GateSetProperty::STEP_GRID;

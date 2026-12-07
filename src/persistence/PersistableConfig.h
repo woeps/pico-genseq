@@ -49,7 +49,7 @@ struct LegacyPatternConfig {
     uint8_t genStepProbCount = 0;    // 0..MAX_SET_LEN
     uint8_t genStepProbability[MAX_SET_LEN];  // only [0, genStepProbCount) meaningful
 
-    // Explicit gate array (format v2): manual per-step gate editing (R9.2) can
+    // Explicit gate array (format v2): manual per-step gate editing can
     // diverge from what the generator parameters above would produce, so the
     // actual gate states are persisted. On a v1 load this is empty and the gate
     // array is derived from the generator params as before. Up to 64 UI steps.
@@ -108,7 +108,7 @@ inline bool operator!=(const LegacyPatternConfig& lhs, const LegacyPatternConfig
 }
 
 // --- Format v3: set libraries + per-pattern references --------------------------------
-//. Mirrors ui::state::SET_LIBRARY_SIZE.
+// Mirrors ui::state::SET_LIBRARY_SIZE.
 constexpr uint8_t SET_LIBRARY_SIZE = 16;
 
 // One Gate Set (rhythm material). Playback settings live in PatternConfig since format v5.

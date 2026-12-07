@@ -1,8 +1,7 @@
 // Example test: exactly-once core1 launch guard
 //
-// Validates: Requirements 4.4.
 //
-// Requirement 4.4: repeated invocation of createSequencerTask SHALL launch core1 exactly once
+//: repeated invocation of createSequencerTask SHALL launch core1 exactly once
 // and SHALL NOT construct a second Sequencer / UartMidiOutput.
 //
 // This is an EXAMPLE test (not property-based). It compiles the REAL
@@ -31,7 +30,7 @@
 
 #include "sequencer.h"          // sequencer::createSequencerTask declaration
 #include "UartMidiOutput.h"     // sequencer::UartMidiOutput declaration (real header)
-#include "PatternSnapshot.h"    // sequencer::PatternSnapshot (receiveCommandInto seam, task 6.4)
+#include "PatternSnapshot.h"    // sequencer::PatternSnapshot (receiveCommandInto seam)
 #include "pico/multicore.h"     // multicore_launch_core1 declaration (host stub)
 #include "../commands/command.h"
 
@@ -106,7 +105,7 @@ CommandMessage receiveCommandInto(sequencer::PatternSnapshot& snapshot) {
 // ---------------------------------------------------------------------------
 
 int main() {
-    // Drive the launch path multiple times. Req 4.4: exactly-once launch, no second construction.
+    // Drive the launch path multiple times.: exactly-once launch, no second construction.
     sequencer::createSequencerTask(nullptr, 0, 1);
     sequencer::createSequencerTask(nullptr, 0, 1);
     sequencer::createSequencerTask(nullptr, 0, 1);

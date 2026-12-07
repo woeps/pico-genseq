@@ -26,7 +26,7 @@ constexpr GateSetProperty EUCLIDEAN_PROPERTIES[] = {
     GateSetProperty::ROTATION,
     GateSetProperty::NOTE_LENGTH,
     GateSetProperty::LENGTH,
-    GateSetProperty::STEP_GRID,  // R9 per-step grid, last so it sits after the generator
+    GateSetProperty::STEP_GRID,  // per-step grid, last so it sits after the generator
 };
 
 uint8_t noteLengthTicks(NoteLength noteLength) {
@@ -41,7 +41,7 @@ uint8_t noteLengthTicks(NoteLength noteLength) {
     return 6;
 }
 
-// R9.3: regenerate the per-step GATE states from the Euclidean generator (the
+//: regenerate the per-step GATE states from the Euclidean generator (the
 // "optional seed"), PRESERVING per-step probability values. Called when a
 // generator property (STEPS/PULSES/ROTATION) changes. Probability is indexed by
 // step position, so it is left untouched across a regenerate; steps newly in
@@ -81,13 +81,13 @@ bool gateStatesUnset(const GateSetConfig& config) {
     return true;
 }
 
-// Expand the explicit per-step gate states (config.gateStates, R9) into the
+// Expand the explicit per-step gate states (config.gateStates) into the
 // tick-level boolean gate array the sequencer consumes. This is the manual-edit-
 // aware replacement for calling createEuclidean directly: the generator seeds
 // gateStates (regenerateGateStates), manual toggles edit them, and THIS builds
 // the wire gate array from whatever gateStates now holds. The high-tick gate-
 // length shaping matches createEuclidean so a generator-only config is
-// byte-identical to the old output (R9.7).
+// byte-identical to the old output.
 std::vector<bool> expandGateStates(const GateSetConfig& input) {
     GateSetConfig seeded = input;
     if (gateStatesUnset(seeded)) regenerateGateStates(seeded);
@@ -124,10 +124,10 @@ void sendGateSet(uint8_t patternIndex, const GateSetConfig& config) {
             break;
         }
     }
-    // NOTE (task 9/10.4): the gate ARRAY is sent here so manual gate edits take
+    // NOTE: the gate ARRAY is sent here so manual gate edits take
     // effect immediately. The per-step/per-Pattern probability and stepLength are
     // transmitted separately via sendPatternGenParams() on commit (GEN_PARAMS_SET
-    // FIFO transport, task 10.4) — not on every scrub of a draft value.
+    // FIFO transport) — not on every scrub of a draft value.
 }
 
 void clampEuclidean(GateSetConfig& config) {
@@ -141,7 +141,7 @@ void clampEuclidean(GateSetConfig& config) {
 // core1 keeps one material copy per pattern, so an edit to a set is sent to every
 // pattern that references it. When more than one command is sent they are framed
 // in one BATCH_BEGIN/BATCH_END so core1 never ticks with some users updated and
-// others not (R8.2).
+// others not.
 class BatchScope {
 public:
     explicit BatchScope(uint16_t commandCount) {
@@ -389,7 +389,7 @@ void moveGateSetProperty(UIState& state, int direction) {
     }
 
     // Within the STEP_GRID, LEFT/RIGHT walks the step cursor across the
-    // programmed steps (R9). Moving right past the last step clamps; moving left
+    // programmed steps. Moving right past the last step clamps; moving left
     // past step 0 LEAVES the grid back to the previous generator property.
     if (state.selectedGateSetProperty == GateSetProperty::STEP_GRID) {
         const uint8_t gridSteps =
@@ -452,8 +452,8 @@ void adjustGateSetValue(UIState& state, int delta, bool coarse) {
                     break;
                 case GateSetProperty::STEP_GRID: {
                     // UP/DOWN cycles the SELECTED step's probability through the
-                    // ladder INHERIT -> 0 -> 10 -> ... -> 100 (R9.4). INHERIT is a
-                    // distinct state below 0 (R9.5). Coarse has no effect (discrete
+                    // ladder INHERIT -> 0 -> 10 -> ... -> 100. INHERIT is a
+                    // distinct state below 0. Coarse has no effect (discrete
                     // ladder). Gate TOGGLE is a separate action (toggleGateStep).
                     const uint8_t s = state.selectedGateStep;
                     if (s >= MAX_GRID_STEPS) return;
@@ -468,7 +468,7 @@ void adjustGateSetValue(UIState& state, int delta, bool coarse) {
                     break;
                 }
             }
-            // Generator properties reseed the per-step GATE states (R9.3), but
+            // Generator properties reseed the per-step GATE states, but
             // PRESERVE per-step probability (handled by regenerateGateStates,
             // which touches only gateStates). NOTE_LENGTH/LENGTH/STEP_GRID do not
             // change which steps pulse, so they do not regenerate.
@@ -502,7 +502,7 @@ void adjustGateSetValue(UIState& state, int delta, bool coarse) {
     }
 }
 
-// R9.2: toggle the SELECTED programmed step's gate on/off (manual editing),
+//: toggle the SELECTED programmed step's gate on/off (manual editing),
 // layered on top of the generator seed. Routed through the same draft/dirty/send
 // path as every other GateSet edit.
 void toggleGateStep(UIState& state) {
@@ -760,7 +760,7 @@ void setSelectedPatternSet(UIState& state, PatternSet patternSet) {
 void addPattern(UIState& state) {
     if (state.patternCount >= MAX_PATTERNS) return;
     const uint8_t newPattern = state.patternCount;
-    // A new pattern references the lowest occupied slot of each library (R2.4).
+    // A new pattern references the lowest occupied slot of each library.
     state.patternRefs[newPattern] = PatternRefs{lowestOccupied(state, SetType::GATE),
                                                 lowestOccupied(state, SetType::NOTE),
                                                 lowestOccupied(state, SetType::VELOCITY)};
@@ -773,9 +773,9 @@ void addPattern(UIState& state) {
     syncPitchSet(state, newPattern);
     syncVelocitySet(state, newPattern);
     // core1 starts the pattern on default gen-params; send its settings and its Gate Set's
-    // step values (R9.3).
+    // step values.
     sendPatternGenParams(state, newPattern);
-    // The new pattern joins the selected Instrument (R3.6). core1 holds it without a route until
+    // The new pattern joins the selected Instrument. core1 holds it without a route until
     // this command arrives, so it is silent until its material is in place.
     assignPatternToInstrument(state, state.selectedInstrument, newPattern);
     syncInstrument(state, state.selectedInstrument);
@@ -789,7 +789,7 @@ void removePattern(UIState& state, uint8_t index) {
     const uint16_t lower = state.activePatterns & lowerMask;
     const uint16_t upper = state.activePatterns >> (index + 1);
     state.activePatterns = lower | static_cast<uint16_t>(upper << index);
-    // Removing a pattern drops only its references; the libraries are untouched (R2.5).
+    // Removing a pattern drops only its references; the libraries are untouched.
     for (uint8_t i = index; i + 1 < state.patternCount; i++) {
         state.patternRefs[i] = state.patternRefs[i + 1];
     }
@@ -798,7 +798,7 @@ void removePattern(UIState& state, uint8_t index) {
         state.patternSettings[i] = state.patternSettings[i + 1];
     }
     state.patternSettings[state.patternCount - 1] = PatternSettings{};
-    // Instrument masks shift the same way; core1 does the same inside PATTERN_REMOVE (R3.7).
+    // Instrument masks shift the same way; core1 does the same inside PATTERN_REMOVE.
     removePatternFromInstruments(state, index);
     state.patternCount--;
     clampInstrumentCursor(state);
@@ -879,7 +879,7 @@ void openSetView(UIState& state, SetType type, bool fromPattern) {
 
 void selectSetSlot(UIState& state, SetType type, uint8_t slot) {
     if (!slotOccupied(state, type, slot)) return;
-    discardDraft(state, type);  // R4.6: leaving a slot drops its uncommitted draft
+    discardDraft(state, type);  //: leaving a slot drops its uncommitted draft
     selectedSlotRef(state, type) = slot;
     beginEdit(state, type);
     state.setNotice = SetNotice::NONE;
@@ -910,7 +910,7 @@ void copySetInView(UIState& state, SetType type) {
         state.setNotice = SetNotice::LIBRARY_FULL;
         return;
     }
-    // Copy the committed set; an uncommitted draft is discarded first (R4.6).
+    // Copy the committed set; an uncommitted draft is discarded first.
     discardDraft(state, type);
     if (!copySet(state, type, src, slot)) return;
     selectedSlotRef(state, type) = slot;
@@ -940,10 +940,10 @@ void deleteSetInView(UIState& state, SetType type) {
 void assignSetRef(UIState& state, uint8_t pattern, SetType type, uint8_t slot) {
     if (pattern >= state.patternCount) return;
     if (!assignRef(state, pattern, type, slot)) {
-        return;  // free or out-of-range slot: the previous reference is kept (R2.3)
+        return;  // free or out-of-range slot: the previous reference is kept
     }
     // One atomic update for this pattern: the new set's material plus its gen-params, which
-    // combine all three of its sets (R5.3, R8.3).
+    // combine all three of its sets.
     BatchScope batch(2);
     switch (type) {
         case SetType::GATE:     sendGateSet(pattern, state.gateSetOf(pattern)); break;
@@ -979,12 +979,12 @@ void openGotoPattern(UIState& state, SetType type) {
     const uint16_t users = usersOf(state, type, slot);
     state.setNotice = SetNotice::NONE;
     if (users == 0) {
-        state.setNotice = SetNotice::UNUSED;  // R10.6
+        state.setNotice = SetNotice::UNUSED;  // 
         return;
     }
     if (popcount16(users) == 1) {
         for (uint8_t p = 0; p < MAX_PATTERNS; ++p) {
-            if ((users >> p) & 1u) { jumpToPattern(state, p); return; }  // R10.7
+            if ((users >> p) & 1u) { jumpToPattern(state, p); return; }  // 
         }
     }
     uint8_t cursor = state.selectedPattern;
@@ -1033,11 +1033,10 @@ void restoreSequencerFromState(const UIState& state) {
         syncGateSet(state, i);
         syncPitchSet(state, i);
         syncVelocitySet(state, i);
-        // Generation Parameters ride their own GEN_PARAMS_SET command (task
-        // 10.4), not the per-stream sync above. Without this, a boot load left
+        // Generation Parameters ride their own GEN_PARAMS_SET command, not the per-stream sync above. Without this, a boot load left
         // core1 running DEFAULT gen-params while Working State (and the UI)
         // showed the saved ones -- a saved seed/probability/humanize/scale never
-        // took effect after reboot (task 11.3 silicon finding; R4.3, R6.5).
+        // took effect after reboot (silicon finding).
         sendPatternGenParams(state, i);
     }
 
@@ -1110,7 +1109,7 @@ bool isReserved(KeyId id) {
 }
 
 // Recognize the global Save_Combo (Ctrl+S) explicitly. Matched on a key press
-// with the CTRL modifier bit set (other modifiers are ignored). Req 1.1.
+// with the CTRL modifier bit set (other modifiers are ignored). .
 bool isSaveCombo(const events::Event& e) {
     return e.type == events::EventType::KEY_PRESSED &&
            e.data.key.id == KeyId::S &&
@@ -1153,7 +1152,7 @@ void applyGlobal(UIState& state, KeyId id) {
 void reduce(UIState& state, const events::Event& event, ui::IView* activeView) {
     if (isSaveCombo(event)) {
         requestSave(state);         // record intent; UI loop performs the save
-        return;                     // consumed globally; never routed to a view (Req 1.2)
+        return;                     // consumed globally; never routed to a view
     }
 
     if (isReserved(event.data.key.id)) {
@@ -1165,7 +1164,7 @@ void reduce(UIState& state, const events::Event& event, ui::IView* activeView) {
     }
 
     // While the go-to picker is open it owns the keyboard: move, confirm, cancel; every other
-    // key is consumed so the set underneath cannot change (R10, design section 4).
+    // key is consumed so the set underneath cannot change (design section 4).
     if (state.gotoPicker.active) {
         const bool pressed = event.type == events::EventType::KEY_PRESSED;
         const bool movable = pressed || event.type == events::EventType::KEY_HELD;
@@ -1181,7 +1180,7 @@ void reduce(UIState& state, const events::Event& event, ui::IView* activeView) {
         return;
     }
 
-    // Ctrl+G in a set view: go to a pattern that uses the selected set (R10.1).
+    // Ctrl+G in a set view: go to a pattern that uses the selected set.
     if (event.type == events::EventType::KEY_PRESSED &&
         combo(event.data.key.id, event.data.key.mods) == combo(KeyId::G, mod::CTRL)) {
         switch (state.currentView) {

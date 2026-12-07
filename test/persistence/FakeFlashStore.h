@@ -34,7 +34,7 @@ class FakeFlashStore : public persistence::IFlashStore {
         writeCount_++;
         std::memset(bytes_.data(), 0xFF, bytes_.size());  // model erase
         // len==0 may come with data==nullptr (empty vector); memcpy with a null
-        // pointer is UB even for zero bytes (UBSan, task 11.1).
+        // pointer is UB even for zero bytes (UBSan).
         if (len > 0) std::memcpy(bytes_.data(), data, len);  // model program
         return persistence::FlashResult::OK;
     }

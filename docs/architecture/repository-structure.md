@@ -21,7 +21,7 @@ pico-genseq/
 ├── .kiro/                  # agent skills and feature specs
 ├── case/, data/            # enclosure designs, datasheets
 ├── CMakeLists.txt          # firmware build (Pico SDK)
-├── ROADMAP.md, TODO.md
+├── ROADMAP.md
 └── README.md
 ```
 

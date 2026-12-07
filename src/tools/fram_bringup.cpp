@@ -1,7 +1,7 @@
 // On-target FRAM bring-up / wiring check.
 //
 // This is a STANDALONE diagnostic firmware, separate from `genseq`. It does the
-// first on-target step the TODO.md 9.3 plan calls for: power on, init SPI1,
+// first on-target step: power on, init SPI1,
 // read the MB85RS2MTA device id (RDID), and — only if the id looks healthy —
 // prove the 3-byte addressing works on real silicon with a write/read-back
 // round-trip high in the 256 KB space (then restore the original bytes).
@@ -108,7 +108,7 @@ int main() {
         sleep_ms(100);
     }
 
-    std::printf("\n=== MB85RS2MTA FRAM bring-up (task 9.3) ===\n");
+    std::printf("\n=== MB85RS2MTA FRAM bring-up ===\n");
     std::printf("SPI1: SCK=GP10 MOSI=GP11 MISO=GP12 CS=GP13 @ 8 MHz\n");
 
     persistence::Mb85rsFramSpi spi;

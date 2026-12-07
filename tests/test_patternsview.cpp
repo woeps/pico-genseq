@@ -216,7 +216,7 @@ TEST(patternsview_grid_keys_are_unchanged_on_the_grid_page_and_ctrl_arrows_work_
     CHECK(p.selectedPatternSet == state::PatternSet::GATE);
 }
 
-// --- Pattern settings page rendering (task 9.3) ---------------------------------------------
+// --- Pattern settings page rendering ---------------------------------------------
 
 TEST(patternsview_settings_page_renders_label_value_pattern_map_and_dirty_pixel) {
     Fixture f;

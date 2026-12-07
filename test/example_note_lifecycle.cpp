@@ -1,6 +1,5 @@
 // Centralized NoteLifecycle.
 //
-// Validates Requirements 5.1-5.5 and 5.8:
 //   - Note On records ownership by canonical channel+note at onset (5.1);
 //   - release uses the RECORDED identity, not an edited pitch (5.2);
 //   - overlapping patterns on the same key each emit their Note On (retrigger, 5.3) and the
@@ -108,7 +107,7 @@ void test_overlap_retrigger_and_refcount() {
     out.clear();
     nl.noteOn(b, ch, 67, 110);  // same key, retrigger
     check(nl.aggregateCount(ch, 67) == 2, "two owners of the key");
-    // Retrigger = Note Off, then the second Note On (each requested Note On emitted, Req 5.3).
+    // Retrigger = Note Off, then the second Note On (each requested Note On emitted).
     std::vector<uint8_t> expected = noteOff(0, 67);
     const std::vector<uint8_t> on2 = noteOn(0, 67, 110);
     expected.insert(expected.end(), on2.begin(), on2.end());
@@ -142,7 +141,7 @@ void test_monophonic_replacement() {
     check(nl.ownershipEmpty(), "ownership empty");
 }
 
-// Stop/panic leave zero per-pattern AND aggregate ownership (Req 5.8).
+// Stop/panic leave zero per-pattern AND aggregate ownership.
 void test_release_all_and_panic_empty() {
     RecordingMidiOutput out;
     NoteLifecycle nl(out);

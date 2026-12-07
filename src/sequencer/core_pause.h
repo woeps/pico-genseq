@@ -31,7 +31,7 @@ void corePauseCheck();
 // Called by core0. Requests that core1 pause and blocks until core1 has
 // acknowledged (i.e. is spinning in RAM and will not fetch from flash), or until
 // an ABSOLUTE-TIME timeout elapses. Returns true only on a POSITIVE
-// acknowledgement; false on timeout (task 9.1, Req 8.8 / 9.8). A false return
+// acknowledgement; false on timeout. A false return
 // MUST prohibit the erase/program: the caller aborts the save with no
 // destructive write. MUST be paired with corePauseRelease() in both cases so a
 // late ack cannot strand core1 in its spin.

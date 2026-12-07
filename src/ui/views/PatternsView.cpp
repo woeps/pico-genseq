@@ -125,7 +125,7 @@ void PatternsView::handleEvent(state::UIState& state, const events::Event& event
         }
         case combo(KeyId::LEFT, mod::SHIFT):
         case combo(KeyId::RIGHT, mod::SHIFT): {
-            // Step the selected pattern's reference of the highlighted set type (R5.2).
+            // Step the selected pattern's reference of the highlighted set type.
             if (!isPattern) break;
             const state::SetType type =
                 state.selectedPatternSet == state::PatternSet::GATE ? state::SetType::GATE
@@ -141,7 +141,7 @@ void PatternsView::handleEvent(state::UIState& state, const events::Event& event
                 state::addPattern(newState);
                 break;
             }
-            // Open the set the selected pattern references (R4.2).
+            // Open the set the selected pattern references.
             if (state.selectedPatternSet == state::PatternSet::GATE) {
                 state::openSetView(newState, state::SetType::GATE, true);
             } else if (state.selectedPatternSet == state::PatternSet::PITCH) {
@@ -257,7 +257,7 @@ void PatternsView::render(const state::UIState& state)
         ledMatrix.setPixel(selectedX, selectedY, COLOR_SELECTED);
     }
 
-    // Set references of the selected pattern (R5.1): rows 13/14/15 are the gate / note /
+    // Set references of the selected pattern: rows 13/14/15 are the gate / note /
     // velocity maps, one pixel per slot. Occupied slots are dim; the slot the pattern
     // references is bright.
     if (state.selectedPattern < state.patternCount) {

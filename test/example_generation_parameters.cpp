@@ -1,12 +1,12 @@
 // Host unit tests for the
 // GenerationParameters value object.
 //
-// Validates Requirements 1.5, 2.3, 3.3 (the behavior-preserving-default
+// Validates (the behavior-preserving-default
 // contract) plus the design's single-byte inherit sentinel:
 //   - a default-constructed value reports isDefault();
 //   - each single non-default field independently flips isDefault() false;
 //   - STEP_PROB_INHERIT is distinct from an explicit 100 and from 0, so the UI
-//     can tell "inherit" apart from "explicit 100 percent" (Req 9.5).
+//     can tell "inherit" apart from "explicit 100 percent".
 //
 // Standalone example (its own main(), no RapidCheck), builds host-side
 // unconditionally and is excluded from the property-test glob.
@@ -34,7 +34,7 @@ void check(bool cond, const char* what) {
 }
 
 // A freshly constructed value is at every behavior-preserving default, so the
-// emission lens will short-circuit to today's exact note-on (Req 1.5/2.3/3.3).
+// emission lens will short-circuit to today's exact note-on.
 void test_default_is_default() {
     GenerationParameters gp;
     check(gp.isDefault(), "default-constructed GenerationParameters.isDefault()");
@@ -94,7 +94,7 @@ void test_each_field_flips_default() {
 }
 
 // The inherit sentinel must be unambiguous: not 0, not 100, so "inherit" and
-// "explicit 100 percent" are distinguishable states (Req 9.5).
+// "explicit 100 percent" are distinguishable states.
 void test_inherit_sentinel_distinct() {
     check(STEP_PROB_INHERIT != 100, "INHERIT sentinel is distinct from explicit 100");
     check(STEP_PROB_INHERIT != 0, "INHERIT sentinel is distinct from explicit 0");

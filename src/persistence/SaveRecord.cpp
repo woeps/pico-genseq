@@ -110,7 +110,7 @@ uint32_t crc32(const uint8_t* data, std::size_t len) {
 
 std::vector<uint8_t> serialize(const PersistableConfig& cfg) {
     // Build the payload first so the CRC and payloadLength can be computed
-    // before assembling the header (Req 3.3).
+    // before assembling the header.
     std::vector<uint8_t> payload;
 
     appendU8(payload, cfg.patternCount);
@@ -255,7 +255,7 @@ void readLegacyPattern(ReadCursor& cur, uint8_t version, LegacyPatternConfig& pa
 }
 
 // Playback settings that formats v1-v4 stored with the Sets. Decode-only: after reading, each
-// pattern copies the values of the Sets it references into its own PatternConfig (R6.1).
+// pattern copies the values of the Sets it references into its own PatternConfig.
 struct LegacySetSettings {
     uint8_t gateProbability[SET_LIBRARY_SIZE];
     uint8_t noteOrder[SET_LIBRARY_SIZE];
@@ -292,7 +292,7 @@ void applyLegacySettings(PersistableConfig& cfg, const LegacySetSettings& ls, ui
 }
 
 // Migrate pattern `i` of a legacy record: it becomes its own Gate/Note/Velocity Set at slot i
-// and references them (R7.4). The generation parameters split the same way the UI keeps them:
+// and references them. The generation parameters split the same way the UI keeps them:
 // probability with the gate set, scale with the note set, humanize/seed/coupling with the
 // velocity set.
 void migrateLegacyPattern(PersistableConfig& cfg, LegacySetSettings& ls, uint8_t i,
@@ -386,7 +386,7 @@ void readVelocitySet(ReadCursor& cur, VelocitySetRecord& v, LegacySetSettings* l
     }
 }
 
-// v5 per-pattern playback settings (R6.4): any value outside its range invalidates the record.
+// v5 per-pattern playback settings: any value outside its range invalidates the record.
 // A Gate order of RANDOM is rejected because the gate has no random traversal.
 bool patternSettingsValid(const PatternConfig& p) {
     return p.gateOrder <= static_cast<uint8_t>(common::PlayingOrder::PENDULUM) &&
@@ -433,7 +433,7 @@ void deriveInstrumentsFromChannels(PersistableConfig& cfg, const uint8_t* channe
     }
 }
 
-// v4 consistency (R8.5): at least one Instrument, channels 1..16 and unique, masks only name
+// v4 consistency: at least one Instrument, channels 1..16 and unique, masks only name
 // existing patterns, and a route may only be enabled for an assigned pattern.
 bool instrumentsValid(const PersistableConfig& cfg, uint8_t patternCount) {
     if (cfg.instrumentOccupied == 0) return false;
@@ -472,7 +472,7 @@ LoadStatus deserialize(const uint8_t* bytes, std::size_t len,
     }
 
     // 3. Version must be one we understand. v3 is current; v1/v2 are legacy but
-    //    still loadable (migrated below). Anything else is rejected (Req 6.5).
+    //    still loadable (migrated below). Anything else is rejected.
     const uint8_t version = bytes[2];
     if (version != FORMAT_VERSION && version != FORMAT_VERSION_V4_LEGACY &&
         version != FORMAT_VERSION_V3_LEGACY &&
@@ -579,7 +579,7 @@ LoadStatus deserialize(const uint8_t* bytes, std::size_t len,
         // A payload that claims more bytes than it holds is truncated, whatever the refs say.
         if (!cur.ok()) return LoadStatus::TRUNCATED;
 
-        // Structural validity (R7.5): every library keeps at least one set and every pattern
+        // Structural validity: every library keeps at least one set and every pattern
         // references an occupied slot of each library.
         if (local.gateOccupied == 0 || local.noteOccupied == 0 || local.velocityOccupied == 0) {
             return LoadStatus::INVALID_REFERENCE;

@@ -1,15 +1,15 @@
 // Steady-state zero-allocation gate.
 //
-// Req 7.9 forbids steady-state real-time heap allocation on the core1 hot path
+// forbids steady-state real-time heap allocation on the core1 hot path
 // (command receive -> schedule -> emit). This test turns that from a claim into
 // a checked gate: it overrides global operator new/delete with a counter and
 // asserts that, AFTER a warm-up phase, the per-tick scheduling+emission path and
-// the allocation-free command-decode path (task 6.4) perform ZERO heap
+// the allocation-free command-decode path perform ZERO heap
 // allocations.
 //
 // Scope, stated honestly:
 //   - The TICK path (Sequencer::update() with no command applied) is asserted
-//     allocation-free. This is the steady-state real-time path Req 7.9 governs.
+//     allocation-free. This is the steady-state real-time path governs.
 //   - The COMMAND-DECODE path (processCommand(msg, snapshot) reading a reused
 //     PatternSnapshot) is asserted allocation-free for non-set commands and for
 //     the DECODE itself.
@@ -80,7 +80,7 @@ commands::CommandMessage cmd(commands::Command c, uint8_t p1 = 0) {
 }
 
 // Drive a long run of ticks with NO command applied and assert zero allocations
-// after warm-up. This is the steady-state real-time path (Req 7.9).
+// after warm-up. This is the steady-state real-time path.
 void test_tick_path_zero_alloc() {
     FakeMonotonicClock clock{1000};
     CountingMidiOutput out;
@@ -113,7 +113,7 @@ void test_tick_path_zero_alloc() {
     }
     const uint64_t allocs = g_allocCount - before;
     check(out.bytes() > 0, "tick path actually emitted MIDI (test is exercising the path)");
-    check(allocs == 0, "steady-state tick path performs ZERO heap allocations (Req 7.9)");
+    check(allocs == 0, "steady-state tick path performs ZERO heap allocations");
     if (allocs != 0) std::printf("  observed %llu allocations across 2000 ticks\n",
                                  static_cast<unsigned long long>(allocs));
 }
@@ -138,7 +138,7 @@ void test_nonset_command_zero_alloc() {
         seq.processCommand(cmd(commands::Command::PATTERN_ACTIVATE, 1), snap);
         seq.processCommand(cmd(commands::Command::PATTERN_DEACTIVATE, 1), snap);
         seq.processCommand(cmd(commands::Command::PLAY), snap);
-        // Instrument routing (instruments task 5.4): INSTRUMENT_SET must be heap-free too.
+        // Instrument routing: INSTRUMENT_SET must be heap-free too.
         commands::CommandMessage inst = cmd(commands::Command::INSTRUMENT_SET, 2);
         inst.param2 = 5;
         inst.patternMask = (i % 2) ? 0b11 : 0;
@@ -153,7 +153,7 @@ void test_nonset_command_zero_alloc() {
 
 // Documents (does NOT assert zero) that a set-command's APPLICATION allocates,
 // because GateSet/PitchSet/VelocitySet store std::vector. This is the boundary
-// application step, outside the Req 7.9 steady-state tick path. Keeping it as a
+// application step, outside the steady-state tick path. Keeping it as a
 // measured, labelled fact makes the gate honest about the remaining allocation.
 void test_set_application_allocates_documented() {
     FakeMonotonicClock clock{1000};
@@ -220,13 +220,13 @@ void test_lens_nondefault_zero_alloc() {
     const uint64_t allocs = g_allocCount - before;
     check(allocs == 0,
           "steady-state tick path with ALL Generation Parameters active performs ZERO "
-          "heap allocations (Req 6.1)");
+          "heap allocations");
     if (allocs != 0) std::printf("  observed %llu allocations across 2000 lens ticks\n",
                                  static_cast<unsigned long long>(allocs));
 }
 
 // Order changes (GEN_PARAMS_SET through the snapshot path) and gate BACKWARDS/PENDULUM
-// playback are allocation-free (pattern settings task 4.3, R5.1).
+// playback are allocation-free (pattern settings).
 void test_orders_zero_alloc() {
     FakeMonotonicClock clock{1000};
     CountingMidiOutput out;
@@ -280,7 +280,7 @@ void test_orders_zero_alloc() {
                                  static_cast<unsigned long long>(allocs));
 }
 
-// Documents the fixed queue/inbox budgets (Req 7.2) so the gate records them.
+// Documents the fixed queue/inbox budgets so the gate records them.
 void test_documented_budgets() {
     check(sequencer::CommandInbox::capacity() == 32, "CommandInbox capacity is 32 slots");
     check(sequencer::MidiEventQueue::capacity() == 64, "MidiEventQueue capacity is 64 events");

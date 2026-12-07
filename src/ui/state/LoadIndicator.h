@@ -33,7 +33,7 @@ constexpr uint32_t loadColor(LoadLevel level) {
 
 // Mirror core1's published timing fault into the UI state fields. Returns true when anything
 // changed. A newly latched fault also marks the transport stopped (core1 already stopped it), so
-// the next Space is a Play that acknowledges the fault (Requirement 11.7).
+// the next Space is a Play that acknowledges the fault.
 template <class State>
 bool mirrorTimingFault(State& s, bool latched, uint8_t cause) {
     if (latched == s.timingFaultLatched && (!latched || cause == s.timingFaultCause)) return false;

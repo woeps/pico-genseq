@@ -11,7 +11,7 @@
 #define MIDI_UART_PIN_TX 8 // MIDI_UART_TX
 #define MIDI_UART_PIN_RX 9 // MIDI_UART_RX
 
-// External FRAM config store (MB85RS2MTA, task 9.3/10.3). SPI1, kept OFF the
+// External FRAM config store (MB85RS2MTA). SPI1, kept OFF the
 // QSPI/XIP bus so a save is ordinary SPI traffic that never disables XIP (the
 // whole reason the FRAM save is transparent vs the internal-flash freeze).
 // Verified clash-free against MIDI (GP8/9), LED matrix (GP16) and the LCD I2C.

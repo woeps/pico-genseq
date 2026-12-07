@@ -1,6 +1,5 @@
 // Property 2: sequencer musical-state equivalence and exclusive output path
 //
-// Validates: Requirements 3.1, 3.4, 5.3.
 //
 // Property 2 (design.md "Correctness Properties"): For any sequence of commands / musical
 // state driven through the refactored Sequencer constructed with a recording IMidiOutput,
@@ -111,9 +110,9 @@ commands::CommandMessage toMessage(const GenCommand& c) {
 }
 
 // Reference model of the documented byte tables for the reachable command subset.
-// Unified MIDI Clock Output (task 4.1, Req 2.1/2.3) with the default midiClockEnabled == true:
+// Unified MIDI Clock Output with the default midiClockEnabled == true:
 //   - PLAY emits exactly one Start (0xFA) ONLY on a stopped -> playing transition. A PLAY
-//     while already playing is a deterministic no-op and emits nothing (Req 5.10).
+//     while already playing is a deterministic no-op and emits nothing.
 //   - STOP emits exactly one Stop (0xFC) ONLY on a playing -> stopped transition. A STOP while
 //     already stopped emits nothing.
 // No note is ever active in this subset (update() is never called with the clock held at 0),
@@ -216,7 +215,7 @@ bool runProperty2() {
         });
 
     // --- Property 2 (encoding coverage): note-on / note-off byte tables -------------------
-    // Directly cover the note-on/off byte tables of Req 3.4 across the full channel/note/
+    // Directly cover the note-on/off byte tables across the full channel/note/
     // velocity input space, using the SAME documented bit-ops the Sequencer's private
     // sendMidiNoteOn/Off use. This gives the encoding real property coverage host-side
     // without any private-access hacks; the on-wire emission of these triples through the

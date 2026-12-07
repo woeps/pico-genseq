@@ -4,7 +4,7 @@
 
 #include "IMidiOutput.h"
 
-// Non-blocking MIDI byte output (Requirement 11, design
+// Non-blocking MIDI byte output (design
 // section 11).
 //
 // The sequencer produces every byte of a tick at once, but the DIN wire carries one byte per
@@ -31,7 +31,7 @@ namespace sequencer {
 constexpr uint32_t kMidiByteMicros = 320;          // 10 bits at 31250 baud
 constexpr uint32_t kMidiLateThresholdUs = 10000;   // load indicator: a byte waited >= 10 ms
 // Overload fault: the newest buffered byte would reach the wire 250 ms or more after it was
-// produced (Requirement 11.6). 250 ms / 320 us = 781.25, so 782 buffered bytes.
+// produced. 250 ms / 320 us = 781.25, so 782 buffered bytes.
 constexpr uint32_t kMidiOverloadDelayUs = 250000;
 constexpr uint32_t kMidiOverloadBacklogBytes =
     (kMidiOverloadDelayUs + kMidiByteMicros - 1) / kMidiByteMicros;
@@ -57,7 +57,7 @@ public:
             ++rtCount_;
             return;
         }
-        // Full ring: wait for the wire rather than drop a byte (Requirement 11.4).
+        // Full ring: wait for the wire rather than drop a byte.
         while (count_ >= kCapacity) {
             ++fullWaits_;
             pump(nowUs_);

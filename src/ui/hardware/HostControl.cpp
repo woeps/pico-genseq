@@ -370,7 +370,7 @@ void HostControl::dispatchLine(const char* raw) {
     }
 
     if (strcasecmp(verb, "midilog") == 0) {
-        // Task 11.3 MIDI tap. "start": clear + arm (core1 then logs every byte
+        // MIDI tap. "start": clear + arm (core1 then logs every byte
         // handed to the MIDI UART). "dump": disarm, then print M:n=<count> and the
         // bytes as hex, 64 per line ("M:<hex>"), ending with M:end.
         if (a1 != nullptr && strcasecmp(a1, "start") == 0) {
@@ -435,11 +435,11 @@ void HostControl::emitDump() {
     printf("D:selectedPattern=%u\n", static_cast<unsigned>(s.selectedPattern));
     printf("D:saveBanner=%u\n", static_cast<unsigned>(s.saveBanner));
     printf("D:timingFault=%u\n", s.timingFaultLatched ? 1u : 0u);
-    // Literal validation metrics (tasks 12.3/12.4): sounding-note count (0 after
+    // Literal validation metrics: sounding-note count (0 after
     // Stop = no stuck note), last live-save duration us (<=100 ms gap limit),
     // and max UI-loop gap us (<=50 ms limit).
     printf("D:soundingNotes=%u\n", static_cast<unsigned>(sequencer::g_soundingNotes));
-    // MIDI output load (Requirement 11): core1's fault latch and cause, the ms of the last late
+    // MIDI output load: core1's fault latch and cause, the ms of the last late
     // byte, and the indicator level the matrix shows.
     {
         const uint32_t nowMs = to_ms_since_boot(get_absolute_time());
@@ -454,8 +454,8 @@ void HostControl::emitDump() {
     printf("D:lastSaveUs=%u\n", static_cast<unsigned>(ui::g_lastSaveMicros));
     printf("D:maxUiGapUs=%u\n", static_cast<unsigned>(ui::g_maxUiGapMicros));
     // Generation Parameters of the SELECTED pattern's COMMITTED configs (task
-    // 11.3 bench evidence: proves each R10 matrix-UI control actually set and
-    // cleared its parameter -- R10.6 demonstrated set-and-clear path).
+    // 11.3 bench evidence: proves each matrix-UI control actually set and
+    // cleared its parameter -- demonstrated set-and-clear path).
     {
         const uint8_t p = s.selectedPattern < s.patternCount ? s.selectedPattern : 0;
         const auto& g = s.gateSetOf(p);

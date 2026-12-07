@@ -11,30 +11,30 @@
 // blocks the producer and core1 blocks reading it. This component is the bounded
 // shared-SRAM replacement:
 //
-//   - FIXED CAPACITY, NO ALLOCATION (Req 7.2): a compile-time ring of complete
+//   - FIXED CAPACITY, NO ALLOCATION: a compile-time ring of complete
 //     command slots. Each slot already holds the whole operation, so the reader
-//     never blocks waiting for additional payload words (Req 7.3). The memory
+//     never blocks waiting for additional payload words. The memory
 //     footprint is Capacity * sizeof(slot) — documented and bounded.
 //
-//   - SINGLE-PRODUCER / SINGLE-CONSUMER (Req 7.1): core0 writes, core1 reads,
+//   - SINGLE-PRODUCER / SINGLE-CONSUMER: core0 writes, core1 reads,
 //     with a head index owned by the consumer and a tail owned by the producer.
 //     On RP2040 these are published with release/acquire ordering; on host they
 //     are plain indices. tryPush/tryPop never block.
 //
-//   - BOUNDED DRAIN (Req 7.4): drain(n) pops at most n slots, so core1 processes
+//   - BOUNDED DRAIN: drain(n) pops at most n slots, so core1 processes
 //     a documented maximum number of operations between scheduler deadlines.
 //
-//   - SEQUENCE IDS + ACK STATUS (Req 7.8, 6.9, task 6.2): every pushed operation
+//   - SEQUENCE IDS + ACK STATUS: every pushed operation
 //     gets a monotonic SequenceId. The consumer records each sequence's status
 //     (Accepted when popped, Applied when the scheduler applies it, or Rejected
 //     when its target PatternId is stale) in a small fixed-capacity ack ring that
 //     core0 can poll to render pending state and coordinate persistence.
 //
-//   - STALE-GENERATION REJECTION (Req 6.9 / 7.8): an operation bound to a
+//   - STALE-GENERATION REJECTION: an operation bound to a
 //     PatternId whose generation no longer matches the live allocator is marked
 //     Rejected and NOT applied, so a removed/reused slot never mis-targets.
 //
-// Full priority/coalescing/barriers and the saturation policy are task 6.3; this
+// Full priority/coalescing/barriers and the saturation policy are ; this
 // component owns the bounded ring, sequence identity, and ack status. SDK-free:
 // only <cstdint> and the canonical PatternId type.
 
@@ -54,12 +54,12 @@ struct InboxCommand {
     uint8_t a = 0;
     uint8_t b = 0;
     bool isSafety = false;       // Stop/panic/fault bypass ordinary gating (7.5)
-    // Coalescing key (task 6.3): a replaceable per-pattern property (e.g. gate /
+    // Coalescing key: a replaceable per-pattern property (e.g. gate /
     // pitch / velocity). A later edit to the SAME (target, property) may replace
     // an earlier pending one latest-wins — but only when neither is a barrier and
     // no barrier sits between them. 0 == not coalescible (always queued).
     uint8_t property = 0;
-    // Ordering barrier (task 6.3): transport transitions, Pattern removal, and
+    // Ordering barrier: transport transitions, Pattern removal, and
     // save snapshots must NOT be coalesced across — edits on either side keep
     // their relative order. A barrier op is itself never coalesced.
     bool isBarrier = false;
@@ -92,13 +92,13 @@ public:
         return cmd.sequence;
     }
 
-    // Producer: push with latest-wins COALESCING (task 6.3, Req 7.6/7.7). If a
+    // Producer: push with latest-wins COALESCING. If a
     // pending op targets the same (target, property) and is coalescible (both
     // non-barrier, non-safety) AND no BARRIER sits between it and the tail, the
     // pending op's payload is REPLACED in place and its (already-assigned)
     // sequence is returned — no new slot is consumed. Otherwise this behaves like
     // tryPush. Coalescing never crosses a transport/remove/snapshot barrier
-    // (Req 7.7), so edits on opposite sides of one keep their order.
+    // so edits on opposite sides of one keep their order.
     SequenceId tryPushCoalescing(InboxCommand cmd) {
         if (cmd.property != 0 && !cmd.isBarrier && !cmd.isSafety) {
             // Scan pending slots newest-first; stop at the first barrier so we
@@ -122,7 +122,7 @@ public:
     }
 
     // Consumer (core1): pop the oldest command. Returns false when empty. The
-    // popped sequence is recorded Accepted (Req 7.8).
+    // popped sequence is recorded Accepted.
     bool tryPop(InboxCommand& out) {
         if (head_ == tail_) return false;  // empty
         out = slots_[head_];
@@ -131,7 +131,7 @@ public:
         return true;
     }
 
-    // Consumer: pop the highest-PRIORITY pending command (task 6.3, Req 7.5).
+    // Consumer: pop the highest-PRIORITY pending command.
     // A pending SAFETY op (Stop/panic/fault) is returned ahead of any ordinary
     // edit, regardless of FIFO position; among same-priority ops, FIFO order is
     // preserved. Returns false when empty. The popped sequence is Accepted.
@@ -150,14 +150,14 @@ public:
     }
 
     // Consumer: pop up to `budget` commands into `dest`, returning how many were
-    // drained. Bounds the per-cycle work (Req 7.4).
+    // drained. Bounds the per-cycle work.
     uint16_t drain(InboxCommand* dest, uint16_t budget) {
         uint16_t n = 0;
         while (n < budget && tryPop(dest[n])) ++n;
         return n;
     }
 
-    // Resolve a popped command against the live allocator (Req 6.9 / 7.8): if its
+    // Resolve a popped command against the live allocator: if its
     // target is a safety op (no pattern binding) OR the allocator says the id is
     // still live, mark it Applied and return true; otherwise mark it Rejected and
     // return false so the caller does NOT apply it.
@@ -224,7 +224,7 @@ private:
 };
 
 // Default sizing: 32 command slots, 64 tracked acks. Documented and host-tested;
-// the hardware validation (task 12.3) confirms occupancy stays within bounds.
+// the hardware validation confirms occupancy stays within bounds.
 using CommandInbox = CommandInboxT<32, 64>;
 
 }  // namespace sequencer

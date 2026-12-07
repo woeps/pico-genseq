@@ -1,6 +1,6 @@
 // Save Snapshot semantics.
 //
-// Validates Requirements 8.1-8.4 against persistence::SaveSnapshot:
+// Validates against persistence::SaveSnapshot:
 //   - 8.1: capture() takes one immutable, internally consistent copy of accepted
 //     Working State.
 //   - 8.2: an accepted change already present in the Working State is included,
@@ -64,7 +64,7 @@ void test_snapshot_immutable_after_capture() {
     working.noteSets[0].pitches[0] = 72;
     working.patternCount = 3;
 
-    // The snapshot is frozen at its captured values (Req 8.4).
+    // The snapshot is frozen at its captured values.
     check(snap.config().bpm == 120, "snapshot bpm unchanged by later live edit");
     check(snap.config().noteSets[0].pitches[0] == 60, "snapshot pitch unchanged by later edit");
     check(snap.config().patternCount == 1, "snapshot pattern count unchanged by later edit");

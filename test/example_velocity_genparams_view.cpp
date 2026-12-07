@@ -47,7 +47,7 @@ void check(bool cond, const char* what) {
     if (!cond) { std::printf("FAIL: %s\n", what); ++failures; }
 }
 
-// Task 11.3 silicon finding: after a boot load, core1 ran default gen-params. Assert the restore
+// silicon finding: after a boot load, core1 ran default gen-params. Assert the restore
 // pushes every pattern's settings.
 void test_restore_sends_genparams() {
     UIState s;

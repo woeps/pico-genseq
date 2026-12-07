@@ -34,9 +34,9 @@ The charter also maps known implementation gaps to later milestones. Completing 
 
 Milestone 2 evidence and documentation (the implemented specification was removed and stays in git history):
 
-- [Hardware Timing Baseline (task 1.4 evidence)](docs/development/baseline/README.md) — BS05U captures of the current implementation; logical jitter ≈ 0, blocking save stalls MIDI ~33 ms (the defect this milestone fixes).
-- [FRAM evaluation + live-save transparency (tasks 9.2–9.4, 12.4)](docs/development/baseline/README.md) — internal flash freezes both cores ~37 ms per save; the chosen external FRAM save is transparent (ticks + MIDI continue at nominal cadence through a ~10 ms save at 40/120/255 BPM).
-- [Autonomous bench harnesses (tasks 12.3/12.4)](test/bench/README.md) — host-control-driven, hands-off: boot-load round-trip, BPM-sweep transparency, edit storm, endurance (20× save+reboot) and long-run soak; all gates pass.
+- [Hardware Timing Baseline (evidence)](docs/development/baseline/README.md) — BS05U captures of the current implementation; logical jitter ≈ 0, blocking save stalls MIDI ~33 ms (the defect this milestone fixes).
+- [FRAM evaluation + live-save transparency](docs/development/baseline/README.md) — internal flash freezes both cores ~37 ms per save; the chosen external FRAM save is transparent (ticks + MIDI continue at nominal cadence through a ~10 ms save at 40/120/255 BPM).
+- [Autonomous bench harnesses](test/bench/README.md) — host-control-driven, hands-off: boot-load round-trip, BPM-sweep transparency, edit storm, endurance (20× save+reboot) and long-run soak; all gates pass.
 
 This milestone establishes the invariants required before expanding the generative engine:
 

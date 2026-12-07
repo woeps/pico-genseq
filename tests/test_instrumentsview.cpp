@@ -1,4 +1,4 @@
-// Instruments task 8.4 -- Instruments view rendering and keys, plus the Patterns view markers.
+// -- Instruments view rendering and keys, plus the Patterns view markers.
 #include "framework.h"
 #include "helpers.h"
 #include "stubs/command_stub.h"

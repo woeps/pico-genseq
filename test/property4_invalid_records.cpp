@@ -1,6 +1,5 @@
 // Feature: persist-settings, Property 4: invalid records yield defaults
 //
-// Validates: Requirements 3.7, 5.6, 5.7, 6.1, 6.3, 6.4.
 //
 // Property 4 (design.md "Correctness Properties"): For any byte span that is NOT a valid
 // Save_Record — wrong magic, unsupported version, a length shorter than the header, a length
@@ -73,7 +72,7 @@ void assertRejects(const std::vector<uint8_t>& span,
 }
 
 // Category 1: an erased-flash region reads as all 0xFF. Its first two bytes are not the magic,
-// so it is rejected as BAD_MAGIC (design maps this to firmware defaults — Req 6.1, 5.6). Length
+// so it is rejected as BAD_MAGIC (design maps this to firmware defaults). Length
 // is >= HEADER_SIZE so validation reaches the magic check rather than the length check.
 void checkErasedRegion() {
     const std::size_t len = *rc::gen::inRange<std::size_t>(
@@ -83,7 +82,7 @@ void checkErasedRegion() {
 }
 
 // Category 2: random bytes whose first two bytes are NOT {'G','S'}, length >= HEADER_SIZE, so
-// the length check passes and the magic check fires -> BAD_MAGIC (Req 6.1).
+// the length check passes and the magic check fires -> BAD_MAGIC.
 void checkWrongMagic() {
     const std::size_t len = *rc::gen::inRange<std::size_t>(
         persistence::HEADER_SIZE, persistence::HEADER_SIZE + 64u);
@@ -100,7 +99,7 @@ void checkWrongMagic() {
 
 // Category 3: correct magic, a version != FORMAT_VERSION, and a well-formed-enough header
 // (declared payloadLength small enough that the bytes provided cover it) so validation reaches
-// the version check -> BAD_VERSION (Req 6.3). Because deserialize checks version (step 3) before
+// the version check -> BAD_VERSION. Because deserialize checks version (step 3) before
 // the declared-length check (step 4), the header alone is enough to reach it.
 void checkBadVersion() {
     // Pick a version guaranteed to be neither the current FORMAT_VERSION nor the
@@ -135,7 +134,7 @@ void checkBadVersion() {
 }
 
 // Category 4a: a span shorter than the fixed header (0..HEADER_SIZE-1 bytes) -> TRUNCATED,
-// caught by the very first check before magic/version are even inspected (Req 6.4).
+// caught by the very first check before magic/version are even inspected.
 void checkSubHeaderLength() {
     const std::size_t len =
         *rc::gen::inRange<std::size_t>(0, persistence::HEADER_SIZE);  // 0..11
@@ -147,7 +146,7 @@ void checkSubHeaderLength() {
 }
 
 // Category 4b: correct magic + version, but the declared payloadLength is LARGER than the bytes
-// actually provided, so the declared-length check (step 4) fires -> TRUNCATED (Req 6.4).
+// actually provided, so the declared-length check (step 4) fires -> TRUNCATED.
 void checkSubPayloadLength() {
     // Actual payload bytes present after the header: 0..15.
     const std::size_t actualPayload = *rc::gen::inRange<std::size_t>(0, 16u);
@@ -169,7 +168,7 @@ void checkSubPayloadLength() {
     assertRejects(span, persistence::LoadStatus::TRUNCATED);
 }
 
-// Category 5 (R6.4): a well-formed v5 record whose pattern carries one out-of-range playback
+// Category 5: a well-formed v5 record whose pattern carries one out-of-range playback
 // setting is rejected (INVALID_REFERENCE, the same status as other inconsistent records), and the
 // output stays untouched. The CRC is valid, so only the settings check can reject it.
 void checkInvalidPatternSetting() {

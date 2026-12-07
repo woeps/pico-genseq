@@ -1,12 +1,11 @@
-// Feature: persist-settings, Example: banner distinctness and FlashResult->SaveOutcome mapping (Req 4.7, 4.8, 6.7, 7.2)
+// Feature: persist-settings, Example: banner distinctness and FlashResult->SaveOutcome mapping
 //
-// Validates: Requirements 4.7, 4.8, 6.7, 7.2.
 //
 // -------------------------------------------------------------------------------------------
 // HARDWARE DEVIATION (surfaced by this example on purpose):
 //
-// The original task 7.4 said "assert the success, failure, and 'not loaded' banner TEXTS are
-// mutually distinct". During task 7.3 the feedback was implemented on the WS2812 LED matrix
+// The original said "assert the success, failure, and 'not loaded' banner TEXTS are
+// mutually distinct". During the feedback was implemented on the WS2812 LED matrix
 // (distinct COLORS per SaveBanner state) rather than the design's assumed I2C LCD text: this
 // hardware wires NO LCD (no I2C/SDA/SCL pins, no LCD address in src/config/pins.h). That
 // deviation was documented in UIController.cpp and already surfaced to the user. The banner
@@ -14,9 +13,9 @@
 // (SUCCESS / FAILURE / NOT_LOADED), each mapped to a distinct LED-matrix color in
 // UIController.cpp (green / red / amber).
 //
-// This host example encodes task 7.4's INTENT for the LED-matrix design:
+// This host example encodes 's INTENT for the LED-matrix design:
 //
-//   Part 1 (Req 7.2, 6.7): the three feedback states the UI switches on
+//   Part 1: the three feedback states the UI switches on
 //       (SaveBanner::SUCCESS / FAILURE / NOT_LOADED) are mutually distinct enum values (and
 //       distinct from NONE). This is the host-testable proxy for "distinct success / failure /
 //       not-loaded indications": the UI maps each distinct enum to a distinct visual indication.
@@ -24,13 +23,13 @@
 //       the hardware deviation; this host check guarantees the three states the UI switches on
 //       are themselves distinct, so that concrete mapping is well-defined.
 //
-//   Part 2 (Req 4.7, 4.8): PersistenceManager::save maps the underlying IFlashStore result onto
+//   Part 2: PersistenceManager::save maps the underlying IFlashStore result onto
 //       a SaveOutcome — OK -> SUCCESS; each flash failure (ERASE_FAILED / PROGRAM_FAILED /
 //       VERIFY_MISMATCH) -> FAIL_FLASH; oversized record vs tiny capacity -> FAIL_CAPACITY. This
-//       intentionally overlaps example_outcome_mapping.cpp (task 3.8), per this task's Req
+//       intentionally overlaps example_outcome_mapping.cpp, per this task's Req
 //       listing 4.7/4.8; kept compact here.
 //
-//   Part 3 (Req 7.1, 7.2 intent): the SaveOutcome -> banner intent that UIController uses —
+//   Part 3 (intent): the SaveOutcome -> banner intent that UIController uses —
 //       a SUCCESS outcome corresponds to SaveBanner::SUCCESS and any failure outcome corresponds
 //       to SaveBanner::FAILURE. This is encoded as a tiny local mapping function that MIRRORS
 //       UIController::drainSaveRequest's logic (src/ui/UIController.cpp). It is NOT calling the
@@ -38,7 +37,7 @@
 //       it only asserts the pure outcome->banner classification is well-defined and distinct.
 //
 // -------------------------------------------------------------------------------------------
-// Host-side arrangement (mirrors example_outcome_mapping.cpp / task 3.8):
+// Host-side arrangement (mirrors example_outcome_mapping.cpp /):
 //
 // This is an EXAMPLE test (not property-based) with its own int main() and PASS/FAIL prints. It
 // includes the SDK-free persistence codec/manager headers plus the in-memory FakeFlashStore and
@@ -148,7 +147,7 @@ int main() {
     bool ok = true;
 
     // -------------------------------------------------------------------------------------
-    // Part 1 (Req 7.2, 6.7): the three feedback states are mutually distinct enum values,
+    // Part 1: the three feedback states are mutually distinct enum values,
     // and distinct from NONE. This is the host proxy for "distinct success / failure /
     // not-loaded indications"; the concrete distinct LED-matrix colors are asserted on-target
     // (hardware deviation). A well-defined 1:1 enum->color mapping REQUIRES the enums be
@@ -171,8 +170,8 @@ int main() {
     }
 
     // -------------------------------------------------------------------------------------
-    // Part 2 (Req 4.7, 4.8): FlashResult -> SaveOutcome mapping via PersistenceManager::save.
-    // Compact overlap with example_outcome_mapping.cpp (task 3.8), kept intentional per this
+    // Part 2: FlashResult -> SaveOutcome mapping via PersistenceManager::save.
+    // Compact overlap with example_outcome_mapping.cpp, kept intentional per this
     // task's Req listing 4.7/4.8.
     // -------------------------------------------------------------------------------------
     {
@@ -228,7 +227,7 @@ int main() {
     }
 
     // -------------------------------------------------------------------------------------
-    // Part 3 (Req 7.1, 7.2 intent): SaveOutcome -> banner intent used by UIController.
+    // Part 3 (intent): SaveOutcome -> banner intent used by UIController.
     // A SUCCESS outcome -> SaveBanner::SUCCESS; every failure outcome -> SaveBanner::FAILURE.
     // Mirrors UIController::drainSaveRequest (pure classification only; not the real UI loop).
     // -------------------------------------------------------------------------------------
@@ -250,12 +249,12 @@ int main() {
     if (!ok) {
         std::fprintf(stderr,
                      "FAIL: banner distinctness / FlashResult->SaveOutcome mapping example did "
-                     "not match the documented behavior (Req 4.7, 4.8, 6.7, 7.2)\n");
+                     "not match the documented behavior\n");
         return 1;
     }
 
     std::printf("PASS: SaveBanner states are mutually distinct, PersistenceManager::save maps "
                 "flash results to SaveOutcome, and outcomes map to distinct banners "
-                "(Req 4.7, 4.8, 6.7, 7.2)\n");
+                "\n");
     return 0;
 }

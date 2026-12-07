@@ -1,10 +1,10 @@
 // Atomic Pattern snapshot application.
 //
-// Validates Requirements 5.7, 6.8, 7.1 against sequencer::applyPatternSnapshot:
+// Validates against sequencer::applyPatternSnapshot:
 //   - the COMPLETE gate/pitch/velocity material is swapped (never partial);
 //   - a currently sounding note is preserved — it is owned by NoteLifecycle by
 //     recorded identity, so replacing the pattern's material does NOT release or
-//     retarget it; the new material drives the NEXT onset (Req 5.7);
+//     retarget it; the new material drives the NEXT onset;
 //   - runtime phase is preserved across the swap (no position reset).
 //
 // Standalone example (own main(), no RapidCheck); built unconditionally; excluded from glob.
@@ -58,7 +58,7 @@ void test_complete_atomic_swap() {
     // Consistency: all three reflect the SAME snapshot (never old pitch + new gate).
     check(pattern.getPitchSet().getPitches()[1] == 50 &&
           pattern.getVelocitySet().getVelocities()[1] == 70,
-          "gate+pitch+velocity are all from the new snapshot (atomic, Req 7.1)");
+          "gate+pitch+velocity are all from the new snapshot (atomic)");
 }
 
 // 5.7: a sounding note (owned by NoteLifecycle) survives a material swap.
@@ -80,7 +80,7 @@ void test_sounding_note_preserved() {
     sequencer::applyPatternSnapshot(pattern, snap);
 
     check(out.record().empty(), "material swap emits no MIDI (does not disturb the note)");
-    check(nl.patternSounding(id), "the sounding note is preserved across the swap (Req 5.7)");
+    check(nl.patternSounding(id), "the sounding note is preserved across the swap");
 
     // The recorded onset (60) is what gets released later, not the new pitch 72.
     nl.releasePattern(id);

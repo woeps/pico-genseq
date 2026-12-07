@@ -2,7 +2,7 @@
 //
 // Covers the pure library helpers (create/copy/delete/assign/usersOf/nextOccupied) and the
 // pattern add/remove behaviour on the reference table: a new pattern references the lowest
-// occupied slot of each library (R2.4) and removing a pattern drops only its references (R2.5).
+// occupied slot of each library and removing a pattern drops only its references.
 // Compiles the real Reducer.cpp + SetLibrary.cpp with host-safe commands:: seam stubs. Own main().
 
 #include "ui/state/Reducer.h"

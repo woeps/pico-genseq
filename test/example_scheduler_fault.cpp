@@ -1,16 +1,16 @@
 // Fake-clock scheduler + fault tests.
 //
-// Validates Requirements 3.1-3.8, 10.1-10.7, 11.1-11.3 by driving the REAL
+// Validates by driving the REAL
 // Sequencer through its public API with a FakeMonotonicClock across the three
 // lateness regimes:
 //   - just UNDER one beat: ticks are reconciled (phase advances, crossed
 //     releases emitted) with NO catch-up burst of obsolete Note On / Clock bytes
-//     (Req 3.4-3.6); playback continues (no fault).
+// playback continues (no fault).
 //   - AT / BEYOND one beat: the Sequencer fails closed — it stops, releases all
 //     notes, emits one Stop (clock enabled), latches the fault cause, and does
-//     NOT restart automatically (Req 3.7, 10.1-10.5).
+//     NOT restart automatically.
 //   - explicit Play after a fault acknowledges it and restarts from the
-//     beginning (Req 10.6).
+//     beginning.
 //
 // Standalone example (own main(), no RapidCheck); built unconditionally; excluded from glob.
 
@@ -86,7 +86,7 @@ void test_under_one_beat_reconciles_no_burst() {
     // ticks emit none). A burst would emit one Clock per missed tick.
     const int clocks = countByte(h.out.record(), midi::SystemRealTimeMessage::TIMING_CLOCK);
     check(clocks < static_cast<int>(m.logicalTicksServiced),
-          "reconciled ticks suppress Clock bytes -> no catch-up burst (Req 3.6)");
+          "reconciled ticks suppress Clock bytes -> no catch-up burst");
 }
 
 // At/beyond one beat: fail closed.
@@ -104,17 +104,17 @@ void test_one_beat_faults_closed() {
 
     const auto& m = h.seq.performanceMetrics();
     check(m.lastFault == sequencer::PerformanceFaultCause::SCHEDULER_LATENESS,
-          "lateness of one beat latches SCHEDULER_LATENESS fault (Req 3.7)");
+          "lateness of one beat latches SCHEDULER_LATENESS fault");
     // Fail-closed cleanup: the held note is released and exactly one Stop emitted.
     check(countByte(h.out.record(), midi::ChannelVoiceMessage::NOTE_OFF) >= 1,
-          "fault releases the held note (no hanging note, Req 10.2)");
+          "fault releases the held note (no hanging note)");
     check(countByte(h.out.record(), midi::SystemRealTimeMessage::STOP) == 1,
-          "fault emits exactly one Stop (clock enabled, Req 10.2)");
+          "fault emits exactly one Stop (clock enabled)");
 
     // No automatic restart: a further update() does nothing (playback stopped).
     h.out.clear();
     h.updateAt(h.deadline(2) + 48ULL * h.tickDur());
-    check(h.out.record().empty(), "no automatic restart while faulted (Req 10.5)");
+    check(h.out.record().empty(), "no automatic restart while faulted");
 }
 
 // Explicit Play after a fault acknowledges and restarts from the beginning.
@@ -132,7 +132,7 @@ void test_play_restarts_after_fault() {
     h.base = h.clock.nowMicros();
     h.seq.processCommand(cmd(commands::Command::PLAY));
     check(countByte(h.out.record(), midi::SystemRealTimeMessage::START) == 1,
-          "explicit Play after fault restarts (one Start, Req 10.6)");
+          "explicit Play after fault restarts (one Start)");
     // The restarted timeline services ticks again from the beginning.
     h.out.clear();
     h.updateAt(h.deadline(1));

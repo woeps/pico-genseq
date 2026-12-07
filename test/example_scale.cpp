@@ -1,6 +1,5 @@
 // Host unit tests for the scale library.
 //
-// Validates Requirements 1.1, 1.2, 1.3, 1.6:
 //   - membership for major/natural-minor across all 12 roots, chromatic passes
 //     everything;
 //   - each quantization mode (NEAREST/DOWN/UP/SKIP) over out-of-scale inputs;

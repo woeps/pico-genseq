@@ -25,12 +25,12 @@ namespace sequencer {
 
 // Global pointer for multicore communication (moved from sequencer.cpp)
 static Sequencer* globalSequencer = nullptr;
-// Non-blocking MIDI output (Requirement 11): the sequencer writes into this buffer and the core1
+// Non-blocking MIDI output: the sequencer writes into this buffer and the core1
 // loop below moves the bytes to the UART.
 static QueuedMidiOutput<UartMidiOutput>* globalMidiQueue = nullptr;
 static PicoMonotonicClock* globalClock = nullptr;
 
-// Reused fixed-capacity decode buffer (task 6.4, Req 7.9). Hoisted from a
+// Reused fixed-capacity decode buffer. Hoisted from a
 // FUNCTION-LOCAL static inside sequencer_task() to FILE SCOPE so its
 // construction is a zero-init in BSS at image load — NOT a lazy, __cxa_guard-
 // protected first-use construction that runs ON CORE1. The guarded local-static
@@ -85,13 +85,13 @@ volatile uint32_t g_core1Region      = 0;
 volatile uint32_t g_core1FaultRegion = 0xFFFFFFFFu;
 volatile uint32_t g_core1RegionMax   = 0;
 
-// C worker: given the exact exception-frame SP, snapshot R0 and the stacked PC.
+// C worker: given the exact exception-frame SP, snapshot and the stacked PC.
 extern "C" __attribute__((used)) void core1BootTraceFaultCapture(uint32_t sp, uint32_t lr) {
     g_core1FaultRegion = g_core1Region;  // FREEZE the region at the fault instant
     const uint32_t* frame = reinterpret_cast<const uint32_t*>(sp);
     g_core1FaultLR = lr;
     g_core1FaultSP = sp;
-    // Stacked frame: R0 R1 R2 R3 R12 LR PC xPSR. Guard against a wild SP.
+    // Stacked frame: LR PC xPSR. Guard against a wild SP.
     if (sp >= 0x20000000 && sp < (0x20042000 - 32)) {
         g_core1FaultR0 = frame[0];
         g_core1FaultPC = frame[6];
@@ -155,7 +155,7 @@ static void sequencer_task() {
             // Cooperative pause point: if core0 is about to write flash it
             // sets the pause request; we acknowledge and spin in RAM (IRQs
             // off) until released, so this core never fetches from flash
-            // (XIP) mid-erase/program (Req 4.4, 4.5).
+            // (XIP) mid-erase/program.
             corePauseCheck();
             BB_REGION(10);
             globalMidiQueue->pump(globalClock->nowMicros());
