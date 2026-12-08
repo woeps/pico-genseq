@@ -21,7 +21,8 @@ See the [GenSeq v1 Product Charter](docs/product/genseq-v1-product-charter.md) f
 - **Pattern settings** — every pattern has its own playing order for each set, scale constraint, step probability, velocity humanization, deterministic seed and stream coupling, so patterns that share a set can play it differently; edited on a settings page with commit and undo.
 - **Euclidean rhythms** — configurable steps, pulses, rotation, note division, and gate length.
 - **Play orders** — forwards, backwards and pendulum for the gate, pitch and velocity sets, plus deterministic random traversal for the pitch and velocity sets, chosen per pattern.
-- **Live pattern editing** — instrument, pattern, gate, pitch, and velocity views provide immediate auditioning with commit and undo behavior; F1-F6 jump through the hierarchy.
+- **Performance screen** — every pattern as a live row of gate steps with its playhead; mute and unmute patterns and Instruments on the next beat or bar.
+- **Live pattern editing** — instrument, pattern, gate, pitch, and velocity views provide immediate auditioning with commit and undo behavior; F1-F7 jump through the hierarchy.
 - **Serial MIDI output** — notes on up to 16 channels plus MIDI Clock, Start and Stop through one UART-based DIN output, buffered so bursts never break the beat, with a load indicator and a fail-closed overload stop.
 - **Prototype keyboard control** — uses a USB HID boot-protocol keyboard through TinyUSB host mode.
 - **LED matrix interface** — presents the UI on a 16×16 WS2812 matrix.

@@ -4,19 +4,22 @@ GenSeq is a standalone generative MIDI sequencer. You play it with a USB keyboar
 everything on a 16×16 LED matrix, and it sends notes and MIDI Clock to your synths through one
 MIDI OUT socket.
 
-This manual covers firmware milestone M3 (generative engine expansion) with shared sets,
-Pattern settings and Instruments. It follows the order in which you meet things when you start the device: connect it,
-hear the first pattern, learn to read the display, then work through the views from the top of the
-structure (Instruments) down to the editors.
+This manual covers the generative engine with shared sets, Pattern settings, Instruments and
+the Performance screen. It follows the order in which you meet things when you start the device:
+connect it, hear the first pattern, learn to read the display, then work through the views from
+the Performance screen and the top of the structure (Instruments) down to the editors.
 
 ## 1. How GenSeq is organised
 
-GenSeq has three levels. Each level has its own view and function key.
+GenSeq has three levels. Each level has its own view and function key. Above them, the
+PERFORMANCE screen (F2) shows all patterns at once and is where you mute and unmute while
+playing.
 
 ```
- Instruments  (F2)   which MIDI channel plays what
-   └─ Patterns (F3)  up to 15 patterns: three sets plus the settings for playing them
-        └─ Sets      the material: GATE (F4, rhythm), PITCH (F5, notes), VELOCITY (F6)
+ Performance  (F2)   every pattern live; mute and unmute on the beat or the bar
+ Instruments  (F3)   which MIDI channel plays what
+   └─ Patterns (F4)  up to 15 patterns: three sets plus the settings for playing them
+        └─ Sets      the material: GATE (F5, rhythm), PITCH (F6, notes), VELOCITY (F7)
 ```
 
 - An **Instrument** has one MIDI channel and a selection of patterns that play on it, for
@@ -32,14 +35,15 @@ GenSeq has three levels. Each level has its own view and function key.
   play it differently: the playing order of each of the three sets (forwards, backwards and
   pendulum for the gate set; also random for the pitch and velocity sets), a scale constraint (scale, root, quantize), the step probability, velocity
   humanization, a deterministic seed and the coupling of pitch and velocity. They are edited on
-  the settings page of the PATTERNS view (section 7).
+  the settings page of the PATTERNS view (section 8).
 
 | Key | View | Section |
 |---|---|---|
-| F1 | SETTINGS: tempo | 8 |
-| F2 | INSTRUMENTS: MIDI channels, mute, which patterns play where | 6 |
-| F3 | PATTERNS: the 15 patterns, the sets they use, and (Tab) their settings | 7 |
-| F4 / F5 / F6 | GATE / PITCH / VELOCITY editor of the selected pattern's set | 10 / 11 / 12 |
+| F1 | SETTINGS: tempo | 9 |
+| F2 | PERFORMANCE: every pattern live, quantized mute and unmute | 6 |
+| F3 | INSTRUMENTS: MIDI channels, mute, which patterns play where | 7 |
+| F4 | PATTERNS: the 15 patterns, the sets they use, and (Tab) their settings | 8 |
+| F5 / F6 / F7 | GATE / PITCH / VELOCITY editor of the selected pattern's set | 11 / 12 / 13 |
 
 ## 2. Connecting and starting up
 
@@ -49,38 +53,39 @@ GenSeq has three levels. Each level has its own view and function key.
 | MIDI OUT (5-pin DIN) | Notes plus MIDI Clock, Start and Stop for your synth or drum machine. Each Instrument sends on its own MIDI channel (1-16). |
 | Power (USB) | Powers the device. Your setup is kept across power cycles once you save it. |
 
-At power-up GenSeq loads your last saved setup and shows the INSTRUMENTS view (label `cNN`, the
-MIDI channel). On the very first boot, with nothing saved yet, it starts with one Instrument on
+At power-up GenSeq loads your last saved setup and shows the PERFORMANCE screen (section 6). On the very first boot, with nothing saved yet, it starts with one Instrument on
 channel 1 that plays one default pattern at 120 BPM.
 
 If the whole matrix lights yellow for a moment at power-up, a save was found but could not be
-read, and GenSeq started with the defaults (section 14).
+read, and GenSeq started with the defaults (section 15).
 
 ## 3. Quick start
 
 1. Connect MIDI OUT to a synth listening on channel 1 and switch GenSeq on. The display shows
-   `c01` and one green square with a white corner (the cursor): pattern 1, sounding on
-   channel 1.
+   the PERFORMANCE screen: the top row is pattern 1, four green steps with a white playhead, and
+   the white pixel at the bottom left is Instrument 1 on channel 1.
 2. Press **Space**. You hear the default pattern: four notes (C4 G4 A4 C5) on a 4-of-16 Euclidean
-   rhythm. Press **F1** and Up/Down to change the tempo, then **F2** to come back.
-3. Press **F4** to open the gate editor of pattern 1: Right twice to `PLS`, Up to add hits.
+   rhythm, and the playhead runs along the row. Press **F1** and Up/Down to change the tempo,
+   then **F2** to come back. Press **M**: at the next beat the row turns dim red and the pattern
+   is silent; **M** again brings it back on the next beat.
+3. Press **F5** to open the gate editor of pattern 1: Right twice to `PLS`, Up to add hits.
    Press **Enter** to keep it.
-4. Press **F3**, then **Tab** for the settings page of pattern 1 (section 7). Right three times
-   to `Scl`, Up to `maj`, and press **Enter**. Now press **F5** and edit the pitches freely
+4. Press **F4**, then **Tab** for the settings page of pattern 1 (section 8). Right three times
+   to `Scl`, Up to `maj`, and press **Enter**. Now press **F6** and edit the pitches freely
    (Right to `p0` ...): they always land in C major. Press **Enter** in the pitch editor.
-5. Press **F3**; the PATTERNS view opens on the page you left. Right three times to `Prb` and Shift+Down three times to 70: the
+5. Press **F4**; the PATTERNS view opens on the page you left. Right three times to `Prb` and Shift+Down three times to 70: the
    rhythm starts to breathe. Right to `Hum`, Shift+Up and Up five times for 15 (a looser feel), then Right to `Seed`
    and set a number once you like what you hear. Press **Enter** to keep the settings.
-6. Send the pattern to a second synth: press **F2**, then **Ctrl+N**. A new Instrument appears
+6. Send the pattern to a second synth: press **F3**, then **Ctrl+N**. A new Instrument appears
    on channel 2 (label `c02`). With the cursor on pattern 1 press **Enter**: pattern 1 now
    plays on channel 1 and channel 2.
 7. Press **Ctrl+S** to save everything.
-8. To hear the melody in a second rhythm: press **F3**, Ctrl+Right to the add slot and
+8. To hear the melody in a second rhythm: press **F4**, Ctrl+Right to the add slot and
    **Enter**. The new pattern joins the selected Instrument (channel 2 from step 6) and starts
-   on the same sets, so it plays in unison. Press **F4**, then
+   on the same sets, so it plays in unison. Press **F5**, then
    **Ctrl+D** to copy the gate set, go Right twice to `PLS`, change it and press **Enter**. Then
-   Esc and **Shift+Right** switch the pattern to the copy (section 13). Both patterns still share
-   the pitch set, so every note you change is heard in both rhythms. On the settings page (F3,
+   Esc and **Shift+Right** switch the pattern to the copy (section 14). Both patterns still share
+   the pitch set, so every note you change is heard in both rhythms. On the settings page (F4,
    Tab) you can also give the new pattern its own pitch order without touching the shared set.
 
 ## 4. Reading the display
@@ -89,7 +94,7 @@ The matrix shows one view at a time. All screenshots in this manual are rendered
 firmware's own display code.
 
 **Editor layout.** The GATE, PITCH and VELOCITY editors, the SETTINGS view and the Pattern
-settings page (section 7) use the same layout:
+settings page (section 8) use the same layout:
 
 ```
  rows 0-4   LABEL  (yellow)   which field you are editing, e.g. PLS, Cnt, p0
@@ -104,7 +109,7 @@ the right, and a single dot at the right edge for a sharp (`C#4` = letter C, dot
 
 The picture shows the pitch editor on field `p0` (note C4), opened from PATTERNS on a pattern
 that has a scale (green pixel: in scale). The two bottom
-rows are the set rows, explained in section 9.
+rows are the set rows, explained in section 10.
 
 **Status pixels** (top row, right side):
 
@@ -118,7 +123,7 @@ rows are the set rows, explained in section 9.
 
 **Load pixel** (15,4), the right end of row 4, in every view: off when the MIDI output keeps
 up, amber when notes had to wait 10 ms or more in the last 2 seconds, red when GenSeq stopped
-because of an overload. Section 15 explains when this happens and what to do.
+because of an overload. Section 16 explains when this happens and what to do.
 
 ![Load pixel amber in PATTERNS and red in INSTRUMENTS](img/load-pixel.svg)
 
@@ -144,19 +149,69 @@ The onboard LED blinks while GenSeq is playing.
 | Space | Play / Stop. Play always starts every pattern from its first step. Stop releases every sounding note. |
 | Ctrl+S | Save the whole setup (Instruments, patterns, sets, BPM, all parameters). Playback keeps running. |
 | F1 | SETTINGS view (tempo) |
-| F2 | INSTRUMENTS view (channels, mute, which patterns each Instrument plays) |
-| F3 | PATTERNS view |
-| F4 | GATE editor of the selected pattern's gate set |
-| F5 | PITCH editor of the selected pattern's note set |
-| F6 | VELOCITY editor of the selected pattern's velocity set |
+| F2 | PERFORMANCE screen (all patterns, mute and unmute) |
+| F3 | INSTRUMENTS view (channels, mute, which patterns each Instrument plays) |
+| F4 | PATTERNS view |
+| F5 | GATE editor of the selected pattern's gate set |
+| F6 | PITCH editor of the selected pattern's note set |
+| F7 | VELOCITY editor of the selected pattern's velocity set |
 
-The function keys follow the structure in section 1. F4 to F6 do nothing when no pattern is
-selected (the add slot in PATTERNS) or when that editor is already open. F7 to F12 are not used
+The function keys follow the structure in section 1. F5 to F7 do nothing when no pattern is
+selected (the add slot in PATTERNS) or when that editor is already open. F8 to F12 are not used
 yet. Leaving an editor with a function key undoes its uncommitted change.
 
-## 6. INSTRUMENTS view (F2), label `cNN`
+## 6. PERFORMANCE screen (F2)
 
-This is the view GenSeq starts in. The label shows the MIDI channel of the selected Instrument,
+This is the view GenSeq starts in. It shows every pattern at once and is the place to bring
+parts in and out while playing.
+
+- **Rows 1 to 15** are the patterns, pattern 1 at the top. Each row shows the gate steps of the
+  pattern's gate set, one pixel per step, step 1 on the left (up to 16 steps; a shorter pattern
+  leaves the rest of its row dark). A green pixel is a step that plays, a dark one a rest. The
+  white pixel is the playhead: the step the pattern is playing now (step 1 while stopped).
+- A **muted** pattern is drawn in dim red, with a dimmed playhead. A muted pattern keeps running
+  silently, so when you unmute it, it comes back in step with the others. A pattern also shows
+  as muted when every Instrument that plays it is muted.
+- **Brightness** shows what you have selected: the selected pattern's row is at full
+  brightness, the rows of the patterns the selected Instrument plays are a little dimmer, and all
+  other rows are faint.
+- **Row 16** is the Instrument strip, as in the INSTRUMENTS view: one pixel per Instrument
+  (dim blue, dim red when muted, white for the selected one).
+- A **pending change** is a mute or unmute that waits for the next beat or bar. While it waits,
+  the first pixel of the pattern's row (or the Instrument's pixel in the strip) blinks: red for a
+  mute that is coming, green for an unmute.
+
+![PERFORMANCE screen: Instrument 1, Instrument 2 with a pending unmute, Instrument 2 muted, the Q setting](img/performance.svg)
+
+Five patterns and two Instruments. Instrument 1 (channel 1) plays patterns 1 to 3, Instrument 2
+(channel 2) patterns 4 and 5. Pattern 3 is muted (dim red) and pattern 4 has an unmute waiting
+(its first pixel blinks green). First picture: Instrument 1 and pattern 1 selected. Second:
+Instrument 2 and pattern 4 selected. Third: Instrument 2 muted, so patterns 4 and 5 show as
+muted. Fourth: right after Q, the setting `bar` is shown over the top rows.
+
+**When a mute takes effect.** M and Shift+M wait for a musical boundary, so parts come in and
+go out in time. Q chooses the boundary: the next beat (`bea`, the setting after power-up), the
+next bar (`bar`) or at once (`imm`). The choice is shown for 1.5 seconds and is not saved. While
+playback is stopped, a mute or unmute happens at once. A change that is waiting when you press
+Space to stop stays waiting and happens when playback starts again, before the first note.
+Space itself always acts at once.
+
+| Key | Action |
+|---|---|
+| Up / Down | Select the previous / next pattern |
+| Ctrl+Left / Ctrl+Right | Select the previous / next Instrument (the same selection as in the INSTRUMENTS view) |
+| M | Mute or unmute the selected pattern at the next boundary. Pressing M again before it happens cancels it. |
+| Shift+M | Mute or unmute the selected Instrument at the next boundary. Pressing it again cancels it. |
+| Q | Choose the boundary: next beat, next bar, at once |
+| Esc | Cancel the waiting changes of the selected pattern and the selected Instrument |
+| Enter | Open the selected pattern in the PATTERNS view |
+
+A mute releases the notes that are sounding, so nothing is left hanging. Ctrl+S saves which
+patterns and Instruments are muted at that moment; a change that is still waiting is not saved.
+
+## 7. INSTRUMENTS view (F3), label `cNN`
+
+The label shows the MIDI channel of the selected Instrument,
 for example `c01` for channel 1 (red while the Instrument is muted). Below it is the same 5-by-3
 grid of patterns as in the PATTERNS view (pattern 1 top-left, reading order), and the bottom row
 is the **Instrument strip**: one pixel per Instrument slot (dark = free, dim blue = Instrument,
@@ -195,8 +250,9 @@ Ctrl+N when all 16 Instruments are in use); it clears at your next key.
 
 **When a note sounds.** A pattern sounds on an Instrument's channel when it is assigned to the
 Instrument (Enter) and the Instrument is not muted (M). The pattern must also be active, which it
-is from the moment it is created (this version has no key to stop a pattern). To take one pattern
-out of a part for a while, press Enter to unassign it and Enter again to bring it back. To silence
+is from the moment it is created; M on the PERFORMANCE screen mutes and unmutes it (section 6).
+To take one pattern out of only one part for a while, press Enter to unassign it and Enter again
+to bring it back. To silence
 the whole part, mute the Instrument: unmuting brings back exactly the patterns that are assigned.
 
 **What a shared pattern does.** A pattern plays one note per step, and every Instrument that
@@ -209,10 +265,10 @@ exactly in all cases. Assigning a pattern again resumes it where it is, in step 
 affected channel at once (the Note Off goes to the channel the note was started on), so nothing
 is left hanging.
 
-Many Instruments sharing busy patterns can need more than the MIDI cable carries; section 15
+Many Instruments sharing busy patterns can need more than the MIDI cable carries; section 16
 explains the load pixel and the limits.
 
-## 7. PATTERNS view (F3), label `PTN`
+## 8. PATTERNS view (F4), label `PTN`
 
 The overview of all patterns. Each pattern is a small square in a grid of 5 columns by 3 rows
 (pattern 1 top-left, reading order).
@@ -251,18 +307,18 @@ squares. Pattern 6 belongs to no Instrument, so it has the magenta pixel in both
 | Up / Down / Left / Right | Choose the stream: from GATE, Right = PITCH and Down = VELOCITY; Left (from PITCH) or Up (from VELOCITY) returns to GATE |
 | Shift+Left / Shift+Right | Switch the selected stream of this pattern to the previous / next existing set (wraps around). You hear the change at once; the pattern keeps its place in the bar. |
 | Enter | Open the editor on the set this pattern uses for the selected stream. On the add slot: add a new pattern. |
-| Tab (or F3) | Switch between this grid page and the settings page of the selected pattern |
+| Tab (or F4) | Switch between this grid page and the settings page of the selected pattern |
 | Delete | Delete the selected pattern. Its sets stay in the libraries. |
 
 A **new pattern** joins the Instrument selected in the INSTRUMENTS view and starts on the
 lowest-numbered existing set of each kind, so at first it shares those sets with other patterns.
-To give it its own material, see "Giving a pattern its own set" in section 13. It starts with
+To give it its own material, see "Giving a pattern its own set" in section 14. It starts with
 neutral Pattern settings (forwards, no scale, probability 100, no humanization, no seed).
 
 ### Pattern settings page (Tab)
 
-Tab, or F3 while the PATTERNS view is shown, switches between the grid page and the settings
-page of the selected pattern. Pressing F3 from another view opens the PATTERNS view on the page
+Tab, or F4 while the PATTERNS view is shown, switches between the grid page and the settings
+page of the selected pattern. Pressing F4 from another view opens the PATTERNS view on the page
 you saw last. Tab on the add slot does nothing. The settings page shows one field at a time, in
 the same layout as the editors (section 4): the label in yellow, the value in green. Rows 11, 13
 and 15 hold one pixel per pattern, laid out like the grid (5 per row, every third column, every
@@ -285,7 +341,7 @@ The last picture shows the red pixel at the top right that marks an uncommitted 
 | Up / Down | Change the value by one. Shift: by 10 for `Prb` and `Hum`, by 16 for `Seed`. |
 | Enter | Commit: the draft becomes the pattern's settings (and is saved by the next Ctrl+S) |
 | Esc | Undo an uncommitted change and restore the committed settings at once. With nothing to undo, return to the grid page. |
-| Tab / F3 | Back to the grid page. An uncommitted change is undone. |
+| Tab / F4 | Back to the grid page. An uncommitted change is undone. |
 
 | Label | Values | Meaning |
 |---|---|---|
@@ -327,18 +383,18 @@ share a pitch set can use different scales.
 3 velocities, `Ind` lets the accents drift across the melody (a 12-step cycle), while `Lck` ties
 velocity to the pitch position so the first pitch is always accented the same way.
 
-## 8. SETTINGS view (F1), label `bPM`
+## 9. SETTINGS view (F1), label `bPM`
 
 Up/Down changes the tempo by 1 BPM, Shift+Up/Down by 10. Range 40–255. The change applies
 immediately and is included in the next save.
 
 ![SETTINGS view at 120 BPM](img/settings.svg)
 
-## 9. How the editors work
+## 10. How the editors work
 
 The GATE, PITCH and VELOCITY editors always edit **a set**, not a pattern. You open an editor
-from PATTERNS with Enter on the selected stream, or from any view with **F4** (gate), **F5**
-(pitch) or **F6** (velocity); it opens on the set the selected pattern uses.
+from PATTERNS with Enter on the selected stream, or from any view with **F5** (gate), **F6**
+(pitch) or **F7** (velocity); it opens on the set the selected pattern uses.
 
 Every editor works the same way:
 
@@ -362,14 +418,14 @@ Every editor works the same way:
 ![Set rows with a shared set](img/set-rows.svg)
 
 In this example gate set 0 is used by patterns 1 and 2 (two red pixels), and three gate sets
-exist (set 0 is white). How to create, copy and switch sets is described in section 13.
+exist (set 0 is white). How to create, copy and switch sets is described in section 14.
 
 Each Pattern setting has a "neutral" value that switches the feature off (orders `Fwd`,
 probability 100, scale `cro`, humanize 0, seed `off`, coupling `Ind`). A pattern with every
 setting neutral plays exactly like a plain step sequence. The sets do not carry any of these
-settings; they are on the pattern's settings page (section 7).
+settings; they are on the pattern's settings page (section 8).
 
-## 10. GATE editor (F4, the rhythm)
+## 11. GATE editor (F5, the rhythm)
 
 Opens on `Alg`. Fields from left to right:
 
@@ -405,7 +461,7 @@ gate off):
 
 ![GATE per-step grid](img/gate-grid.svg)
 
-## 11. PITCH editor (F5)
+## 12. PITCH editor (F6)
 
 Opens on `Cnt`, the number of pitches. The pitches are to the right of it.
 
@@ -418,13 +474,13 @@ Opens on `Cnt`, the number of pitches. The pitches are to the right of it.
 
 The examples show the count, then plain pitches C4 and F#4 (sharp dot at the top right).
 
-The playing order, the scale and the quantize mode are Pattern settings (section 7), not part of
+The playing order, the scale and the quantize mode are Pattern settings (section 8), not part of
 the set. When you open the editor with **Enter** from the PATTERNS view and that pattern has a
 scale, the pixel at (14,0) shows whether the pitch you are looking at is in the scale (green) or
 will be changed (red). The cue is hidden when the editor was opened with a function key, because
 then no pattern is the context, and it is hidden with the chromatic scale.
 
-## 12. VELOCITY editor (F6)
+## 13. VELOCITY editor (F7)
 
 Opens on `Cnt`, the number of velocities. The velocities are to the right of it.
 
@@ -435,12 +491,12 @@ Opens on `Cnt`, the number of velocities. The velocities are to the right of it.
 
 ![VELOCITY fields Cnt, v0](img/velocity-fields.svg)
 
-The playing order, humanization, seed and coupling are Pattern settings (section 7).
+The playing order, humanization, seed and coupling are Pattern settings (section 8).
 
-## 13. Sets and sharing
+## 14. Sets and sharing
 
 There are three libraries: 16 gate sets, 16 pitch sets and 16 velocity sets, numbered 0 to 15.
-The set rows at the bottom of each editor (section 9) show which set you are editing and which
+The set rows at the bottom of each editor (section 10) show which set you are editing and which
 patterns use it.
 
 These keys work in all three editors:
@@ -486,7 +542,7 @@ change, like leaving the editor.
 
 **Giving a pattern its own set.**
 
-1. In PATTERNS, select the pattern and the stream, then press Enter (or F4/F5/F6) to open its
+1. In PATTERNS, select the pattern and the stream, then press Enter (or F5/F6/F7) to open its
    set.
 2. Press **Ctrl+D**. The editor now shows a copy (a new white pixel in row 15) that no pattern
    uses yet.
@@ -498,7 +554,7 @@ change, like leaving the editor.
 patterns 2 and 3 their own gate sets as above and make the three rhythms different. Leave all
 three on the same pitch set: every melody edit is now heard in all three rhythms.
 
-## 14. Saving and loading
+## 15. Saving and loading
 
 - **Ctrl+S** stores the complete setup: the Instruments (channel, mute, which patterns), the
   patterns, all sets (also the ones no pattern uses), which sets each pattern
@@ -532,7 +588,7 @@ three on the same pitch set: every melody edit is now heard in all three rhythms
 The next Ctrl+S writes the current format, which older firmware cannot read (it starts with
 defaults). Keep the old firmware file if you might go back.
 
-## 15. MIDI output load
+## 16. MIDI output load
 
 The DIN MIDI cable carries about 3,100 bytes a second, about 1,000 three-byte messages. Every
 note on N channels sends N Note On and N Note Off messages, so a pattern shared by many
@@ -557,10 +613,8 @@ Measured with 6 patterns that each play every sixteenth note at 140 BPM, all in 
 about 90 ms late), 12 Instruments stop after about half a minute, 16 within a few seconds.
 Lighter or less uniform patterns leave room for more.
 
-## 16. Not in this version
+## 17. Not in this version
 
-- A key to stop a single pattern everywhere (the pattern's own active switch). Unassign it from
-  its Instruments (Enter), or mute the Instrument. Delete removes a pattern.
 - Names for Instruments. Instruments are known by their MIDI channel.
 - Two Instruments on one MIDI channel. To play two parts on one channel, put both patterns into
   one Instrument.

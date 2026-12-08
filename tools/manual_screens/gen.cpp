@@ -11,6 +11,7 @@
 #include "ui/views/PitchSetView.h"
 #include "ui/views/VelocitySetView.h"
 #include "ui/views/SettingsView.h"
+#include "ui/views/PerformanceView.h"
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -32,6 +33,7 @@ static GateSetView gate{matrix};
 static PitchSetView pitch{matrix};
 static VelocitySetView velocity{matrix};
 static SettingsView settings{led, matrix};
+static PerformanceView performance{matrix};
 
 static Frame grab(const std::string& cap, IView& v, const UIState& s) {
     v.render(s);
@@ -294,6 +296,50 @@ int main(int argc, char** argv) {
         p = hardware::capturePixels(matrix);
         for (int i = 0; i < 256; i++) b.px[i] = p[i];
         writeSvg(d, "load-pixel", {a, b}, {{{4, 4}, "load pixel (column 16)"}});
+    }
+    // --- Performance screen ---
+    {
+        // Five patterns and two Instruments: Instrument 1 (channel 1) plays patterns 1-3,
+        // Instrument 2 (channel 2) plays patterns 4 and 5. Pattern 3 is muted, pattern 4 has an
+        // unmute waiting for the next beat.
+        UIState s = base();
+        s.currentView = state::ViewId::PERFORMANCE;
+        s.patternCount = 5;
+        s.gateLib.occupied = 0x001F;
+        const uint8_t steps[5] = {16, 12, 8, 16, 6};
+        const char* gates[5] = {"1010101011101010", "100100100110", "11011010",
+                                "1000100010001010", "101101"};
+        for (uint8_t p = 0; p < 5; ++p) {
+            s.patternRefs[p].gate = p;
+            auto& g = s.gateLib.slots[p];
+            g.steps = steps[p];
+            for (uint8_t i = 0; i < steps[p]; ++i) g.gateStates[i] = gates[p][i] == '1';
+        }
+        s.activePatterns = 0b10011;     // pattern 3 muted, pattern 4 muted with an unmute pending
+        s.instruments[0].members = 0b00111;
+        uint8_t slot = 0;
+        state::createInstrumentSlot(s, slot);
+        s.instruments[1].members = 0b11000;
+        s.selectedInstrument = 0;
+        s.selectedPattern = 0;
+        const uint8_t heads[5] = {6, 6, 6, 6, 0};
+        for (uint8_t p = 0; p < 5; ++p) s.playhead[p] = heads[p];
+        s.pendingPatterns = 0b01000;
+        s.blinkOn = true;
+        matrix.clear();
+        Frame a = grab("Instrument 1 selected", performance, s);
+        s.selectedInstrument = 1;
+        s.selectedPattern = 3;
+        Frame b = grab("Instrument 2, pattern 4", performance, s);
+        s.instruments[1].muted = true;
+        s.pendingPatterns = 0;
+        s.pendingInstruments = 0;
+        Frame c = grab("Instrument 2 muted", performance, s);
+        s.instruments[1].muted = false;
+        s.quantize = state::Quantize::NEXT_BAR;
+        s.quantizeOverlay = true;
+        Frame q = grab("Q: next bar", performance, s);
+        writeSvg(d, "performance", {a, b, c, q});
     }
     // --- Section 10 ---
     {

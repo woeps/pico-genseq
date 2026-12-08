@@ -78,7 +78,7 @@ The primary design principle is:
 
 ### 4. Musician Workflow
 
-**Status: In progress.** The F1 to F6 view hierarchy, the Instruments view and the Patterns view with its settings page are in place, with undo of uncommitted edits on the settings page. The performance screen, quick-access operations and the overview-to-detail flow have not been designed as a whole yet.
+**Status: In progress.** The Performance screen (F2) shows every pattern live and mutes and unmutes patterns and Instruments at the next beat, the next bar or at once, with the pending change visible. The F1 to F7 view hierarchy, the Instruments view and the Patterns view with its settings page are in place, with undo of uncommitted edits on the settings page. Keep, Undo and Revert across patterns are not designed yet.
 
 Shape the capabilities into an intentional live-performance interaction model.
 

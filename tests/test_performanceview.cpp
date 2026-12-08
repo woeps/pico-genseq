@@ -316,3 +316,14 @@ TEST(performance_enter_opens_the_selected_pattern_in_the_patterns_view) {
     CHECK(s.currentView == state::ViewId::PATTERNS);
     CHECK_EQ(s.selectedPattern, 2);
 }
+
+TEST(performance_a_fresh_gate_set_shows_its_euclidean_steps) {
+    Fixture f;
+    state::UIState s;          // first boot: one pattern, default 4-of-16, gateStates never written
+    s.playhead[0] = 1;
+    draw(f, s);
+    int on = 0;
+    for (uint8_t x = 0; x < 16; ++x) on += pixelAt(x, 0) == GREEN ? 1 : 0;
+    CHECK_EQ(on, 4);
+    CHECK_EQ(pixelAt(1, 0), WHITE);
+}

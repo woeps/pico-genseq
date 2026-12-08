@@ -129,13 +129,13 @@ All host tests run with `cmake --build test/build && ctest --test-dir test/build
       `D:pending`, `D:applied`, `D:playhead`
     - _Requirements: 9.5_
 
-- [ ] 7. Documentation
-  - [ ] 7.1 User manual
+- [x] 7. Documentation
+  - [x] 7.1 User manual
     - New section for the Performance screen with keys and screenshots from `tools/manual_screens`;
       renumber the view sections and every F-key reference; the quick start boots into the new screen
     - _Requirements: 1.5_
 
-  - [ ] 7.2 Other docs
+  - [x] 7.2 Other docs
     - `test/bench/README.md`, `docs/architecture/repository-structure.md` if a file list changes,
       the `ROADMAP.md` status of milestone 4
     - _Requirements: 1.5_
@@ -154,5 +154,5 @@ All host tests run with `cmake --build test/build && ctest --test-dir test/build
       check `maxUiGapUs`, `maxLatenessUs`, `missedTicks` and `core1Fault`
     - _Requirements: 9.1_
 
-- [ ] 9. Final checkpoint
+- [x] 9. Final checkpoint
   - All host tests, the firmware build and the bench results are green; the working tree is clean

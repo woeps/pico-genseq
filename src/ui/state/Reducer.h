@@ -134,6 +134,9 @@ struct MuteTelemetry {
 // is set (only the Performance screen draws it).
 bool mirrorMuteState(UIState& state, const MuteTelemetry& telemetry, bool reportPlayhead = true);
 
+// The per-step gates a gate set plays (its gateStates, or the Euclidean seed if never written).
+GateSetConfig playedGateSet(const GateSetConfig& config);
+
 void restoreSequencerFromState(const UIState& state);
 
 } // namespace ui::state

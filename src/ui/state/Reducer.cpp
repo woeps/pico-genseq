@@ -1332,4 +1332,12 @@ void reduce(UIState& state, const events::Event& event, ui::IView* activeView) {
     }
 }
 
+// The per-step gates a gate set plays: its own gateStates, or the Euclidean seed when they were
+// never written (a fresh set is generated when it is sent, see expandGateStates).
+GateSetConfig playedGateSet(const GateSetConfig& config) {
+    GateSetConfig shown = config;
+    if (gateStatesUnset(shown)) regenerateGateStates(shown);
+    return shown;
+}
+
 } // namespace ui::state

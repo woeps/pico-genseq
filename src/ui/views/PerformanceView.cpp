@@ -86,8 +86,9 @@ void PerformanceView::render(const state::UIState& state)
     for (uint8_t p = 0; p < state::MAX_PATTERNS; ++p) {
         const bool exists = p < state.patternCount;
         const bool muted = exists && patternMuted(state, p);
-        const uint8_t steps = !exists ? 0
-            : (state.gateSetOf(p).steps < COLUMNS ? state.gateSetOf(p).steps : COLUMNS);
+        const state::GateSetConfig gates = exists ? state::playedGateSet(state.gateSetOf(p))
+                                                  : state::GateSetConfig{};
+        const uint8_t steps = !exists ? 0 : (gates.steps < COLUMNS ? gates.steps : COLUMNS);
         const uint8_t level = p == state.selectedPattern ? LEVEL_SELECTED
                             : ((inst.members >> p) & 1u) ? LEVEL_IN_INSTRUMENT : LEVEL_OTHER;
         for (uint8_t x = 0; x < COLUMNS; ++x) {
@@ -95,7 +96,7 @@ void PerformanceView::render(const state::UIState& state)
             if (x < steps) {
                 if (x == state.playhead[p]) {
                     color = muted ? scaled(COLOR_PLAYHEAD, 50) : COLOR_PLAYHEAD;
-                } else if (state.gateSetOf(p).gateStates[x]) {
+                } else if (gates.gateStates[x]) {
                     color = muted ? COLOR_MUTED_STEP : COLOR_GATE_ON;
                 }
             }

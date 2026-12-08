@@ -33,20 +33,37 @@ value-style adapters in `tests/helpers.h`.
 | ViewId | Key | Class | Shows / edits |
 |---|---|---|---|
 | `SETTINGS` | F1 | `SettingsView` | BPM |
-| `INSTRUMENTS` | F2 (boot view) | `InstrumentsView` | channel, mute and pattern assignment of each Instrument |
-| `PATTERNS` | F3 | `PatternsView` | pattern grid, stream selection, set references, Instrument membership markers |
-| `GATE_SET` | F4 | `GateSetView` | the gate set the selected pattern references |
-| `PITCH_SET` | F5 | `PitchSetView` | the note set the selected pattern references |
-| `VELOCITY_SET` | F6 | `VelocitySetView` | the velocity set the selected pattern references |
+| `PERFORMANCE` | F2 (boot view) | `PerformanceView` | every pattern as a row of gate steps with its playhead, the Instrument strip; quantized mute and unmute |
+| `INSTRUMENTS` | F3 | `InstrumentsView` | channel, mute and pattern assignment of each Instrument |
+| `PATTERNS` | F4 | `PatternsView` | pattern grid, stream selection, set references, Instrument membership markers |
+| `GATE_SET` | F5 | `GateSetView` | the gate set the selected pattern references |
+| `PITCH_SET` | F6 | `PitchSetView` | the note set the selected pattern references |
+| `VELOCITY_SET` | F7 | `VelocitySetView` | the velocity set the selected pattern references |
 
-The function-key table is `FUNCTION_KEY_VIEWS` in `Reducer.cpp`. F4-F6 go through
+The `ViewId` value is the function key number minus one. The function-key table is
+`FUNCTION_KEY_VIEWS` in `Reducer.cpp`. F5-F7 go through
 `openSetView()`, which also points the set view at the referenced slot and begins the draft edit;
-Enter on a stream in the PATTERNS view uses the same function. F7-F12 and modified function keys
+Enter on a stream in the PATTERNS view uses the same function. F4 inside the PATTERNS view switches
+its page. F8-F12 and modified function keys
 are consumed without effect. Leaving a set view discards its uncommitted draft
 (`setCurrentView()`).
 
 The set views share `SetViewCommon.*` for the slot map, the users row, the refusal words and the
 go-to picker.
+
+### Quantized mute (Performance view)
+
+M and Shift+M do not change `activePatterns` or `instruments[].muted` themselves. The reducer
+(`requestPatternMuteToggle`, `requestInstrumentMuteToggle`) sends `PATTERN_ACTIVE_AT` or an
+`INSTRUMENT_SET` with a request mode and the `quantize` setting, and marks the target in
+`pendingPatterns` / `pendingInstruments` with a request sequence number. core1 keeps the request in
+`PendingOps` and applies it at the beat or bar boundary (`Sequencer::applyDue`). It publishes the
+applied and pending masks, a request counter and each pattern's gate step
+(`sequencer_telemetry.h`). `UIController::servicePerformance` folds them back with
+`mirrorMuteState`: a target leaves the pending state, and takes core1's applied value, once core1
+has counted its request and no longer holds it pending. So the saved state is always what is
+audible. A request equal to the applied state cancels the pending one; a second M press sends
+exactly that.
 
 ## View interface
 
