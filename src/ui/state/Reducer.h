@@ -109,6 +109,31 @@ void changeInstrumentChannel(UIState& state, uint8_t slot, int direction);
 void toggleInstrumentMute(UIState& state, uint8_t slot);
 void toggleInstrumentPattern(UIState& state, uint8_t slot, uint8_t pattern);  // assign / unassign
 
+// --- Performance screen: quantized mute and unmute ---
+// M on a pattern, Shift+M on an Instrument. The request goes to core1 with the Quantize_Setting;
+// the applied state in `state` changes only when core1 reports it (mirrorMuteState). A toggle
+// on a target that has a request pending asks for its applied state again, which cancels it.
+void requestPatternMuteToggle(UIState& state, uint8_t pattern);
+void requestInstrumentMuteToggle(UIState& state, uint8_t slot);
+// Cancel the pending changes of the selected pattern and the selected Instrument.
+void cancelPending(UIState& state);
+// Next beat -> Next bar -> Immediate -> Next beat; also raises the overlay.
+void cycleQuantize(UIState& state);
+
+// What core1 publishes (see sequencer_telemetry.h), read in the order counter, pending, applied.
+struct MuteTelemetry {
+    uint32_t requestsDone = 0;
+    uint32_t pendingPatternMask = 0;
+    uint32_t pendingInstrumentMask = 0;
+    uint32_t activePatternMask = 0;
+    uint32_t instrumentMutedMask = 0;
+    std::array<uint8_t, MAX_PATTERNS> step{};
+};
+// Fold the telemetry into the state: resolve acknowledged requests and copy the playhead.
+// Returns true when anything visible changed; a moved playhead counts only when `reportPlayhead`
+// is set (only the Performance screen draws it).
+bool mirrorMuteState(UIState& state, const MuteTelemetry& telemetry, bool reportPlayhead = true);
+
 void restoreSequencerFromState(const UIState& state);
 
 } // namespace ui::state

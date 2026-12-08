@@ -450,6 +450,7 @@ void UIController::update()
     updateSaveBanner();
 
     serviceLoadAndFault();
+    servicePerformance();
 
     led->update();
     ledMatrix->update();
@@ -465,6 +466,51 @@ void UIController::serviceLoadAndFault()
         sm.notifyStateChanged();  // re-renders and redraws the pixel
     }
     drawLoadPixel(/*force=*/false);
+}
+
+void UIController::servicePerformance()
+{
+    auto& sm = state::getStateManager();
+    const uint32_t nowMs = to_ms_since_boot(get_absolute_time());
+
+    // Read in the order the publisher wrote them, reversed: counter, pending, applied, steps.
+    state::MuteTelemetry t;
+    t.requestsDone = sequencer::g_muteRequestsDone;
+    t.pendingPatternMask = sequencer::g_pendingPatternMask;
+    t.pendingInstrumentMask = sequencer::g_pendingInstrumentMask;
+    t.activePatternMask = sequencer::g_activePatternMask;
+    t.instrumentMutedMask = sequencer::g_instrumentMutedMask;
+    for (uint8_t p = 0; p < state::MAX_PATTERNS; ++p) t.step[p] = sequencer::g_patternStep[p];
+
+    state::UIState& s = sm.mutableState();
+    if (state::mirrorMuteState(s, t, s.currentView == state::ViewId::PERFORMANCE)) perfDirty_ = true;
+
+    // Blink phase for pending changes: redraw only when something is pending.
+    if (nowMs - lastBlinkMs_ >= 400) {
+        lastBlinkMs_ = nowMs;
+        s.blinkOn = !s.blinkOn;
+        if (s.pendingPatterns != 0 || s.pendingInstruments != 0) perfDirty_ = true;
+    }
+
+    // The quantize overlay lasts 1.5 s from the moment it was raised.
+    if (s.quantizeOverlay) {
+        if (overlayStartMs_ == 0) {
+            overlayStartMs_ = nowMs ? nowMs : 1;
+            perfDirty_ = true;
+        } else if (nowMs - overlayStartMs_ >= 1500) {
+            s.quantizeOverlay = false;
+            overlayStartMs_ = 0;
+            perfDirty_ = true;
+        }
+    } else {
+        overlayStartMs_ = 0;
+    }
+
+    if (perfDirty_ && nowMs - lastPerfNotifyMs_ >= 33) {
+        perfDirty_ = false;
+        lastPerfNotifyMs_ = nowMs;
+        sm.notifyStateChanged();
+    }
 }
 
 void UIController::drawLoadPixel(bool force)

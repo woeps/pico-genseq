@@ -18,6 +18,7 @@ add_executable(genseq_tests
     test_instruments.cpp
     test_instrumentsview.cpp
     test_loadindicator.cpp
+    test_performance.cpp
     stubs/command_stub.cpp
     stubs/hardware_stub.cpp
     ${SRC}/common/gate_set.cpp

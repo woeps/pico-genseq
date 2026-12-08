@@ -83,8 +83,8 @@ All host tests run with `cmake --build test/build && ctest --test-dir test/build
   - [x] 3.3 Checkpoint
     - Build the host suites and the firmware; commit
 
-- [ ] 4. Core0 state and mirror
-  - [ ] 4.1 `UIState` fields and reducer functions
+- [x] 4. Core0 state and mirror
+  - [x] 4.1 `UIState` fields and reducer functions
     - Fields from the design; `requestPatternMuteToggle`, `requestInstrumentMuteToggle`,
       `cancelPending`, `cycleQuantize`; the effective mask for the wanted muted flag; immediate edits
       clear the armed and pending bits of their target
@@ -92,13 +92,13 @@ All host tests run with `cmake --build test/build && ctest --test-dir test/build
       Q cycles beat, bar, immediate and back
     - _Requirements: 4.1, 4.2, 4.3, 4.8, 5.1, 5.2, 5.3, 5.7, 6.3, 6.4, 6.6, 6.7_
 
-  - [ ] 4.2 Mirror
+  - [x] 4.2 Mirror
     - A pure function `mirrorMuteState(state, telemetry)` and `UIController::servicePerformance`:
       read pending, then applied, then done; resolve armed targets; copy the playhead; toggle
       `blinkOn` every 400 ms; clear `quantizeOverlay` after 1.5 s; notify at most every 33 ms
     - _Requirements: 2.3, 2.4, 5.2, 6.1, 6.2, 6.5, 6.8_
 
-  - [ ] 4.3 Property tests for state
+  - [x] 4.3 Property tests for state
     - Property 7 (saved state ignores pending) and 8 (mirror converges, never early)
     - _Requirements: 6.5, 8.1, 8.2, 8.3_
 

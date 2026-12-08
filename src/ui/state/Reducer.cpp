@@ -789,6 +789,17 @@ void removePattern(UIState& state, uint8_t index) {
     const uint16_t lower = state.activePatterns & lowerMask;
     const uint16_t upper = state.activePatterns >> (index + 1);
     state.activePatterns = lower | static_cast<uint16_t>(upper << index);
+    // Pending requests and playheads of the higher patterns move down with them; core1 does the same.
+    {
+        const uint16_t pLower = state.pendingPatterns & lowerMask;
+        const uint16_t pUpper = state.pendingPatterns >> (index + 1);
+        state.pendingPatterns = static_cast<uint16_t>(pLower | static_cast<uint16_t>(pUpper << index));
+        for (uint8_t p = index; p + 1 < MAX_PATTERNS; ++p) {
+            state.patternRequestSeq[p] = state.patternRequestSeq[p + 1];
+            state.playhead[p] = state.playhead[p + 1];
+        }
+        state.playhead[MAX_PATTERNS - 1] = 0;
+    }
     // Removing a pattern drops only its references; the libraries are untouched.
     for (uint8_t i = index; i + 1 < state.patternCount; i++) {
         state.patternRefs[i] = state.patternRefs[i + 1];
@@ -811,6 +822,7 @@ void removePattern(UIState& state, uint8_t index) {
 
 void togglePatternActive(UIState& state, uint8_t index) {
     if (index >= state.patternCount) return;
+    state.pendingPatterns = static_cast<uint16_t>(state.pendingPatterns & ~(1u << index));  // an immediate edit cancels a pending one
     state.activePatterns ^= (1 << index);
     if (state.activePatterns & (1 << index)) {
         commands::sendCommand(commands::Command::PATTERN_ACTIVATE, index);
@@ -1061,8 +1073,18 @@ void restoreSequencerFromState(const UIState& state) {
 
 void syncInstrument(const UIState& state, uint8_t slot) {
     if (slot >= MAX_INSTRUMENTS) return;
-    commands::sendInstrumentSet(slot, protocolChannelOf(state, slot), effectiveMask(state, slot));
+    commands::sendInstrumentSet(slot, protocolChannelOf(state, slot), effectiveMask(state, slot),
+                                state.instruments[slot].muted);
 }
+
+namespace {
+// An immediate edit of an Instrument also cancels core1's pending change for the slot.
+void dropPendingInstrument(UIState& state, uint8_t slot) {
+    if (slot < MAX_INSTRUMENTS) {
+        state.pendingInstruments = static_cast<uint16_t>(state.pendingInstruments & ~(1u << slot));
+    }
+}
+}  // namespace
 
 void createInstrument(UIState& state) {
     uint8_t slot = 0;
@@ -1074,15 +1096,128 @@ void deleteInstrument(UIState& state, uint8_t slot) {
 }
 
 void changeInstrumentChannel(UIState& state, uint8_t slot, int direction) {
-    if (stepInstrumentChannel(state, slot, direction)) syncInstrument(state, slot);
+    if (stepInstrumentChannel(state, slot, direction)) {
+        dropPendingInstrument(state, slot);
+        syncInstrument(state, slot);
+    }
 }
 
 void toggleInstrumentMute(UIState& state, uint8_t slot) {
-    if (toggleInstrumentMuteFlag(state, slot)) syncInstrument(state, slot);
+    if (toggleInstrumentMuteFlag(state, slot)) {
+        dropPendingInstrument(state, slot);
+        syncInstrument(state, slot);
+    }
 }
 
 void toggleInstrumentPattern(UIState& state, uint8_t slot, uint8_t pattern) {
-    if (toggleInstrumentMember(state, slot, pattern)) syncInstrument(state, slot);
+    if (toggleInstrumentMember(state, slot, pattern)) {
+        dropPendingInstrument(state, slot);
+        syncInstrument(state, slot);
+    }
+}
+
+// --- Performance screen: quantized mute and unmute ---
+
+namespace {
+
+static_assert(static_cast<uint8_t>(Quantize::IMMEDIATE) == 0 &&
+              static_cast<uint8_t>(Quantize::NEXT_BEAT) == 1 &&
+              static_cast<uint8_t>(Quantize::NEXT_BAR) == 2,
+              "Quantize values are the sequencer::TimingPolicy values sent over the wire");
+
+// The sequence number a new request gets; 0 is skipped so a fresh state never looks acknowledged.
+uint16_t nextRequestSeq(UIState& state) {
+    ++state.muteRequestsSent;
+    return state.muteRequestsSent;
+}
+
+void requestPattern(UIState& state, uint8_t pattern, bool wantActive) {
+    state.pendingPatterns = static_cast<uint16_t>(state.pendingPatterns | (1u << pattern));
+    state.patternRequestSeq[pattern] = nextRequestSeq(state);
+    commands::sendPatternActiveAt(pattern, wantActive, static_cast<uint8_t>(state.quantize));
+}
+
+void requestInstrument(UIState& state, uint8_t slot, bool wantMuted) {
+    state.pendingInstruments = static_cast<uint16_t>(state.pendingInstruments | (1u << slot));
+    state.instrumentRequestSeq[slot] = nextRequestSeq(state);
+    const uint16_t mask = wantMuted ? 0 : static_cast<uint16_t>(state.instruments[slot].members &
+                                                                ((1u << state.patternCount) - 1u));
+    commands::sendInstrumentSet(slot, protocolChannelOf(state, slot), mask, wantMuted,
+                                static_cast<uint8_t>(static_cast<uint8_t>(state.quantize) + 1));
+}
+
+}  // namespace
+
+void requestPatternMuteToggle(UIState& state, uint8_t pattern) {
+    if (pattern >= state.patternCount) return;
+    const bool applied = ((state.activePatterns >> pattern) & 1u) != 0;
+    const bool pending = ((state.pendingPatterns >> pattern) & 1u) != 0;
+    // The state the screen shows is the pending target when there is one. Toggling it asks for
+    // the opposite, which for a pending change is the applied state: a cancel.
+    requestPattern(state, pattern, pending ? applied : !applied);
+}
+
+void requestInstrumentMuteToggle(UIState& state, uint8_t slot) {
+    if (slot >= MAX_INSTRUMENTS || !((state.instrumentOccupied >> slot) & 1u)) return;
+    const bool applied = state.instruments[slot].muted;
+    const bool pending = ((state.pendingInstruments >> slot) & 1u) != 0;
+    requestInstrument(state, slot, pending ? applied : !applied);
+}
+
+void cancelPending(UIState& state) {
+    const uint8_t p = state.selectedPattern;
+    if (p < state.patternCount && ((state.pendingPatterns >> p) & 1u)) {
+        requestPattern(state, p, ((state.activePatterns >> p) & 1u) != 0);
+    }
+    const uint8_t s = state.selectedInstrument;
+    if (s < MAX_INSTRUMENTS && ((state.pendingInstruments >> s) & 1u)) {
+        requestInstrument(state, s, state.instruments[s].muted);
+    }
+}
+
+void cycleQuantize(UIState& state) {
+    switch (state.quantize) {
+        case Quantize::NEXT_BEAT: state.quantize = Quantize::NEXT_BAR; break;
+        case Quantize::NEXT_BAR:  state.quantize = Quantize::IMMEDIATE; break;
+        default:                  state.quantize = Quantize::NEXT_BEAT; break;
+    }
+    state.quantizeOverlay = true;
+}
+
+bool mirrorMuteState(UIState& state, const MuteTelemetry& t, bool reportPlayhead) {
+    bool changed = false;
+    // A request counts as acknowledged once core1's counter has reached its sequence number.
+    const uint16_t done = static_cast<uint16_t>(t.requestsDone);
+    for (uint8_t p = 0; p < MAX_PATTERNS; ++p) {
+        const uint16_t bit = static_cast<uint16_t>(1u << p);
+        if (!(state.pendingPatterns & bit)) continue;
+        if (static_cast<int16_t>(done - state.patternRequestSeq[p]) < 0) continue;  // not seen yet
+        if (t.pendingPatternMask & bit) continue;                                   // waiting for its Boundary
+        const bool applied = (t.activePatternMask & bit) != 0;
+        const bool before = (state.activePatterns & bit) != 0;
+        state.pendingPatterns = static_cast<uint16_t>(state.pendingPatterns & ~bit);
+        if (applied != before) {
+            state.activePatterns = applied ? static_cast<uint16_t>(state.activePatterns | bit)
+                                           : static_cast<uint16_t>(state.activePatterns & ~bit);
+        }
+        changed = true;
+    }
+    for (uint8_t s = 0; s < MAX_INSTRUMENTS; ++s) {
+        const uint16_t bit = static_cast<uint16_t>(1u << s);
+        if (!(state.pendingInstruments & bit)) continue;
+        if (static_cast<int16_t>(done - state.instrumentRequestSeq[s]) < 0) continue;
+        if (t.pendingInstrumentMask & bit) continue;
+        state.pendingInstruments = static_cast<uint16_t>(state.pendingInstruments & ~bit);
+        state.instruments[s].muted = (t.instrumentMutedMask & bit) != 0;
+        changed = true;
+    }
+    for (uint8_t p = 0; p < MAX_PATTERNS; ++p) {
+        if (state.playhead[p] != t.step[p]) {
+            state.playhead[p] = t.step[p];
+            if (reportPlayhead) changed = true;
+        }
+    }
+    return changed;
 }
 
 

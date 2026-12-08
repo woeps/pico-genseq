@@ -132,6 +132,13 @@ private:
     // render or a banner overwrote it).
     void serviceLoadAndFault();
     void drawLoadPixel(bool force);
+    // Performance screen: fold core1's mute telemetry into UIState, blink pending changes and
+    // drop the quantize overlay after 1.5 s. Redraws at most every 33 ms.
+    void servicePerformance();
+    uint32_t lastBlinkMs_ = 0;
+    uint32_t overlayStartMs_ = 0;  // 0 = no overlay running
+    uint32_t lastPerfNotifyMs_ = 0;
+    bool perfDirty_ = false;
     uint8_t drawnLoadLevel_ = 0xFF;  // ui::state::LoadLevel last drawn; 0xFF = never
 };
 

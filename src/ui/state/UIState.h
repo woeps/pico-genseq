@@ -266,6 +266,14 @@ struct GotoPicker {
     uint8_t cursor = 0;       // currently highlighted pattern
 };
 
+// When a mute or unmute from the Performance screen takes effect. The numbers are the
+// sequencer::TimingPolicy values (checked in Reducer.cpp), so one byte goes over the wire.
+enum class Quantize : uint8_t {
+    IMMEDIATE = 0,
+    NEXT_BEAT = 1,
+    NEXT_BAR = 2,
+};
+
 struct UIState {
     ViewId currentView = ViewId::PERFORMANCE;
     uint8_t bpm = 120;
@@ -353,6 +361,26 @@ struct UIState {
     // sequencer::PerformanceFaultCause as a plain byte so UIState stays free of
     // a sequencer include. 0 == NONE.
     uint8_t timingFaultCause = 0;
+
+    // --- Performance screen (runtime only, never saved) ---
+    // The Quantize_Setting for mute and unmute; always Next beat after boot.
+    Quantize quantize = Quantize::NEXT_BEAT;
+    // Set when the setting changes, cleared by the UI loop after 1.5 s; shows the setting as
+    // an overlay.
+    bool quantizeOverlay = false;
+    // Targets with a mute or unmute that core1 has not applied yet (bit p / bit s). A request
+    // sets the bit; the mirror clears it once core1 has acknowledged the request and no longer
+    // holds it pending. activePatterns and instruments[].muted only change at that point.
+    uint16_t pendingPatterns = 0;
+    uint16_t pendingInstruments = 0;
+    // Request counter at the time of each request (16 bit, compared modulo 2^16 with core1's).
+    uint16_t muteRequestsSent = 0;
+    std::array<uint16_t, MAX_PATTERNS> patternRequestSeq{};
+    std::array<uint16_t, MAX_INSTRUMENTS> instrumentRequestSeq{};
+    // The gate step each pattern serviced at its latest tick, copied from core1.
+    std::array<uint8_t, MAX_PATTERNS> playhead{};
+    // Blink phase for pending changes, toggled by the UI loop.
+    bool blinkOn = false;
 };
 
 } // namespace ui::state

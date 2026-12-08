@@ -204,6 +204,28 @@ void test_ui_mapping_round_trips_instruments() {
     check(t.selectedInstrument == 0, "selection resets to the lowest occupied slot");
 }
 
+// Pending mute requests, the quantize setting and the playhead are runtime state: a save made
+// while changes are pending holds exactly the applied state.
+void test_pending_state_is_not_saved() {
+    using namespace ui::state;
+    UIState a;
+    a.patternCount = 3;
+    a.activePatterns = 0b101;
+    a.instruments[0] = InstrumentConfig{1, false, 0b011};
+    UIState b = a;
+    b.pendingPatterns = 0b010;
+    b.pendingInstruments = 0b1;
+    b.quantize = Quantize::NEXT_BAR;
+    b.quantizeOverlay = true;
+    b.muteRequestsSent = 41;
+    b.playhead[1] = 9;
+    b.blinkOn = true;
+    PersistableConfig ca{}, cb{};
+    toPersistableConfig(a, ca);
+    toPersistableConfig(b, cb);
+    check(encode(ca) == encode(cb), "the record is identical with and without pending state");
+}
+
 // A v4 save from before the route switch was removed: a pattern whose route was off loads as
 // not assigned, so it stays silent on that Instrument exactly as before.
 void test_route_off_in_an_older_v4_save_loads_as_unassigned() {
@@ -229,6 +251,7 @@ int main() {
     test_corrupt_v4_records_are_rejected();
     test_worst_case_record_fits_half_of_the_fram_region();
     test_ui_mapping_round_trips_instruments();
+    test_pending_state_is_not_saved();
     test_route_off_in_an_older_v4_save_loads_as_unassigned();
     if (failures == 0) std::printf("example_instrument_persistence: all checks passed\n");
     return failures == 0 ? 0 : 1;
