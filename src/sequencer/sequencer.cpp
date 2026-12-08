@@ -478,7 +478,11 @@ void Sequencer::publishTelemetry() const {
     for (uint8_t p = 0; p < kTelemetryPatterns; ++p) {
         uint8_t step = 0;
         if (p < patterns.size() && playing) {
-            step = static_cast<uint8_t>(patterns[p].getGateSet().getPreviousPosition());
+            // The gate vector holds `stepLength` ticks per programmed step; the screen shows steps.
+            const common::GateSet& gates = patterns[p].getGateSet();
+            const uint32_t perStep = gates.getStepLength() > 0 ? gates.getStepLength() : 1u;
+            const uint32_t index = gates.getPreviousPosition() / perStep;
+            step = static_cast<uint8_t>(index > 255u ? 255u : index);
         }
         g_patternStep[p] = step;
     }

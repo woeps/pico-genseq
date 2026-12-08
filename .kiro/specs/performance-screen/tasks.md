@@ -102,25 +102,25 @@ All host tests run with `cmake --build test/build && ctest --test-dir test/build
     - Property 7 (saved state ignores pending) and 8 (mirror converges, never early)
     - _Requirements: 6.5, 8.1, 8.2, 8.3_
 
-- [ ] 5. PerformanceView
-  - [ ] 5.1 Rendering
+- [x] 5. PerformanceView
+  - [x] 5.1 Rendering
     - Rows, playhead, muted colours, brightness levels, filter by Selected_Instrument, pending
       blink on pixel (0, p), the Instrument strip, the quantize overlay; the load pixel stays as is
     - Pixel tests with the matrix recorder for each rule, and property 9
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 3.1, 3.3, 4.5, 4.6, 6.1, 6.2_
 
-  - [ ] 5.2 Keys
+  - [x] 5.2 Keys
     - Up, Down, Ctrl+Left, Ctrl+Right, M, Shift+M, Q, Esc, Enter as in the design; Space and Ctrl+S
       reach the existing global handlers; the INSTRUMENTS view keeps its own M
     - Example tests for each key, including the shared Instrument selection and `selectedPattern`
       shared with the PATTERNS view
     - _Requirements: 3.2, 3.4, 4.1, 4.2, 4.3, 4.7, 6.4, 7.1, 7.2, 7.3, 7.4_
 
-  - [ ] 5.3 Wire it up
+  - [x] 5.3 Wire it up
     - Register the view in `UIController`, boot into it, call `servicePerformance` from the UI loop
     - _Requirements: 1.3, 9.1_
 
-  - [ ] 5.4 Checkpoint
+  - [x] 5.4 Checkpoint
     - Host suites and the firmware build; commit
 
 - [ ] 6. Host control
