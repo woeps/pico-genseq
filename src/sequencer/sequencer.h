@@ -7,8 +7,10 @@
 #include "IMonotonicClock.h"
 #include "NoteLifecycle.h"
 #include "PatternRng.h"
+#include "PendingOps.h"
 #include "PerformanceFault.h"
 #include "PerformanceMetrics.h"
+#include "TimingPolicy.h"
 #include "TransportTimeline.h"
 #include "hardware/uart.h"
 #include "../commands/command.h"
@@ -60,6 +62,23 @@ public:
     // Voices of patterns that leave the mask, and every voice of the slot when its channel
     // changes, are released first, with the Note Off on the channel recorded at Note On.
     void applyInstrument(uint8_t slot, uint8_t protocolChannel, uint16_t mask);
+    // Same, and records the Instrument's muted flag (the mask already has the mute folded in).
+    // An immediate application cancels a pending change of that slot.
+    void applyInstrument(uint8_t slot, uint8_t protocolChannel, uint16_t mask, bool muted);
+
+    // Mute / unmute requests that take effect at a musical Boundary. A request that equals the
+    // applied state cancels the pending one; otherwise it is applied at once (stopped, or
+    // Immediate) or kept in the pending table until its tick. `policy` is already the effective
+    // policy (the caller's Quantize_Setting).
+    void requestPatternActive(size_t patternIndex, bool wantActive, TimingPolicy policy);
+    void requestInstrument(uint8_t slot, uint8_t protocolChannel, bool muted, uint16_t mask,
+                           TimingPolicy policy);
+
+    // Applied and pending mute state, as published to core0.
+    uint16_t activePatternMask() const;
+    uint16_t instrumentMutedMask() const { return instrumentMuted; }
+    uint16_t pendingPatternMask() const { return pending.patternMask; }
+    uint16_t pendingInstrumentMask() const { return pending.instrumentMask; }
 
     const PerformanceMetrics& performanceMetrics() const { return metrics; }
     bool timingFaultLatched() const { return fault.latched(); }
@@ -113,6 +132,12 @@ private:
     PerformanceFault fault;
     // Instrument routing (core1's copy): which channels each pattern sounds on.
     common::RouteTable routeTable;
+    // Mute requests waiting for their Boundary, and the applied Instrument muted flags.
+    PendingOps pending{};
+    uint16_t instrumentMuted = 0;
+    void applyDue(uint64_t servicedTick);
+    void applyAllPending();
+    void applyInstrumentNow(uint8_t slot, uint8_t protocolChannel, uint16_t mask, bool muted);
 
     void play();
     void stop();

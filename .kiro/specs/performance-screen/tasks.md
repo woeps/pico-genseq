@@ -12,14 +12,14 @@ All host tests run with `cmake --build test/build && ctest --test-dir test/build
 
 ## Tasks
 
-- [ ] 1. Function keys and view order
-  - [ ] 1.1 Add F7 and the Q key to the input path
+- [x] 1. Function keys and view order
+  - [x] 1.1 Add F7 and the Q key to the input path
     - `KeyId::F7 = 0x40` and `KeyId::Q` in `src/ui/Types.h`; names in `src/ui/KeyNames.cpp` and the
       host-control name table; check that the HID decoder passes usages `F7` and `Q`
     - Example test: both keys round-trip through the name table and the decoder
     - _Requirements: 1.2_
 
-  - [ ] 1.2 Reorder `ViewId` and the function-key table
+  - [x] 1.2 Reorder `ViewId` and the function-key table
     - `ViewId`: `SETTINGS, PERFORMANCE, INSTRUMENTS, PATTERNS, GATE_SET, PITCH_SET, VELOCITY_SET`;
       `FUNCTION_KEY_VIEWS` in `Reducer.cpp`; the Patterns page toggle moves from F3 to F4;
       `UIState::currentView` defaults to `PERFORMANCE`; `H:view` accepts 1 to 7
@@ -27,20 +27,20 @@ All host tests run with `cmake --build test/build && ctest --test-dir test/build
     - Update every existing test, bench script and doc string that sends `view N`, F3, F4, F5 or F6
     - _Requirements: 1.1, 1.3, 1.4_
 
-  - [ ] 1.3 Test the layout
+  - [x] 1.3 Test the layout
     - Example test: F1 to F7 open the seven views from each view, F4 toggles the Patterns pages and
       F3 does not, and Esc is unchanged in every existing view
     - Property 10
     - _Requirements: 1.1, 1.4_
 
-- [ ] 2. Core1 pending table
-  - [ ] 2.1 `PendingOps`
+- [x] 2. Core1 pending table
+  - [x] 2.1 `PendingOps`
     - `src/sequencer/PendingOps.h`, SDK-free: fixed arrays as in the design, `set`, `clear`,
       `due(tick)` iterating the set bits, one entry per target
     - Example tests: replace, clear, and capacity (15 patterns, 16 Instruments)
     - _Requirements: 6.6, 9.2_
 
-  - [ ] 2.2 Request and apply in `Sequencer`
+  - [x] 2.2 Request and apply in `Sequencer`
     - `requestPatternActive`, `requestInstrument`, `applyDue`, `applyAllPending`; resolve with
       `timing_policy::effectiveTick`; compare against the applied state to cancel; apply at once when
       stopped or Immediate; `applyDue` runs at the start of `serviceTick`, also for reconciled ticks
@@ -49,13 +49,13 @@ All host tests run with `cmake --build test/build && ctest --test-dir test/build
     - The table lives at file scope in the core1 task, as `g_commandSnapshot` does
     - _Requirements: 5.3, 5.4, 5.5, 6.3, 6.4, 6.7, 9.4, 9.5_
 
-  - [ ] 2.3 Inactive patterns keep their gate phase
+  - [x] 2.3 Inactive patterns keep their gate phase
     - In `serviceTick`, an inactive pattern advances its gate position and skips emission, random
       draws and pitch and velocity stepping, also on a reconciled tick
     - Update the tests and the golden stream that assumed a frozen inactive pattern
     - _Requirements: 4.4_
 
-  - [ ] 2.4 Property tests for the sequencer
+  - [x] 2.4 Property tests for the sequencer
     - Property 1 (boundary), 2 (cancel), 3 (note safety with random mute, Stop and Play), 4 (phase),
       5 (independence), 6 (Stop keeps pending)
     - Files `test/property1_mute_boundary.cpp` and following; tag each with its property

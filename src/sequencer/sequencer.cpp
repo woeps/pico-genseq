@@ -209,6 +209,9 @@ void Sequencer::enterTimingFault(PerformanceFaultCause cause, uint64_t measureme
 }
 
 void Sequencer::serviceTick(bool reconcileOnly) {
+    // The scheduler has already advanced the timeline, so the tick being serviced is one behind.
+    applyDue(timeline.tickIndex() > 0 ? timeline.tickIndex() - 1 : 0);
+
     // MIDI Clock: at PPQN 24, 24 Clock messages per quarter note means exactly
     // one Clock per logical tick. Emitted only when the unified setting is on
     // A reconciled (missed) tick emits NO Clock byte — the
@@ -219,7 +222,12 @@ void Sequencer::serviceTick(bool reconcileOnly) {
 
     for (size_t i = 0; i < patterns.size(); ++i) {
         common::Pattern& pattern = patterns[i];
-        if (!pattern.isActive()) continue;
+        if (!pattern.isActive()) {
+            // A muted pattern keeps its gate phase so an unmute comes back in time with the
+            // others. It emits nothing and draws no random numbers.
+            pattern.getGateSet().advance();
+            continue;
+        }
 
         common::GateSet& gateSet = pattern.getGateSet();
         common::PitchSet& pitchSet = pattern.getPitchSet();
@@ -753,6 +761,10 @@ void Sequencer::play() {
     timeline.start(clock.nowMicros());
     playing = true;
 
+    // Changes requested before a Stop (or while stopped) take effect at the start of playback,
+    // before the first note.
+    applyAllPending();
+
     // Unified MIDI Clock Output: exactly one Start before
     // the first Clock or note event, only when enabled.
     if (midiClockEnabled) {
@@ -808,10 +820,23 @@ void Sequencer::removePattern(size_t index) {
     patternRng.erase(patternRng.begin() + index);  // keep RNG parallel
     // Shift the route masks the same way the UI shifts its Instrument masks.
     routeTable.removePattern(static_cast<uint8_t>(index));
+    pending.removePattern(static_cast<uint8_t>(index));
 }
 
 void Sequencer::applyInstrument(uint8_t slot, uint8_t protocolChannel, uint16_t mask) {
+    if (slot >= common::MAX_INSTRUMENTS) return;
+    applyInstrument(slot, protocolChannel, mask, ((instrumentMuted >> slot) & 1u) != 0);
+}
+
+void Sequencer::applyInstrument(uint8_t slot, uint8_t protocolChannel, uint16_t mask, bool muted) {
     if (slot >= common::MAX_INSTRUMENTS || protocolChannel > 15) return;
+    pending.clearInstrument(slot);
+    applyInstrumentNow(slot, protocolChannel, mask, muted);
+}
+
+void Sequencer::applyInstrumentNow(uint8_t slot, uint8_t protocolChannel, uint16_t mask, bool muted) {
+    instrumentMuted = muted ? static_cast<uint16_t>(instrumentMuted | (1u << slot))
+                            : static_cast<uint16_t>(instrumentMuted & ~(1u << slot));
     mask &= common::ROUTE_PATTERN_MASK;
     const uint16_t old = routeTable.patterns[slot];
     const bool channelChanged = routeTable.channel[slot] != protocolChannel;
@@ -824,14 +849,76 @@ void Sequencer::applyInstrument(uint8_t slot, uint8_t protocolChannel, uint16_t 
     routeTable.set(slot, protocolChannel, mask);
 }
 
+uint16_t Sequencer::activePatternMask() const {
+    uint16_t mask = 0;
+    for (size_t p = 0; p < patterns.size() && p < common::MAX_ROUTE_PATTERNS; ++p) {
+        if (patterns[p].isActive()) mask = static_cast<uint16_t>(mask | (1u << p));
+    }
+    return mask;
+}
+
+void Sequencer::requestPatternActive(size_t patternIndex, bool wantActive, TimingPolicy policy) {
+    if (patternIndex >= patterns.size() || patternIndex >= common::MAX_ROUTE_PATTERNS) return;
+    const uint8_t p = static_cast<uint8_t>(patternIndex);
+    if (patterns[p].isActive() == wantActive) {
+        pending.clearPattern(p);  // the applied state is what was asked for: cancel
+        return;
+    }
+    if (!playing || policy == TimingPolicy::Immediate) {
+        if (wantActive) activatePattern(p); else deactivatePattern(p);
+        return;
+    }
+    pending.setPattern(p, wantActive, timing_policy::effectiveTick(policy, timeline));
+}
+
+void Sequencer::requestInstrument(uint8_t slot, uint8_t protocolChannel, bool muted, uint16_t mask,
+                                  TimingPolicy policy) {
+    if (slot >= common::MAX_INSTRUMENTS || protocolChannel > 15) return;
+    if ((((instrumentMuted >> slot) & 1u) != 0) == muted) {
+        pending.clearInstrument(slot);  // equal to the applied state: cancel
+        return;
+    }
+    if (!playing || policy == TimingPolicy::Immediate) {
+        applyInstrument(slot, protocolChannel, mask, muted);
+        return;
+    }
+    pending.setInstrument(slot, protocolChannel, mask & common::ROUTE_PATTERN_MASK, muted,
+                          timing_policy::effectiveTick(policy, timeline));
+}
+
+// Apply every pending change whose Boundary tick has been reached. `servicedTick` is the index
+// of the tick being serviced; this runs before that tick emits anything, so a mute takes effect
+// from its first tick.
+void Sequencer::applyDue(uint64_t servicedTick) {
+    for (uint16_t m = pending.patternMask; m != 0; m &= static_cast<uint16_t>(m - 1)) {
+        const uint8_t p = static_cast<uint8_t>(__builtin_ctz(m));
+        if (pending.patternTick[p] > servicedTick) continue;
+        const bool want = ((pending.patternWant >> p) & 1u) != 0;
+        if (want) activatePattern(p); else deactivatePattern(p);  // both clear the entry
+    }
+    for (uint16_t m = pending.instrumentMask; m != 0; m &= static_cast<uint16_t>(m - 1)) {
+        const uint8_t s = static_cast<uint8_t>(__builtin_ctz(m));
+        if (pending.instrumentTick[s] > servicedTick) continue;
+        const PendingOps::InstrumentEntry e = pending.instrument[s];
+        applyInstrument(s, e.channel, e.mask, e.muted);  // clears the entry
+    }
+}
+
+// Apply every pending change at once (start of playback).
+void Sequencer::applyAllPending() {
+    applyDue(UINT64_MAX);
+}
+
 void Sequencer::activatePattern(size_t index) {
     if (index < patterns.size()) {
+        pending.clearPattern(static_cast<uint8_t>(index));
         patterns[index].setActive(true);
     }
 }
 
 void Sequencer::deactivatePattern(size_t index) {
     if (index < patterns.size()) {
+        pending.clearPattern(static_cast<uint8_t>(index));
         // Mute releases ownership at its effective boundary so a muted pattern
         // leaves no hanging note.
         noteLifecycle.releasePattern(patternIds[index]);

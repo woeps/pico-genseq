@@ -646,6 +646,7 @@ set(EXAMPLE_INSTRUMENT_PERSISTENCE_SRC "${TEST_DIR}/example_instrument_persisten
 set(EXAMPLE_MIDI_BYTE_QUEUE_SRC "${TEST_DIR}/example_midi_byte_queue.cpp")
 set(EXAMPLE_GATE_ORDER_SRC "${TEST_DIR}/example_gate_order.cpp")
 set(EXAMPLE_NOTE_BALANCE_SRC "${TEST_DIR}/example_note_balance.cpp")
+set(EXAMPLE_MUTE_PENDING_SRC "${TEST_DIR}/example_mute_pending.cpp")
 add_executable(genseq_example_golden_stream "${EXAMPLE_GOLDEN_STREAM_SRC}")
 target_include_directories(genseq_example_golden_stream PRIVATE ${EMISSION_INCLUDE_DIRS})
 target_link_libraries(genseq_example_golden_stream PRIVATE genseq_emission)
@@ -968,6 +969,7 @@ if(RAPIDCHECK_AVAILABLE)
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_SEQUENCER_SHARING_SRC}")
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_MULTICAST_SETS_SRC}")
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_INSTRUMENT_ROUTING_SRC}")
+    list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_MUTE_PENDING_SRC}")
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_PATTERN_ORDERS_SRC}")
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_INSTRUMENT_PERSISTENCE_SRC}")
     list(REMOVE_ITEM TEST_SOURCES "${EXAMPLE_MIDI_BYTE_QUEUE_SRC}")
@@ -1299,6 +1301,12 @@ add_executable(genseq_example_note_balance "${EXAMPLE_NOTE_BALANCE_SRC}")
 target_include_directories(genseq_example_note_balance PRIVATE ${EMISSION_INCLUDE_DIRS})
 target_link_libraries(genseq_example_note_balance PRIVATE genseq_emission)
 add_test(NAME genseq_example_note_balance COMMAND genseq_example_note_balance)
+
+# Quantized mute and unmute: boundaries, cancel, note safety, phase, independence, Stop.
+add_executable(genseq_example_mute_pending "${EXAMPLE_MUTE_PENDING_SRC}")
+target_include_directories(genseq_example_mute_pending PRIVATE ${EMISSION_INCLUDE_DIRS})
+target_link_libraries(genseq_example_mute_pending PRIVATE genseq_emission)
+add_test(NAME genseq_example_mute_pending COMMAND genseq_example_mute_pending)
 
 # Gate playing order: backwards and pendulum block sequences, held notes, fallbacks.
 add_executable(genseq_example_gate_order "${EXAMPLE_GATE_ORDER_SRC}")
