@@ -66,3 +66,37 @@ openocd -f interface/cmsis-dap.cfg -c "adapter speed 5000" -f target/rp2040.cfg 
         -c "init; halt; mww 0x40010008 0x0001ffff; mww 0x40058008 1; mww 0x40058000 0x80000000; exit"
 python3 test/bench/soak_12_3_12_4.py /dev/ttyACM0 --cycles 20 --longrun 60
 ```
+
+## `performance_mute.py` — Performance screen mute and unmute
+
+Drives the Performance screen (F2) with its own keys over host control (`H:mute pattern N`,
+`H:mute instrument N`, `H:quantize beat|bar|now`) and checks the result in `H:dump` and in the
+`H:midilog` capture:
+
+- **A — Boundary:** mute and unmute of pattern 1 at Next beat and Next bar, requested at a random
+  moment. The change must apply within one period (plus the serial round-trip), and the first
+  silent or first sounding onset in the capture must sit right after a beat or bar boundary
+  (ticks counted from the MIDI Clock bytes).
+- **B — Notes:** every capture has no Note On for a key that is on and no Note Off for a key that
+  is off, and `soundingNotes` is 0 after Stop.
+- **C — Stop:** a change pending at Stop is still pending after it and applies at the next Play,
+  before the first note.
+- **D — Save:** Ctrl+S with a change pending saves the applied state; after a reboot nothing is
+  pending.
+- **E — Timing:** random mute, unmute and quantize requests at 255 BPM for 60 s: no timing fault,
+  no core1 fault, no missed tick.
+
+```bash
+cmake -B build-hostctl -DGENSEQ_HOST_CONTROL=ON
+cmake --build build-hostctl --target genseq
+# flash, reboot, then:
+python3 test/bench/performance_mute.py /dev/ttyACM0 60
+```
+
+It expects three patterns, each on its own Instrument, and leaves every pattern and Instrument
+unmuted at the end. Check D saves the board's setup (with everything unmuted).
+
+Result on the bench board (2026-12-08, 140 BPM, three patterns on channels 1, 4 and 6): all
+checks pass. Apply delay as seen over the serial line at most 0.90 s at Next beat (period
+0.43 s) and 1.61 s at Next bar (period 1.71 s). Soak: 189 requests in 60 s at 255 BPM,
+`maxUiGapUs` 9078, `maxLatenessUs` 67, 0 missed ticks, no fault.

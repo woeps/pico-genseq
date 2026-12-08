@@ -140,8 +140,8 @@ All host tests run with `cmake --build test/build && ctest --test-dir test/build
       the `ROADMAP.md` status of milestone 4
     - _Requirements: 1.5_
 
-- [ ] 8. Hardware verification
-  - [ ] 8.1 Bench script
+- [x] 8. Hardware verification
+  - [x] 8.1 Bench script
     - `test/bench/performance_mute.py`: for each policy, mute and unmute with `H:midilog` and check
       that the first change in the capture is on the boundary; mute during a held note and check for
       the Note Off; Stop with a pending change and Play; Ctrl+S with a pending change, then reboot
@@ -149,7 +149,7 @@ All host tests run with `cmake --build test/build && ctest --test-dir test/build
     - Run it hands-off over host control and record the numbers in `test/bench/README.md`
     - _Requirements: 5.4, 5.6, 8.1, 8.2, 9.3, 9.4, 9.5_
 
-  - [ ] 8.2 Timing check
+  - [x] 8.2 Timing check
     - `H:resetmetrics`, run with the Performance screen showing and muting at 255 BPM for 60 s;
       check `maxUiGapUs`, `maxLatenessUs`, `missedTicks` and `core1Fault`
     - _Requirements: 9.1_
