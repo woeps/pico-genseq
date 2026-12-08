@@ -129,6 +129,39 @@ void test_wire_round_trip() {
     check(g_fifo.empty(), "FIFO drained after the heap decode");
 }
 
+// The muted flag and the request mode ride in param2 next to the channel; PATTERN_ACTIVE_AT is a
+// single header word.
+void test_flags_round_trip() {
+    sequencer::PatternSnapshot snap;
+    for (uint8_t mode = 0; mode <= 3; ++mode) {
+        for (int muted = 0; muted <= 1; ++muted) {
+            commands::sendInstrumentSet(7, 12, 0x0021, muted != 0, mode);
+            commands::CommandMessage m = commands::receiveCommandInto(snap);
+            check(m.param1 == 7 && m.patternMask == 0x0021 &&
+                      commands::instrumentChannel(m.param2) == 12 &&
+                      commands::instrumentMuted(m.param2) == (muted != 0) &&
+                      commands::instrumentMode(m.param2) == mode,
+                  "channel, muted flag and mode round-trip");
+        }
+    }
+    check(g_fifo.empty(), "FIFO drained");
+    commands::sendInstrumentSet(2, 5, 0x0003);
+    commands::CommandMessage plain = commands::receiveCommand();
+    check(plain.param2 == 5, "a plain set keeps the old param2 meaning (channel only)");
+
+    for (uint8_t policy = 0; policy <= 2; ++policy) {
+        for (int want = 0; want <= 1; ++want) {
+            commands::sendPatternActiveAt(9, want != 0, policy);
+            check(g_fifo.size() == 1, "PATTERN_ACTIVE_AT is one header word");
+            commands::CommandMessage m = commands::receiveCommandInto(snap);
+            check(m.cmd == commands::Command::PATTERN_ACTIVE_AT && m.param1 == 9 &&
+                      commands::activeAtWanted(m.param2) == (want != 0) &&
+                      commands::activeAtPolicy(m.param2) == policy,
+                  "pattern, wanted state and policy round-trip");
+        }
+    }
+}
+
 void test_fan_out_order_and_release() {
     Core1 c;
     c.material(0, 60);
@@ -193,7 +226,7 @@ void test_malformed_commands_change_nothing() {
 
     m.param1 = 16; m.param2 = 3; m.patternMask = 1;  // slot out of range
     c.seq.processCommand(m);
-    m.param1 = 2; m.param2 = 16; m.patternMask = 1;  // channel out of range
+    m.param1 = 2; m.param2 = 0x80; m.patternMask = 1;  // reserved bit set (no channel above 15 fits)
     c.seq.processCommand(m);
     m.param1 = 2; m.param2 = 3; m.patternMask = 0b10;  // names a pattern that does not exist
     c.seq.processCommand(m);
@@ -261,6 +294,7 @@ void test_pattern_remove_compacts_routes() {
 
 int main() {
     test_wire_round_trip();
+    test_flags_round_trip();
     test_fan_out_order_and_release();
     test_route_edits_release_on_recorded_channel();
     test_malformed_commands_change_nothing();

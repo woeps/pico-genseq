@@ -69,12 +69,21 @@ void sendGenParams(uint8_t patternIndex, const common::GenerationParameters& gp)
     testing::sentCommands().push_back(msg);
 }
 
-void sendInstrumentSet(uint8_t slot, uint8_t protocolChannel, uint16_t patternMask) {
+void sendInstrumentSet(uint8_t slot, uint8_t protocolChannel, uint16_t patternMask, bool muted,
+                       uint8_t mode) {
     CommandMessage msg;
     msg.cmd = Command::INSTRUMENT_SET;
     msg.param1 = slot;
-    msg.param2 = protocolChannel;
+    msg.param2 = packInstrumentFlags(protocolChannel, muted, mode);
     msg.patternMask = patternMask;
+    testing::sentCommands().push_back(msg);
+}
+
+void sendPatternActiveAt(uint8_t patternIndex, bool wantActive, uint8_t policy) {
+    CommandMessage msg;
+    msg.cmd = Command::PATTERN_ACTIVE_AT;
+    msg.param1 = patternIndex;
+    msg.param2 = packActiveAt(wantActive, policy);
     testing::sentCommands().push_back(msg);
 }
 

@@ -27,6 +27,25 @@ extern volatile uint32_t g_midiLateMs;
 extern volatile uint32_t g_timingFaultLatched;
 extern volatile uint32_t g_timingFaultCause;
 
+// Mute state for the Performance screen. Written only by core1, in this order: the applied
+// masks first, then the pending masks, then the request counter. core0 reads them in the
+// reverse order (counter, pending, applied), so a cleared pending bit is never seen together
+// with a stale applied bit.
+//   g_activePatternMask      : applied pattern active flags (bit p = pattern p sounds)
+//   g_instrumentMutedMask    : applied Instrument muted flags
+//   g_pendingPatternMask     : patterns with a mute or unmute waiting for its Boundary
+//   g_pendingInstrumentMask  : Instruments with a mute or unmute waiting for its Boundary
+//   g_muteRequestsDone       : mute requests (PATTERN_ACTIVE_AT, INSTRUMENT_SET with a request
+//                              mode) processed so far, valid or not; wraps at 32 bits
+//   g_patternStep[p]         : the gate step pattern p serviced at its latest tick, 0 when stopped
+constexpr uint8_t kTelemetryPatterns = 16;
+extern volatile uint32_t g_activePatternMask;
+extern volatile uint32_t g_instrumentMutedMask;
+extern volatile uint32_t g_pendingPatternMask;
+extern volatile uint32_t g_pendingInstrumentMask;
+extern volatile uint32_t g_muteRequestsDone;
+extern volatile uint8_t g_patternStep[kTelemetryPatterns];
+
 #ifndef GENSEQ_HOST_CONTROL
 #define GENSEQ_HOST_CONTROL 0
 #endif

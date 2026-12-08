@@ -135,6 +135,17 @@ private:
     // Mute requests waiting for their Boundary, and the applied Instrument muted flags.
     PendingOps pending{};
     uint16_t instrumentMuted = 0;
+    // Mute requests processed so far (acknowledgement counter published to core0).
+    uint32_t muteRequestsDone = 0;
+    // Publishes the applied and pending mute state and the gate steps to core0.
+    void publishTelemetry() const;
+    // Publishes on scope exit, so every return path of processCommand does.
+    struct TelemetryGuard {
+        const Sequencer& seq;
+        ~TelemetryGuard() { seq.publishTelemetry(); }
+    };
+    static bool isMuteRequest(const commands::CommandMessage& msg);
+    void applyInstrumentCommand(const commands::CommandMessage& msg);
     void applyDue(uint64_t servicedTick);
     void applyAllPending();
     void applyInstrumentNow(uint8_t slot, uint8_t protocolChannel, uint16_t mask, bool muted);

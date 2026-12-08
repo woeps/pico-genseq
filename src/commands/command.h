@@ -41,8 +41,31 @@ namespace commands {
         // sound on the slot: members AND NOT muted, folded by core0). One command is
         // atomic on core1, so no batch frame is needed.
         INSTRUMENT_SET,
+        // Quantized pattern mute / unmute. param1 = pattern index, param2 bit 0 = wanted active
+        // state, bits 1-2 = TimingPolicy (0 Immediate, 1 NextBeat, 2 NextBar). A request equal to
+        // the applied state cancels the pending one. Counts as a "mute request" for the
+        // acknowledgement counter core1 publishes.
+        PATTERN_ACTIVE_AT,
         // Add more commands as needed
     };
+
+    // INSTRUMENT_SET param2 layout: bits 0-3 protocol channel, bit 4 the Instrument's muted
+    // flag, bits 5-6 the request mode. Mode 0 is a plain immediate set (editing members or the
+    // channel); modes 1 to 3 are mute requests carrying TimingPolicy + 1 (Immediate, NextBeat,
+    // NextBar), which core1 counts for the acknowledgement.
+    constexpr uint8_t packInstrumentFlags(uint8_t channel, bool muted, uint8_t mode) {
+        return static_cast<uint8_t>((channel & 0x0Fu) | (muted ? 0x10u : 0u) | ((mode & 0x03u) << 5));
+    }
+    constexpr uint8_t instrumentChannel(uint8_t flags) { return flags & 0x0Fu; }
+    constexpr bool instrumentMuted(uint8_t flags) { return (flags & 0x10u) != 0; }
+    constexpr uint8_t instrumentMode(uint8_t flags) { return (flags >> 5) & 0x03u; }
+
+    // PATTERN_ACTIVE_AT param2 layout.
+    constexpr uint8_t packActiveAt(bool wantActive, uint8_t policy) {
+        return static_cast<uint8_t>((wantActive ? 1u : 0u) | ((policy & 0x03u) << 1));
+    }
+    constexpr bool activeAtWanted(uint8_t flags) { return (flags & 0x01u) != 0; }
+    constexpr uint8_t activeAtPolicy(uint8_t flags) { return (flags >> 1) & 0x03u; }
 
     // 15 patterns x (gate, pitch, velocity, gen params).
     constexpr uint8_t MAX_BATCH_COMMANDS = 60;
@@ -84,7 +107,13 @@ namespace commands {
 
     // Replace Instrument route slot `slot` (0..15) with `protocolChannel` (0..15) and the
     // effective pattern `patternMask`.
-    void sendInstrumentSet(uint8_t slot, uint8_t protocolChannel, uint16_t patternMask);
+    // `muted` is the Instrument's flag (the mask already has it folded in); `mode` is 0 for a
+    // plain set and TimingPolicy + 1 for a mute request.
+    void sendInstrumentSet(uint8_t slot, uint8_t protocolChannel, uint16_t patternMask,
+                           bool muted = false, uint8_t mode = 0);
+
+    // Ask core1 to mute (wantActive false) or unmute a pattern at the Boundary `policy`.
+    void sendPatternActiveAt(uint8_t patternIndex, bool wantActive, uint8_t policy);
 
     // Multicast variants (set-library fan-out): apply one set to every pattern in `patternMask`.
     void sendGateSetMulti(uint16_t patternMask, const std::vector<bool>& gates);

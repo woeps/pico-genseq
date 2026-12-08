@@ -22,6 +22,12 @@ volatile uint32_t g_soundingNotes = 0;
 volatile uint32_t g_midiLateMs = 0;
 volatile uint32_t g_timingFaultLatched = 0;
 volatile uint32_t g_timingFaultCause = 0;
+volatile uint32_t g_activePatternMask = 0;
+volatile uint32_t g_instrumentMutedMask = 0;
+volatile uint32_t g_pendingPatternMask = 0;
+volatile uint32_t g_pendingInstrumentMask = 0;
+volatile uint32_t g_muteRequestsDone = 0;
+volatile uint8_t g_patternStep[kTelemetryPatterns] = {};
 
 Sequencer::Sequencer(IMidiOutput& output, IMonotonicClock& clock)
     : output(output),
@@ -211,6 +217,8 @@ void Sequencer::enterTimingFault(PerformanceFaultCause cause, uint64_t measureme
 void Sequencer::serviceTick(bool reconcileOnly) {
     // The scheduler has already advanced the timeline, so the tick being serviced is one behind.
     applyDue(timeline.tickIndex() > 0 ? timeline.tickIndex() - 1 : 0);
+
+    const TelemetryGuard telemetry{*this};  // publish masks and steps when the tick is done
 
     // MIDI Clock: at PPQN 24, 24 Clock messages per quarter note means exactly
     // one Clock per logical tick. Emitted only when the unified setting is on
@@ -443,9 +451,45 @@ void Sequencer::noteBatchCommand(const commands::CommandMessage& msg) {
     batchLastActivityUs = clock.nowMicros();
 }
 
+bool Sequencer::isMuteRequest(const commands::CommandMessage& msg) {
+    return msg.cmd == commands::Command::PATTERN_ACTIVE_AT ||
+           (msg.cmd == commands::Command::INSTRUMENT_SET &&
+            commands::instrumentMode(msg.param2) != 0);
+}
+
+void Sequencer::applyInstrumentCommand(const commands::CommandMessage& msg) {
+    const uint8_t channel = commands::instrumentChannel(msg.param2);
+    const bool muted = commands::instrumentMuted(msg.param2);
+    const uint8_t mode = commands::instrumentMode(msg.param2);
+    if (mode == 0) {
+        applyInstrument(msg.param1, channel, msg.patternMask, muted);
+    } else {
+        requestInstrument(msg.param1, channel, muted, msg.patternMask,
+                          static_cast<TimingPolicy>(mode - 1));
+    }
+}
+
+void Sequencer::publishTelemetry() const {
+    // Applied masks first, then pending, then the counter (see sequencer_telemetry.h).
+    g_activePatternMask = activePatternMask();
+    g_instrumentMutedMask = instrumentMuted;
+    g_pendingPatternMask = pending.patternMask;
+    g_pendingInstrumentMask = pending.instrumentMask;
+    for (uint8_t p = 0; p < kTelemetryPatterns; ++p) {
+        uint8_t step = 0;
+        if (p < patterns.size() && playing) {
+            step = static_cast<uint8_t>(patterns[p].getGateSet().getPreviousPosition());
+        }
+        g_patternStep[p] = step;
+    }
+    g_muteRequestsDone = muteRequestsDone;
+}
+
 void Sequencer::processCommand(commands::CommandMessage msg) {
     if (handleBatchFrame(msg)) return;
     noteBatchCommand(msg);
+    if (isMuteRequest(msg)) ++muteRequestsDone;
+    const TelemetryGuard telemetry{*this};
     if (!canApplyCommand(msg)) return;
 
     instrumentation::PerformanceTrace::operationApplyBegin();
@@ -482,7 +526,11 @@ void Sequencer::processCommand(commands::CommandMessage msg) {
             removePattern(msg.param1);
             break;
         case commands::Command::INSTRUMENT_SET:
-            applyInstrument(msg.param1, msg.param2, msg.patternMask);
+            applyInstrumentCommand(msg);
+            break;
+        case commands::Command::PATTERN_ACTIVE_AT:
+            requestPatternActive(msg.param1, commands::activeAtWanted(msg.param2),
+                                 static_cast<TimingPolicy>(commands::activeAtPolicy(msg.param2)));
             break;
         case commands::Command::PATTERN_GATE_SET_MULTI:
             applyGateSetToMask(msg.patternMask, msg.gates);
@@ -530,8 +578,11 @@ bool Sequencer::canApplyCommand(const commands::CommandMessage& msg) const {
             return msg.param1 < patterns.size();
         case commands::Command::INSTRUMENT_SET:
             // An empty mask is valid here (muted, deleted or fully disabled Instrument).
-            return msg.param1 < common::MAX_INSTRUMENTS && msg.param2 <= 15 &&
+            return msg.param1 < common::MAX_INSTRUMENTS && (msg.param2 & 0x80u) == 0 &&
                    (patterns.size() >= 16 || (msg.patternMask >> patterns.size()) == 0);
+        case commands::Command::PATTERN_ACTIVE_AT:
+            return msg.param1 < patterns.size() && commands::activeAtPolicy(msg.param2) <= 2 &&
+                   (msg.param2 & 0xF8u) == 0;
         case commands::Command::PATTERN_GATE_SET_MULTI:
             return maskFits(msg.patternMask);
         case commands::Command::PATTERN_PITCH_SET_MULTI:
@@ -554,6 +605,8 @@ void Sequencer::processCommand(const commands::CommandMessage& msg,
     // those against the snapshot's counts instead.
     if (handleBatchFrame(msg)) return;
     noteBatchCommand(msg);
+    if (isMuteRequest(msg)) ++muteRequestsDone;
+    const TelemetryGuard telemetry{*this};
     bool applicable;
     switch (msg.cmd) {
         case commands::Command::PATTERN_GATE_SET:
@@ -608,7 +661,11 @@ void Sequencer::processCommand(const commands::CommandMessage& msg,
         case commands::Command::PATTERN_ADD:     addPattern(common::Pattern()); break;
         case commands::Command::PATTERN_REMOVE:  removePattern(msg.param1); break;
         case commands::Command::INSTRUMENT_SET:
-            applyInstrument(msg.param1, msg.param2, msg.patternMask);
+            applyInstrumentCommand(msg);
+            break;
+        case commands::Command::PATTERN_ACTIVE_AT:
+            requestPatternActive(msg.param1, commands::activeAtWanted(msg.param2),
+                                 static_cast<TimingPolicy>(commands::activeAtPolicy(msg.param2)));
             break;
         case commands::Command::PATTERN_GATE_SET_MULTI: {
             std::vector<bool> gates(snapshot.gateCount());

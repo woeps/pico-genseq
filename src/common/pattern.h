@@ -20,6 +20,7 @@ namespace common {
         void setVelocitySet(const VelocitySet& velocitySet);
 
         GateSet& getGateSet();
+        const GateSet& getGateSet() const;
         void setGateSet(const GateSet& gateSet);
 
         bool isActive() const;

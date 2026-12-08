@@ -57,7 +57,8 @@ void sendPitchSet(uint8_t /*patternIndex*/, uint8_t /*count*/,
 }
 
 void sendGateSetMulti(uint16_t, const std::vector<bool>&) {}
-void sendInstrumentSet(uint8_t, uint8_t, uint16_t) {}
+void sendInstrumentSet(uint8_t, uint8_t, uint16_t, bool, uint8_t) {}
+void sendPatternActiveAt(uint8_t, bool, uint8_t) {}
 void sendPitchSetMulti(uint16_t, uint8_t, const std::vector<uint8_t>&) {}
 void sendVelocitySetMulti(uint16_t, uint8_t, const std::vector<uint8_t>&) {}
 void sendVelocitySet(uint8_t /*patternIndex*/, uint8_t /*count*/,

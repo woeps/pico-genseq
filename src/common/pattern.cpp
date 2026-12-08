@@ -73,6 +73,10 @@ namespace common {
         this->velocitySet = velocitySet;
     }
 
+    const GateSet& Pattern::getGateSet() const {
+        return gateSet;
+    }
+
     GateSet& Pattern::getGateSet() {
         return gateSet;
     }

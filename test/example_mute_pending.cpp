@@ -12,6 +12,7 @@
 #include "TimingPolicy.h"
 #include "command.h"
 #include "sequencer.h"
+#include "sequencer_telemetry.h"
 
 #include <cstdint>
 #include <cstdio>
@@ -346,6 +347,80 @@ void test_remove_shifts_pending() {
     check(!h.pattern(1) && h.pattern(0), "the shifted entry applies to the same pattern");
 }
 
+// Commands through processCommand: flags decode, requests are counted (valid or not), and the
+// telemetry follows the applied and pending state.
+void test_commands_and_telemetry() {
+    namespace tel = sequencer;
+    Harness h;
+    h.setupPatterns(3);
+    h.setGate(0, {true, false, true});
+    check(tel::g_activePatternMask == 0x7u, "all three patterns active after setup");
+    check(tel::g_instrumentMutedMask == 0u, "no Instrument muted");
+    const uint32_t done0 = tel::g_muteRequestsDone;
+
+    // plain set with the muted flag: applied at once, not counted as a request
+    commands::CommandMessage m = cmd(commands::Command::INSTRUMENT_SET, 1);
+    m.param2 = commands::packInstrumentFlags(1, true, 0);
+    m.patternMask = 0;
+    h.seq.processCommand(m);
+    check(tel::g_instrumentMutedMask == 2u, "muted flag of a plain set is published");
+    check(tel::g_muteRequestsDone == done0, "a plain set is not a mute request");
+    m.param2 = commands::packInstrumentFlags(1, false, 0);
+    m.patternMask = 2;
+    h.seq.processCommand(m);
+    check(tel::g_instrumentMutedMask == 0u, "unmuting by a plain set is published");
+
+    h.play();
+    h.stepTo(3);
+    // a quantized request: pending is published, the counter moves
+    commands::CommandMessage r = cmd(commands::Command::PATTERN_ACTIVE_AT, 2);
+    r.param2 = commands::packActiveAt(false, 2);
+    h.seq.processCommand(r);
+    check(tel::g_pendingPatternMask == 4u && tel::g_activePatternMask == 7u, "pending mute published, not yet applied");
+    check(tel::g_muteRequestsDone == done0 + 1, "the request is counted");
+    // an invalid request is counted too, and changes nothing
+    commands::CommandMessage bad = cmd(commands::Command::PATTERN_ACTIVE_AT, 9);
+    bad.param2 = commands::packActiveAt(false, 1);
+    h.seq.processCommand(bad);
+    check(tel::g_muteRequestsDone == done0 + 2 && tel::g_pendingPatternMask == 4u,
+          "an invalid request is counted and ignored");
+    // an Instrument request
+    m.param2 = commands::packInstrumentFlags(0, true, 3);
+    m.param1 = 0;
+    m.patternMask = 0;
+    h.seq.processCommand(m);
+    check(tel::g_pendingInstrumentMask == 1u && tel::g_instrumentMutedMask == 0u, "Instrument request pending");
+    check(tel::g_muteRequestsDone == done0 + 3, "the Instrument request is counted");
+    // applied at the boundary: the applied mask changes in the same step as the pending bit
+    for (uint64_t k = 4; k <= 98; ++k) {
+        h.step(k);
+        const uint32_t pend = tel::g_pendingPatternMask;
+        const uint32_t act = tel::g_activePatternMask;
+        check(!(pend == 0 && (act & 4u) != 0 && k > 97), "mute applied by the bar boundary");
+    }
+    check(tel::g_pendingPatternMask == 0u && (tel::g_activePatternMask & 4u) == 0u, "pending mute applied and published");
+    check(tel::g_pendingInstrumentMask == 0u && tel::g_instrumentMutedMask == 1u, "Instrument mute applied and published");
+
+    // playhead: previous gate position while playing, 0 once stopped
+    h.seq.processCommand(cmd(commands::Command::STOP));
+    for (int p = 0; p < 16; ++p) check(tel::g_patternStep[p] == 0, "steps are 0 when stopped");
+    Harness g;
+    g.setupPatterns(1);
+    g.setGate(0, {true, false, true, false, true});
+    g.play();
+    g.stepTo(7);
+    // after step n the gate has served n ticks: serviced step is (n - 1) % 5
+    check(tel::g_patternStep[0] == (7 - 1) % 5, "playhead is the step serviced at the latest tick");
+
+    // removing a pattern shifts the published masks
+    Harness r2;
+    r2.setupPatterns(3);
+    r2.seq.processCommand(cmd(commands::Command::PATTERN_DEACTIVATE, 2));
+    check(tel::g_activePatternMask == 3u, "pattern 2 muted");
+    r2.seq.processCommand(cmd(commands::Command::PATTERN_REMOVE, 0));
+    check(tel::g_activePatternMask == 1u, "masks shift down with the removed pattern");
+}
+
 }  // namespace
 
 int main() {
@@ -358,6 +433,7 @@ int main() {
     test_independence();
     test_stop_keeps_pending();
     test_remove_shifts_pending();
+    test_commands_and_telemetry();
     if (failures == 0) std::printf("OK: mute pending\n");
     return failures == 0 ? 0 : 1;
 }

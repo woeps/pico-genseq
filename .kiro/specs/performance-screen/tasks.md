@@ -61,8 +61,8 @@ All host tests run with `cmake --build test/build && ctest --test-dir test/build
     - Files `test/property1_mute_boundary.cpp` and following; tag each with its property
     - _Requirements: 4.4, 5.4, 5.5, 5.6, 6.3, 6.4, 9.3, 9.4, 9.5_
 
-- [ ] 3. Wire commands and telemetry
-  - [ ] 3.1 Commands
+- [x] 3. Wire commands and telemetry
+  - [x] 3.1 Commands
     - Add `PATTERN_ACTIVE_AT`; extend `INSTRUMENT_SET` `param2` with the muted bit and policy bits
       and update `sendInstrumentSet`, `isValid`, the receive path and `hasMaskWord`
     - Existing senders pass the Instrument's muted flag and Immediate
@@ -70,7 +70,7 @@ All host tests run with `cmake --build test/build && ctest --test-dir test/build
       `INSTRUMENT_SET` meaning is unchanged for policy Immediate
     - _Requirements: 4.2, 4.3, 5.4_
 
-  - [ ] 3.2 Telemetry
+  - [x] 3.2 Telemetry
     - `g_activePatternMask`, `g_instrumentMutedMask`, `g_pendingPatternMask`,
       `g_pendingInstrumentMask`, `g_muteRequestsDone`, `g_patternStep[16]` in
       `sequencer_telemetry.h`, defined in every build, with host definitions for the tests
@@ -80,7 +80,7 @@ All host tests run with `cmake --build test/build && ctest --test-dir test/build
       is removed
     - _Requirements: 2.3, 2.4, 6.5, 9.2_
 
-  - [ ] 3.3 Checkpoint
+  - [x] 3.3 Checkpoint
     - Build the host suites and the firmware; commit
 
 - [ ] 4. Core0 state and mirror

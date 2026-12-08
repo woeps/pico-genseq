@@ -25,6 +25,8 @@ namespace common {
 
         void setPosition(uint32_t position);
         uint32_t getPosition() const;
+        // The step that was current before the last advance (the step serviced at the latest tick).
+        uint32_t getPreviousPosition() const { return previousPosition; }
         
         // Check if a gate is active at the given tick position
         Flank getFlank() const;

@@ -80,12 +80,19 @@ void sendVelocitySet(uint8_t pattern, uint8_t count, const std::vector<uint8_t>&
     m.velocities = velocities;
     deliver(m);
 }
-void sendInstrumentSet(uint8_t slot, uint8_t channel, uint16_t mask) {
+void sendInstrumentSet(uint8_t slot, uint8_t channel, uint16_t mask, bool muted, uint8_t mode) {
     CommandMessage m;
     m.cmd = Command::INSTRUMENT_SET;
     m.param1 = slot;
-    m.param2 = channel;
+    m.param2 = packInstrumentFlags(channel, muted, mode);
     m.patternMask = mask;
+    deliver(m);
+}
+void sendPatternActiveAt(uint8_t pattern, bool wantActive, uint8_t policy) {
+    CommandMessage m;
+    m.cmd = Command::PATTERN_ACTIVE_AT;
+    m.param1 = pattern;
+    m.param2 = packActiveAt(wantActive, policy);
     deliver(m);
 }
 void sendGateSetMulti(uint16_t mask, const std::vector<bool>& gates) {

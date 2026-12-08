@@ -74,12 +74,17 @@ namespace commands {
         pushBytePayload(Command::PATTERN_VELOCITY_SET, patternIndex, false, 0, count, velocities);
     }
 
-    void sendInstrumentSet(uint8_t slot, uint8_t protocolChannel, uint16_t patternMask) {
+    void sendInstrumentSet(uint8_t slot, uint8_t protocolChannel, uint16_t patternMask,
+                           bool muted, uint8_t mode) {
         const uint32_t packed = static_cast<uint32_t>(Command::INSTRUMENT_SET) |
             (static_cast<uint32_t>(slot) << 8) |
-            (static_cast<uint32_t>(protocolChannel) << 16);
+            (static_cast<uint32_t>(packInstrumentFlags(protocolChannel, muted, mode)) << 16);
         multicore_fifo_push_blocking(packed);
         multicore_fifo_push_blocking(patternMask);
+    }
+
+    void sendPatternActiveAt(uint8_t patternIndex, bool wantActive, uint8_t policy) {
+        sendCommand(Command::PATTERN_ACTIVE_AT, patternIndex, packActiveAt(wantActive, policy));
     }
 
     void sendGateSetMulti(uint16_t patternMask, const std::vector<bool>& gates) {
