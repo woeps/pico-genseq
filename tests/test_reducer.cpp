@@ -39,29 +39,67 @@ TEST(reduce_f1_switches_to_settings_view) {
     CHECK_EQ(view.eventsSeen, 0);
 }
 
-TEST(reduce_f2_switches_to_instruments_view) {
+TEST(reduce_f2_switches_to_performance_view) {
     FakeView view;
     state::UIState s;
     s.currentView = state::ViewId::PATTERNS;
     const auto next = test::reduced(s, press(KeyId::F2), &view);
+    CHECK(next.currentView == state::ViewId::PERFORMANCE);
+    CHECK_EQ(view.eventsSeen, 0);
+}
+
+TEST(reduce_f3_switches_to_instruments_view) {
+    FakeView view;
+    state::UIState s;
+    s.currentView = state::ViewId::PATTERNS;
+    const auto next = test::reduced(s, press(KeyId::F3), &view);
     CHECK(next.currentView == state::ViewId::INSTRUMENTS);
     CHECK_EQ(view.eventsSeen, 0);
 }
 
-TEST(boot_view_is_instruments) {
+TEST(boot_view_is_performance) {
     state::UIState s;
-    CHECK(s.currentView == state::ViewId::INSTRUMENTS);
+    CHECK(s.currentView == state::ViewId::PERFORMANCE);
 }
 
-TEST(reduce_f4_f5_f6_open_the_set_views_of_the_selected_pattern) {
+TEST(function_keys_f1_to_f7_open_the_seven_views_from_every_view) {
+    const state::ViewId expected[] = {
+        state::ViewId::SETTINGS, state::ViewId::PERFORMANCE, state::ViewId::INSTRUMENTS,
+        state::ViewId::PATTERNS, state::ViewId::GATE_SET, state::ViewId::PITCH_SET,
+        state::ViewId::VELOCITY_SET};
+    for (uint8_t from = 0; from < static_cast<uint8_t>(state::ViewId::COUNT); ++from) {
+        for (uint8_t k = 0; k < 7; ++k) {
+            state::UIState s;
+            s.patternCount = 2;
+            s.selectedPattern = 0;
+            s.currentView = static_cast<state::ViewId>(from);
+            // F4 inside the Patterns view toggles its page instead of opening it
+            if (s.currentView == state::ViewId::PATTERNS && k == 3) continue;
+            const auto next = test::reduced(
+                s, press(static_cast<KeyId>(static_cast<uint8_t>(KeyId::F1) + k)), nullptr);
+            CHECK(next.currentView == expected[k]);
+        }
+    }
+}
+
+TEST(view_ids_match_their_function_key_numbers) {
+    CHECK_EQ(static_cast<int>(state::ViewId::SETTINGS), 0);
+    CHECK_EQ(static_cast<int>(state::ViewId::PERFORMANCE), 1);
+    CHECK_EQ(static_cast<int>(state::ViewId::INSTRUMENTS), 2);
+    CHECK_EQ(static_cast<int>(state::ViewId::PATTERNS), 3);
+    CHECK_EQ(static_cast<int>(state::ViewId::VELOCITY_SET), 6);
+    CHECK_EQ(static_cast<int>(state::ViewId::COUNT), 7);
+}
+
+TEST(reduce_f5_f6_f7_open_the_set_views_of_the_selected_pattern) {
     state::UIState s;
     s.patternCount = 2;
     s.selectedPattern = 1;
     s.patternRefs[1] = state::PatternRefs{0, 0, 0};
     const struct { KeyId key; state::ViewId view; } cases[] = {
-        {KeyId::F4, state::ViewId::GATE_SET},
-        {KeyId::F5, state::ViewId::PITCH_SET},
-        {KeyId::F6, state::ViewId::VELOCITY_SET},
+        {KeyId::F5, state::ViewId::GATE_SET},
+        {KeyId::F6, state::ViewId::PITCH_SET},
+        {KeyId::F7, state::ViewId::VELOCITY_SET},
     };
     for (const auto& c : cases) {
         state::UIState t = s;
@@ -76,7 +114,7 @@ TEST(set_view_function_keys_do_nothing_without_a_selected_pattern) {
     s.currentView = state::ViewId::PATTERNS;
     s.patternCount = 1;
     s.selectedPattern = 1;  // the "add" slot
-    const auto next = test::reduced(s, press(KeyId::F4), nullptr);
+    const auto next = test::reduced(s, press(KeyId::F5), nullptr);
     CHECK(next.currentView == state::ViewId::PATTERNS);
 }
 
@@ -87,20 +125,20 @@ TEST(set_view_function_key_matches_enter_in_the_patterns_view_and_does_not_resta
     s.selectedPattern = 1;
     state::createSetInView(s, state::SetType::GATE);   // slot 1
     s.patternRefs[1].gate = 1;
-    const auto opened = test::reduced(s, press(KeyId::F4), nullptr);
+    const auto opened = test::reduced(s, press(KeyId::F5), nullptr);
     CHECK(opened.currentView == state::ViewId::GATE_SET);
     CHECK_EQ(opened.selectedGateSlot, 1);
     state::UIState edited = opened;
     edited.gateSetDraft.steps = 9;
     edited.gateSetDirty = true;
-    const auto again = test::reduced(edited, press(KeyId::F4), nullptr);   // already open: no-op
+    const auto again = test::reduced(edited, press(KeyId::F5), nullptr);   // already open: no-op
     CHECK_EQ(again.gateSetDraft.steps, 9);
     CHECK(again.gateSetDirty);
 }
 
-TEST(reduce_f3_switches_to_patterns_view) {
+TEST(reduce_f4_switches_to_patterns_view) {
     FakeView view;
-    const auto next = test::reduced(state::UIState{}, press(KeyId::F3), &view);
+    const auto next = test::reduced(state::UIState{}, press(KeyId::F4), &view);
     CHECK(next.currentView == state::ViewId::PATTERNS);
     CHECK_EQ(view.eventsSeen, 0);
 }
@@ -109,7 +147,7 @@ TEST(reduce_consumes_unbound_function_keys_without_effect) {
     FakeView view;
     state::UIState s;
     s.currentView = state::ViewId::SETTINGS;
-    for (uint8_t usage = static_cast<uint8_t>(KeyId::F7);
+    for (uint8_t usage = static_cast<uint8_t>(KeyId::F8);
          usage <= static_cast<uint8_t>(KeyId::F12); ++usage) {
         const auto next = test::reduced(s, press(static_cast<KeyId>(usage)), &view);
         CHECK(next.currentView == state::ViewId::SETTINGS);
@@ -441,19 +479,19 @@ TEST(set_context_pattern_is_set_by_enter_in_patterns_and_cleared_by_f_keys_and_c
     CHECK_EQ(s.setContextPattern, 1);
 
     // another F-key opens the next set editor without a context
-    const auto viaF6 = test::reduced(s, press(KeyId::F6), nullptr);
+    const auto viaF6 = test::reduced(s, press(KeyId::F7), nullptr);
     CHECK(viaF6.currentView == state::ViewId::VELOCITY_SET);
     CHECK_EQ(viaF6.setContextPattern, state::UIState::NO_CONTEXT_PATTERN);
 
     // closing the editor clears it
-    const auto closed = test::reduced(s, press(KeyId::F3), nullptr);
+    const auto closed = test::reduced(s, press(KeyId::F4), nullptr);
     CHECK(closed.currentView == state::ViewId::PATTERNS);
     CHECK_EQ(closed.setContextPattern, state::UIState::NO_CONTEXT_PATTERN);
 
-    // F5 from the Patterns view has no context
+    // F6 from the Patterns view has no context
     state::UIState t;
     t.currentView = state::ViewId::PATTERNS;
-    const auto viaF5 = test::reduced(t, press(KeyId::F5), nullptr);
+    const auto viaF5 = test::reduced(t, press(KeyId::F6), nullptr);
     CHECK(viaF5.currentView == state::ViewId::PITCH_SET);
     CHECK_EQ(viaF5.setContextPattern, state::UIState::NO_CONTEXT_PATTERN);
 }
@@ -575,15 +613,15 @@ TEST(leaving_the_patterns_view_restores_committed_settings_and_ctrl_s_saves_comm
     CHECK_EQ(sent.size(), 1);
     if (!sent.empty()) CHECK(sent[0].params.pitchOrder == common::PlayingOrder::FORWARDS);
 
-    // F3 inside the Patterns view toggles the page; the other F-keys are unchanged
+    // F4 inside the Patterns view toggles the page; the other F-keys are unchanged
     auto t = settingsPageState();
     t.selectedPatternSettingField = state::PatternSettingField::PITCH_ORDER;
     state::adjustPatternSetting(t, +1);
-    const auto closed = test::reduced(t, press(KeyId::F3), nullptr);
+    const auto closed = test::reduced(t, press(KeyId::F4), nullptr);
     CHECK(closed.currentView == state::ViewId::PATTERNS);
     CHECK(closed.patternPage == state::PatternPage::GRID);
     CHECK(!closed.patternSettingsDirty);
-    const auto f2 = test::reduced(t, press(KeyId::F2), nullptr);
+    const auto f2 = test::reduced(t, press(KeyId::F3), nullptr);
     CHECK(f2.currentView == state::ViewId::INSTRUMENTS);
     CHECK(!f2.patternSettingsDirty);
 }

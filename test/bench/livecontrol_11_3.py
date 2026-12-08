@@ -46,7 +46,7 @@ def dump():
 
 
 def keys(*seq):
-    """seq items: 'left', 'up', 'up:coarse', 'enter', 'escape', 'f3' ..."""
+    """seq items: 'left', 'up', 'up:coarse', 'enter', 'escape', 'f4' ..."""
     for k in seq:
         name, _, mod = k.partition(":")
         if name in ("up", "down", "left", "right"):
@@ -57,7 +57,7 @@ def keys(*seq):
 
 def to_patterns_on(pattern_set):
     """Go to the PATTERNS view with GATE / PITCH / VELOCITY selected."""
-    keys("f3")
+    keys("f4")
     keys("left", "up")              # PITCH->GATE, VELOCITY->GATE  => GATE
     if pattern_set == "PITCH":
         keys("right")

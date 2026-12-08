@@ -9,9 +9,11 @@
 
 namespace ui::state {
 
-// Order matches the function keys: F1 Settings, F2 Instruments, F3 Patterns, F4-F6 the three sets.
+// Order matches the function keys: F1 Settings, F2 Performance, F3 Instruments, F4 Patterns,
+// F5-F7 the three sets.
 enum class ViewId : uint8_t {
     SETTINGS,
+    PERFORMANCE,
     INSTRUMENTS,
     PATTERNS,
     GATE_SET,
@@ -265,7 +267,7 @@ struct GotoPicker {
 };
 
 struct UIState {
-    ViewId currentView = ViewId::INSTRUMENTS;
+    ViewId currentView = ViewId::PERFORMANCE;
     uint8_t bpm = 120;
     bool playing = false;
     uint8_t patternCount = 1;
@@ -283,7 +285,7 @@ struct UIState {
     SetNotice setNotice = SetNotice::NONE;
     GotoPicker gotoPicker{};
     // The Pattern a set editor was opened from (Enter in the Patterns view); NO_CONTEXT_PATTERN
-    // when it was opened with F4 to F6. The Note editor reads the scale cue from it.
+    // when it was opened with F5 to F7. The Note editor reads the scale cue from it.
     static constexpr uint8_t NO_CONTEXT_PATTERN = 0xFF;
     uint8_t setContextPattern = NO_CONTEXT_PATTERN;
 

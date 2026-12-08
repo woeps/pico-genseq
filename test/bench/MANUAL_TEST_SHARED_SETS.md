@@ -22,7 +22,7 @@ playing the same note show up as two Note Ons.
 - A refused set action shows a word in the value area (`use`, `ful`, `unu`) until the next key.
 - Pixel (15,0) red = uncommitted change in this editor (unchanged from before).
 
-To reach a stream from anywhere: `F3`, then `Left`, `Up` selects GATE; from GATE `Right` =
+To reach a stream from anywhere: `F4`, then `Left`, `Up` selects GATE; from GATE `Right` =
 PITCH, `Down` = VELOCITY. `Ctrl+Left` x15 selects pattern 1.
 
 ## 0. Starting state
@@ -30,7 +30,7 @@ PITCH, `Down` = VELOCITY. `Ctrl+Left` x15 selects pattern 1.
 The board was left at factory defaults and saved: **1 pattern, 120 BPM, one default set in
 each library.**
 
-1. Power-cycle the board. Press `F3`.
+1. Power-cycle the board. Press `F4`.
 - [ ] One red square (pattern 1) and the yellow add slot.
 - [ ] Rows 13, 14 and 15 each show a single **white** pixel at the far left (pattern 1 uses
   gate set 0, pitch set 0, velocity set 0) and nothing else.
@@ -88,7 +88,7 @@ each library.**
 
 ## 5. Slot navigation and the uncommitted change
 
-1. Open the gate editor of pattern 2 (`F3`, `Left`, `Up`, `Enter`): it opens on set 1 (row 15:
+1. Open the gate editor of pattern 2 (`F4`, `Left`, `Up`, `Enter`): it opens on set 1 (row 15:
    x=1 white). Row 14: one red pixel at **x=1** (only pattern 2).
 2. `Right` x2 to `PLS`, `Up` (3 hits; pattern 2 changes at once). Pixel (15,0) red.
 3. `Ctrl+Right`.
@@ -106,7 +106,7 @@ each library.**
 - [ ] Label `Alg`; row 15: x=0 and x=1 dim green, **x=2 white**; row 14 empty.
 3. `Ctrl+Delete`.
 - [ ] Set 2 is gone (row 15 shows only x=0 and x=1) and the editor moved to another set.
-4. Velocity editor (`F3`, `Left`, `Up`, `Down`, `Enter`), only one velocity set exists:
+4. Velocity editor (`F4`, `Left`, `Up`, `Down`, `Enter`), only one velocity set exists:
    `Ctrl+Delete`.
 - [ ] `use`: the last set always belongs to a pattern, so it can never be deleted.
 5. Optional, library full: in any editor press `Ctrl+N` until row 15 is full (16 pixels),
@@ -115,7 +115,7 @@ each library.**
 
 ## 7. Go to a pattern (Ctrl+G)
 
-1. Pitch editor of pattern 2 (`F3`, `Left`, `Up`, `Right`, `Enter`), set 0 shared by both.
+1. Pitch editor of pattern 2 (`F4`, `Left`, `Up`, `Right`, `Enter`), set 0 shared by both.
    `Ctrl+G`.
 - [ ] Picker: label `gto`, value **`002`** (it starts on the pattern you came from). Row 14:
   x=0 dim purple, x=1 white. Row 15 (the set map) is hidden while the picker is open.
@@ -143,7 +143,7 @@ Starting point: 2 patterns, both on pitch set 0 and velocity set 0, pattern 1 on
    to `v0`, `Up`, `Enter`, `Esc`).
 2. `Ctrl+S`.
 - [ ] Green save banner; playback keeps running without a gap.
-3. Power-cycle the board. `F3`, select each pattern.
+3. Power-cycle the board. `F4`, select each pattern.
 - [ ] Same 2 patterns, same set rows: pattern 1 white at gate x=0 / pitch x=0 / velocity x=0,
   pattern 2 white at gate **x=1** / pitch x=0 / velocity x=0. The unused velocity set (if you
   made one) shows as a dim green pixel.
@@ -162,7 +162,7 @@ Starting point: 2 patterns, both on pitch set 0 and velocity set 0, pattern 1 on
 1. Add patterns until there are 4 or more (`Ctrl+Right` to the add slot, `Enter`, repeat). All
    new patterns share gate set 0.
 2. Gate editor on set 0: `Right` to `StP`, `Shift+Up` until `064`; `Right` x3 to `nLn`, `Up`
-   until `001` (whole notes); `Enter`. `F2`, set BPM to 255 (`Shift+Up` until it stops).
+   until `001` (whole notes); `Enter`. `F1`, set BPM to 255 (`Shift+Up` until it stops).
 3. Playing, open the gate editor and **hold** `Up` / `Down` on `PLS` for a few seconds.
 - [ ] No stutter in the clock or notes, no stuck notes after `Space` (Stop), the keyboard keeps
   responding. (On the bench, 15 patterns sharing this set measured at most 8.9 ms UI gap and

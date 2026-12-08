@@ -441,7 +441,7 @@ TEST(goto_picker_closes_on_function_key_view_switch) {
     state::UIState s = gotoState();
     s = test::reduced(s, key(KeyId::G, mod::CTRL), nullptr);
     CHECK(s.gotoPicker.active);
-    s = test::reduced(s, key(KeyId::F3), nullptr);
+    s = test::reduced(s, key(KeyId::F4), nullptr);
     CHECK(!s.gotoPicker.active);
     CHECK(s.currentView == state::ViewId::PATTERNS);
 }

@@ -281,7 +281,7 @@ TEST(pitchsetview_scale_cue_follows_the_context_pattern) {
     s.patternSettings[0].scale = common::ScaleId::MAJOR;          // C major: C is in scale
     s.patternSettings[0].scaleRoot = 0;
 
-    // opened with F4 to F6: no context pattern, no cue
+    // opened with F5 to F7: no context pattern, no cue
     hardware::testing::resetMatrix();
     view.render(s);
     CHECK_EQ(hardware::testing::pixelAt(14, 0), 0);

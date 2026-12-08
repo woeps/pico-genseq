@@ -9,8 +9,8 @@ the easiest way to read pitches and velocities exactly.
 
 | Key | Where | Action |
 |---|---|---|
-| F3 | anywhere | PATTERNS view |
-| F2 | anywhere | SETTINGS (BPM: Up/Down ±1, Shift ±10) |
+| F4 | anywhere | PATTERNS view |
+| F1 | anywhere | SETTINGS (BPM: Up/Down ±1, Shift ±10) |
 | Space | anywhere | Play / Stop |
 | Ctrl+S | anywhere | Save to FRAM (save banner shows) |
 | Ctrl+Left/Right | PATTERNS | select pattern (rightmost slot = "add") |
@@ -24,7 +24,7 @@ the easiest way to read pitches and velocities exactly.
 
 Display: yellow label at the top names the field; the value (number, note or text
 such as `maj`, `off`, `inh`) is centred below it. Pixel (15,0)
-red = uncommitted draft. To reach a set from anywhere: `F3`, `Left`, `Up`
+red = uncommitted draft. To reach a set from anywhere: `F4`, `Left`, `Up`
 selects GATE; then `Right` = PITCH or `Down` = VELOCITY.
 
 ## 0. Starting state
@@ -36,12 +36,12 @@ GATE Prb 50, VELOCITY Hmn 20, Sed 7.** Step 1 tests clearing those back to defau
 
 ## 1. Clear-to-default
 
-1. VELOCITY editor (`F3 Left Up Down Enter`). Opens on `Cnt`.
+1. VELOCITY editor (`F4 Left Up Down Enter`). Opens on `Cnt`.
 2. `Left` x3 -> `Hmn 20`. Hold `Down` to `0`.
 3. `Right` -> `Sed 7`. `Down` x8 -> value shows `off` = **no seed**.
 4. `Right` -> `Cpl Ind` (leave it). `Enter` to commit, `Esc`.
-5. GATE editor (`F3 Left Up Enter`). Opens on `Alg euc`. `Right` x6 -> `Prb 50`. `Shift+Up` x5 -> `100`. `Enter`, `Esc`.
-6. F2: set BPM to 120.
+5. GATE editor (`F4 Left Up Enter`). Opens on `Alg euc`. `Right` x6 -> `Prb 50`. `Shift+Up` x5 -> `100`. `Enter`, `Esc`.
+6. F1: set BPM to 120.
 
 - [ ] While playing: 4 notes per bar on every 4th sixteenth, pitches C4 G4 A4 C5 repeating, velocities 100 80 60 80 repeating. This is the pre-M3 behaviour.
 
@@ -69,7 +69,7 @@ GATE Prb 50, VELOCITY Hmn 20, Sed 7.** Step 1 tests clearing those back to defau
 
 ## 4. Scale constraint + quantize + cue
 
-1. PITCH editor (`F3 Left Up Right Enter`). Opens on `Cnt`. `Right` -> order, `Right` -> `p0 C4`.
+1. PITCH editor (`F4 Left Up Right Enter`). Opens on `Cnt`. `Right` -> order, `Right` -> `p0 C4`.
 2. Change p1 (G4) to `G#4`: `Right`, `Up` once. `Enter` (commit), keep the editor open.
 3. `Left` x6 to `Scl cro` (field 0). `Up` -> `Scl maj`. `Right` -> `rut c`. `Right` -> `qnt nea`. `Enter`.
 4. Walk right to the pitch fields:
@@ -120,6 +120,6 @@ While playing at 200+ BPM, change each field above and commit.
 
 ## 10. Save under load (M2 regression)
 
-1. Add patterns (F3, `Ctrl+Right` to the add slot, `Enter`) up to 3 or more, BPM 255, Play.
+1. Add patterns (F4, `Ctrl+Right` to the add slot, `Enter`) up to 3 or more, BPM 255, Play.
 2. Press `Ctrl+S` repeatedly while playing.
 - [ ] No audible hiccup in timing, no stuck notes, save banner each time.

@@ -9,6 +9,7 @@
 #include "hardware/HostControl.h"
 #include "views/IView.h"
 #include "views/InstrumentsView.h"
+#include "views/PerformanceView.h"
 #include "views/SettingsView.h"
 #include "views/PatternsView.h"
 #include "views/GateSetView.h"
@@ -53,6 +54,7 @@ private:
 
     // Views (heap-allocated but fixed at initialization, no dynamic allocation after)
     std::unique_ptr<InstrumentsView> instrumentsView;
+    std::unique_ptr<PerformanceView> performanceView;
     std::unique_ptr<SettingsView> settingsView;
     std::unique_ptr<PatternsView> patternsView;
     std::unique_ptr<GateSetView> gateSetView;

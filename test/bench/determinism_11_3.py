@@ -91,7 +91,7 @@ def isolate_pattern0():
         n = int(d.get("patternCount", "1"))
         if n <= 1:
             return d
-        hc("key f3", 0.12)
+        hc("key f4", 0.12)
         for _ in range(n):
             hc("key right ctrl", 0.12)  # clamps at the last pattern / add slot
         hc("key left ctrl", 0.12)       # back onto the last real pattern
@@ -100,7 +100,7 @@ def isolate_pattern0():
 
 
 def to_patterns_on(ps):
-    keys("f3")
+    keys("f4")
     for _ in range(4):
         hc("key left ctrl", 0.12)       # select pattern 0
     keys("left", "up")

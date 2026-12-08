@@ -81,6 +81,7 @@ void UIController::initialize()
 
     // Create views (allocated once at initialization)
     instrumentsView = std::make_unique<InstrumentsView>(*ledMatrix);
+    performanceView = std::make_unique<PerformanceView>(*ledMatrix);
     settingsView = std::make_unique<SettingsView>(*led, *ledMatrix);
     patternsView = std::make_unique<PatternsView>(*ledMatrix);
     gateSetView = std::make_unique<GateSetView>(*ledMatrix);
@@ -89,6 +90,7 @@ void UIController::initialize()
 
     // Initialize view array
     views[static_cast<size_t>(state::ViewId::INSTRUMENTS)] = instrumentsView.get();
+    views[static_cast<size_t>(state::ViewId::PERFORMANCE)] = performanceView.get();
     views[static_cast<size_t>(state::ViewId::SETTINGS)] = settingsView.get();
     views[static_cast<size_t>(state::ViewId::PATTERNS)] = patternsView.get();
     views[static_cast<size_t>(state::ViewId::GATE_SET)] = gateSetView.get();

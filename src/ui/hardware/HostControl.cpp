@@ -50,7 +50,8 @@ KeyId keyFromName(const char* name) {
         {"up", KeyId::UP}, {"down", KeyId::DOWN},
         {"left", KeyId::LEFT}, {"right", KeyId::RIGHT},
         {"f1", KeyId::F1}, {"f2", KeyId::F2}, {"f3", KeyId::F3},
-        {"f4", KeyId::F4}, {"f5", KeyId::F5}, {"f6", KeyId::F6},
+        {"f4", KeyId::F4}, {"f5", KeyId::F5}, {"f6", KeyId::F6}, {"f7", KeyId::F7},
+        {"q", KeyId::Q}, {"tab", KeyId::TAB},
         {"enter", KeyId::ENTER}, {"escape", KeyId::ESCAPE},
         {"delete", KeyId::DELETE_KEY},
     };
@@ -72,6 +73,7 @@ uint8_t modFromName(const char* name) {
 const char* viewName(ui::state::ViewId v) {
     switch (v) {
         case ui::state::ViewId::SETTINGS:     return "settings";
+        case ui::state::ViewId::PERFORMANCE:  return "performance";
         case ui::state::ViewId::INSTRUMENTS:  return "instruments";
         case ui::state::ViewId::PATTERNS:     return "patterns";
         case ui::state::ViewId::GATE_SET:     return "gate";
@@ -97,7 +99,7 @@ const ui::state::UIState& uiState() { return ui::state::getStateManager().getSta
 
 // PATTERNS view: highlight pattern `index` with Ctrl+arrows.
 void selectPattern(uint8_t index) {
-    tapKey(KeyId::F3, ui::mod::NONE);
+    tapKey(KeyId::F4, ui::mod::NONE);
     for (int i = 0; i < 20; ++i) tapKey(KeyId::LEFT, ui::mod::CTRL);
     for (uint8_t i = 0; i < index; ++i) tapKey(KeyId::RIGHT, ui::mod::CTRL);
 }
@@ -192,11 +194,11 @@ void HostControl::dispatchLine(const char* raw) {
         return;
     }
 
-    if (strcasecmp(verb, "view") == 0) {        // 1..6 -> F1..F6
+    if (strcasecmp(verb, "view") == 0) {        // 1..7 -> F1..F7
         if (a1 == nullptr) { printf("H:err view_needs_index\n"); return; }
         const int n = atoi(a1);
-        static const KeyId fkeys[] = {KeyId::F1, KeyId::F2, KeyId::F3, KeyId::F4, KeyId::F5, KeyId::F6};
-        const KeyId f = (n >= 1 && n <= 6) ? fkeys[n - 1] : KeyId::NONE;
+        static const KeyId fkeys[] = {KeyId::F1, KeyId::F2, KeyId::F3, KeyId::F4, KeyId::F5, KeyId::F6, KeyId::F7};
+        const KeyId f = (n >= 1 && n <= 7) ? fkeys[n - 1] : KeyId::NONE;
         if (f == KeyId::NONE) { printf("H:err view_range\n"); return; }
         tapKey(f, ui::mod::NONE);
         printf("H:ok view\n");
@@ -253,7 +255,7 @@ void HostControl::dispatchLine(const char* raw) {
         const int idx = atoi(a1);
         const bool want = strcasecmp(a2, "on") == 0;
         if (idx < 0 || idx >= ui::state::MAX_PATTERNS) { printf("H:err pattern_range\n"); return; }
-        tapKey(KeyId::F3, ui::mod::NONE);   // PATTERNS view
+        tapKey(KeyId::F4, ui::mod::NONE);   // PATTERNS view
         // PatternsView selects with UP/DOWN and toggles with ENTER/SPACE-class
         // keys; expose it as a raw request and report. The host verifies the
         // effect via H:dump rather than this reply asserting success, since the
@@ -268,7 +270,7 @@ void HostControl::dispatchLine(const char* raw) {
         int target = atoi(a1);
         if (target < 1) target = 1;
         if (target > ui::state::MAX_PATTERNS) target = ui::state::MAX_PATTERNS;
-        tapKey(KeyId::F3, ui::mod::NONE);
+        tapKey(KeyId::F4, ui::mod::NONE);
         int guard = 0;
         while (uiState().patternCount < target && guard++ < 64) {
             // Walk the highlight to the "add" slot (index == patternCount), then ENTER.
@@ -297,7 +299,7 @@ void HostControl::dispatchLine(const char* raw) {
                 tapKey(KeyId::RIGHT, ui::mod::SHIFT);
             }
         }
-        tapKey(KeyId::F3, ui::mod::NONE);
+        tapKey(KeyId::F4, ui::mod::NONE);
         printf("H:ok share (verify via dump)\n");
         return;
     }
@@ -345,13 +347,13 @@ void HostControl::dispatchLine(const char* raw) {
         // Give the selected pattern a DENSE gate set (pulses == steps) so the
         // sequencer emits a note on every step — a near-continuous MIDI load for
         // the task-12.4 live-save transparency capture. Drives the real gate
-        // editor through synthesized keys (never pokes state): F3 -> ENTER opens
+        // editor through synthesized keys (never pokes state): F4 -> ENTER opens
         // the GATE_SET editor (property resets to ALGORITHM), RIGHT,RIGHT walks
         // ALGORITHM->STEPS->PULSES, UP (coarse) raises pulses to the ceiling
         // (clamped to steps), ENTER commits. Reads gateSetDraft.pulses back to
         // guard the loop.
         auto& sm = ui::state::getStateManager();
-        tapKey(KeyId::F3, ui::mod::NONE);     // PATTERNS view
+        tapKey(KeyId::F4, ui::mod::NONE);     // PATTERNS view
         tapKey(KeyId::ENTER, ui::mod::NONE);  // enter GATE_SET editor
         tapKey(KeyId::RIGHT, ui::mod::NONE);  // ALGORITHM -> STEPS
         tapKey(KeyId::RIGHT, ui::mod::NONE);  // STEPS -> PULSES

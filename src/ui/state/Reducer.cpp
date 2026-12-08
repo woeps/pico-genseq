@@ -1091,11 +1091,12 @@ namespace {
 constexpr uint8_t F1_USAGE  = static_cast<uint8_t>(KeyId::F1);
 constexpr uint8_t F12_USAGE = static_cast<uint8_t>(KeyId::F12);
 
-// F1 Settings, F2 Instruments, F3 Patterns, F4 Gate Set, F5 Note Set, F6 Velocity Set: the
+// F1 Settings, F2 Performance, F3 Instruments, F4 Patterns, F5 Gate Set, F6 Note Set, F7 Velocity Set: the
 // hierarchy of the instrument. Keys past the end of this table are reserved for future views:
 // consumed, traced, but without effect.
-constexpr ViewId FUNCTION_KEY_VIEWS[] = { ViewId::SETTINGS, ViewId::INSTRUMENTS, ViewId::PATTERNS,
-                                          ViewId::GATE_SET, ViewId::PITCH_SET, ViewId::VELOCITY_SET };
+constexpr ViewId FUNCTION_KEY_VIEWS[] = { ViewId::SETTINGS, ViewId::PERFORMANCE, ViewId::INSTRUMENTS,
+                                          ViewId::PATTERNS, ViewId::GATE_SET, ViewId::PITCH_SET,
+                                          ViewId::VELOCITY_SET };
 
 bool isFunctionKey(KeyId id) {
     const uint8_t usage = static_cast<uint8_t>(id);
@@ -1127,8 +1128,8 @@ void applyGlobal(UIState& state, KeyId id) {
         setPlaying(state, !state.playing);
         return;
     }
-    // F3 is the Patterns view's own key: inside it, it switches between its two pages.
-    if (id == KeyId::F3 && state.currentView == ViewId::PATTERNS) {
+    // F4 is the Patterns view's own key: inside it, it switches between its two pages.
+    if (id == KeyId::F4 && state.currentView == ViewId::PATTERNS) {
         togglePatternPage(state);
         return;
     }
