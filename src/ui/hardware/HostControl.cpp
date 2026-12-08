@@ -265,6 +265,48 @@ void HostControl::dispatchLine(const char* raw) {
         return;
     }
 
+    if (strcasecmp(verb, "mute") == 0) {
+        // Drives the Performance screen with its own keys, like a performer would.
+        if (a1 == nullptr || a2 == nullptr) { printf("H:err mute_args\n"); return; }
+        const int idx = atoi(a2);
+        if (strcasecmp(a1, "pattern") == 0) {
+            if (idx < 0 || idx >= uiState().patternCount) { printf("H:err mute_range\n"); return; }
+            tapKey(KeyId::F2, ui::mod::NONE);
+            for (int i = 0; i < ui::state::MAX_PATTERNS; ++i) tapKey(KeyId::UP, ui::mod::NONE);
+            for (int i = 0; i < idx; ++i) tapKey(KeyId::DOWN, ui::mod::NONE);
+            tapKey(KeyId::M, ui::mod::NONE);
+            printf("H:ok mute pattern\n");
+            return;
+        }
+        if (strcasecmp(a1, "instrument") == 0) {
+            if (idx < 0 || idx >= ui::state::MAX_INSTRUMENTS ||
+                !((uiState().instrumentOccupied >> idx) & 1u)) { printf("H:err mute_range\n"); return; }
+            tapKey(KeyId::F2, ui::mod::NONE);
+            for (int i = 0; i < ui::state::MAX_INSTRUMENTS; ++i) tapKey(KeyId::LEFT, ui::mod::CTRL);
+            for (int i = 0; i < ui::state::MAX_INSTRUMENTS && uiState().selectedInstrument != idx; ++i) {
+                tapKey(KeyId::RIGHT, ui::mod::CTRL);
+            }
+            tapKey(KeyId::M, ui::mod::SHIFT);
+            printf("H:ok mute instrument\n");
+            return;
+        }
+        printf("H:err mute_args\n");
+        return;
+    }
+
+    if (strcasecmp(verb, "quantize") == 0) {
+        if (a1 == nullptr) { printf("H:err quantize_args\n"); return; }
+        ui::state::Quantize want;
+        if (strcasecmp(a1, "beat") == 0) want = ui::state::Quantize::NEXT_BEAT;
+        else if (strcasecmp(a1, "bar") == 0) want = ui::state::Quantize::NEXT_BAR;
+        else if (strcasecmp(a1, "now") == 0) want = ui::state::Quantize::IMMEDIATE;
+        else { printf("H:err quantize_args\n"); return; }
+        tapKey(KeyId::F2, ui::mod::NONE);
+        for (int i = 0; i < 3 && uiState().quantize != want; ++i) tapKey(KeyId::Q, ui::mod::NONE);
+        printf("H:ok quantize\n");
+        return;
+    }
+
     if (strcasecmp(verb, "addpatterns") == 0) {
         if (a1 == nullptr) { printf("H:err addpatterns_needs_count\n"); return; }
         int target = atoi(a1);
@@ -484,6 +526,23 @@ void HostControl::emitDump() {
         printf("D:genSeed=%lu\n", static_cast<unsigned long>(ps.seed));
         printf("D:genCoupling=%u\n", static_cast<unsigned>(ps.coupling));
     }
+    // Performance screen: the Quantize_Setting, the requests core0 still waits for (pattern and
+    // Instrument masks), core1's applied and pending masks, the request counters, the playheads.
+    printf("D:quantize=%s\n", s.quantize == ui::state::Quantize::NEXT_BAR ? "bar"
+                              : s.quantize == ui::state::Quantize::IMMEDIATE ? "now" : "beat");
+    printf("D:pending=0x%04x.0x%04x\n", static_cast<unsigned>(s.pendingPatterns),
+           static_cast<unsigned>(s.pendingInstruments));
+    printf("D:applied=0x%04x.0x%04x\n", static_cast<unsigned>(sequencer::g_activePatternMask),
+           static_cast<unsigned>(sequencer::g_instrumentMutedMask));
+    printf("D:corePending=0x%04x.0x%04x\n", static_cast<unsigned>(sequencer::g_pendingPatternMask),
+           static_cast<unsigned>(sequencer::g_pendingInstrumentMask));
+    printf("D:muteRequests=%u/%lu\n", static_cast<unsigned>(s.muteRequestsSent),
+           static_cast<unsigned long>(sequencer::g_muteRequestsDone));
+    printf("D:playhead=");
+    for (uint8_t i = 0; i < s.patternCount; ++i) {
+        printf("%s%u", i ? "," : "", static_cast<unsigned>(s.playhead[i]));
+    }
+    printf("\n");
     // Every pattern's committed settings, one comma-separated entry per pattern:
     // gateOrder.pitchOrder.velocityOrder.scale.root.quantize.prob.humanize.seedSet.seed.coupling
     printf("D:settings=");

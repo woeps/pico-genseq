@@ -123,8 +123,8 @@ All host tests run with `cmake --build test/build && ctest --test-dir test/build
   - [x] 5.4 Checkpoint
     - Host suites and the firmware build; commit
 
-- [ ] 6. Host control
-  - [ ] 6.1 Verbs and dump fields
+- [x] 6. Host control
+  - [x] 6.1 Verbs and dump fields
     - `H:mute pattern N`, `H:mute instrument N`, `H:quantize beat|bar|now`; `D:quantize`,
       `D:pending`, `D:applied`, `D:playhead`
     - _Requirements: 9.5_

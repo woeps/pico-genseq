@@ -26,6 +26,10 @@
 //   H:up|down|left|right [coarse]   navigation in the active view
 //   H:bpm <40..255>       go to SETTINGS and step BPM to the target value
 //   H:pattern <i> on|off  activate / deactivate pattern i (PATTERNS view)
+//   H:mute pattern <i>    M on the Performance screen for pattern i (0-based): a quantized mute /
+//                         unmute request, or a cancel when one is pending
+//   H:mute instrument <s> Shift+M for the Instrument in slot s (0-based)
+//   H:quantize beat|bar|now   set the Quantize_Setting with Q on the Performance screen
 //   H:dump                print the current UIState as "D:" key=value lines
 //   H:reset               watchdog self-reboot (autonomous power-cycle)
 //   H:ping                print "H:pong" (liveness probe)
