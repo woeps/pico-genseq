@@ -16,7 +16,7 @@ PERFORMANCE screen (F2) shows all patterns at once and is where you mute and unm
 playing.
 
 ```
- Performance  (F2)   every pattern live; mute and unmute on the beat or the bar
+ Performance  (F2)   every pattern live; mute, solo, undo; on the beat, the bar or on your cue
  Instruments  (F3)   which MIDI channel plays what
    └─ Patterns (F4)  up to 15 patterns: three sets plus the settings for playing them
         └─ Sets      the material: GATE (F5, rhythm), PITCH (F6, notes), VELOCITY (F7)
@@ -191,7 +191,7 @@ muted. Fourth: right after Q, the setting `bar` is shown over the top rows.
 
 **When a mute takes effect.** M and Shift+M wait for a musical boundary, so parts come in and
 go out in time. Q chooses the boundary: the next beat (`bea`, the setting after power-up), the
-next bar (`bar`) or at once (`imm`). The choice is shown for 1.5 seconds and is not saved. While
+next bar (`bar`), at once (`imm`) or only when you say so (`man`, see below). The choice is shown for 1.5 seconds and is not saved. While
 playback is stopped, a mute or unmute happens at once. A change that is waiting when you press
 Space to stop stays waiting and happens when playback starts again, before the first note.
 Space itself always acts at once.
@@ -202,12 +202,48 @@ Space itself always acts at once.
 | Ctrl+Left / Ctrl+Right | Select the previous / next Instrument (the same selection as in the INSTRUMENTS view) |
 | M | Mute or unmute the selected pattern at the next boundary. Pressing M again before it happens cancels it. |
 | Shift+M | Mute or unmute the selected Instrument at the next boundary. Pressing it again cancels it. |
-| Q | Choose the boundary: next beat, next bar, at once |
+| Q | Choose the boundary: next beat, next bar, at once, manual |
+| Shift+Q | Manual only: make every staged change happen now (see below) |
+| S | Solo the selected pattern: it is unmuted and every other pattern is muted |
+| Shift+S | Solo the selected Instrument: it is unmuted and every other Instrument is muted |
+| A | Unmute everything: all patterns and all Instruments |
+| U | Undo the last operation. Press it again to redo it. |
+| Shift+U | Revert: return every mute to the state of the last save or load |
 | Esc | Cancel the waiting changes of the selected pattern and the selected Instrument |
 | Enter | Open the selected pattern in the PATTERNS view |
 
 A mute releases the notes that are sounding, so nothing is left hanging. Ctrl+S saves which
 patterns and Instruments are muted at that moment; a change that is still waiting is not saved.
+
+**Solo, Unmute all, Revert and Undo.** S, Shift+S, A and Shift+U are shortcuts to a mute state,
+not modes. S asks for "only this pattern sounds"; afterwards M and Shift+M change one pattern or
+Instrument at a time, as always, and nothing else changes with them. To leave a solo, press U (back to
+what you had), Shift+U (back to the last save) or A (everything on). All the changes of one
+press happen at the same boundary, so a solo is heard at once and never one pattern after the
+other. A key that would change nothing does nothing. The confirmation `sol`, `all`, `rev` or `und`
+is shown for 1.5 seconds.
+
+U remembers one step: the last operation, whether it was M, Shift+M, S, A or Shift+U. Pressing U
+twice takes it back and then does it again. U also works on a change that is still waiting,
+and then simply cancels it. The step is forgotten at power-up and after a load.
+
+The dim amber pixel in the bottom right corner is lit while the mutes differ from the last save
+or load, which is what Shift+U would undo. It is not shown when all 16 Instrument slots are in
+use, because the corner pixel then belongs to Instrument 16.
+
+**Manual.** With Q on `man`, nothing happens at a boundary. M, Shift+M, S, A, U and Shift+U
+only prepare the change: the first pixels blink as for any waiting change, but the sound stays
+as it is. You can build the next state ahead of time, and cancel parts of it with M again, Esc or
+U. **Shift+Q** then applies everything together on the next tick (or at once while stopped).
+Changes you prepared stay prepared when you switch Q to another setting or stop and start
+playback, until you press Shift+Q. Prepared changes are not saved.
+
+![PERFORMANCE screen under Manual: a solo prepared, applied after Shift+Q, and the Q setting](img/performance-manual.svg)
+
+Pattern 1 is soloed under Manual. First picture: the other four rows blink red, because their
+mutes are prepared, and the sound is unchanged. Second picture: after Shift+Q only pattern 1 is
+heard, and the amber pixel in the corner shows that the mutes differ from the last save. Third:
+Q shows the setting `man`.
 
 ## 7. INSTRUMENTS view (F3), label `cNN`
 

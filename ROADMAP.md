@@ -78,7 +78,7 @@ The primary design principle is:
 
 ### 4. Musician Workflow
 
-**Status: In progress.** The Performance screen (F2) shows every pattern live and mutes and unmutes patterns and Instruments at the next beat, the next bar or at once, with the pending change visible. The F1 to F7 view hierarchy, the Instruments view and the Patterns view with its settings page are in place, with undo of uncommitted edits on the settings page. Keep, Undo and Revert across patterns are not designed yet.
+**Status: Implemented and tested on the host and on hardware; the interaction flow still needs hands-on validation.** The Performance screen (F2) shows every pattern live and mutes and unmutes patterns and Instruments at the next beat, the next bar, at once or on the performer's cue (Manual), with the pending change visible. Solo, Unmute all, Undo of the last operation and Revert to the last save are one key each. The F1 to F7 view hierarchy, the Instruments view and the Patterns view with its settings page are in place, with undo of uncommitted edits on the settings page. Undo covers mute operations only; there is no undo across pattern edits.
 
 Shape the capabilities into an intentional live-performance interaction model.
 

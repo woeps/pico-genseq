@@ -326,6 +326,7 @@ int main(int argc, char** argv) {
         for (uint8_t p = 0; p < 5; ++p) s.playhead[p] = heads[p];
         s.pendingPatterns = 0b01000;
         s.blinkOn = true;
+        state::markMutesSaved(s);       // the screen matches the last save
         matrix.clear();
         Frame a = grab("Instrument 1 selected", performance, s);
         s.selectedInstrument = 1;
@@ -337,9 +338,30 @@ int main(int argc, char** argv) {
         Frame c = grab("Instrument 2 muted", performance, s);
         s.instruments[1].muted = false;
         s.quantize = state::Quantize::NEXT_BAR;
-        s.quantizeOverlay = true;
+        s.overlay = state::Overlay::QUANTIZE;
         Frame q = grab("Q: next bar", performance, s);
         writeSvg(d, "performance", {a, b, c, q});
+
+        // Manual quantization and Solo: everything unmuted and saved, then a solo of pattern 1
+        // staged (the other rows blink red), then applied (the marker pixel shows the mutes
+        // differ from the save), then Q shows the setting.
+        s.overlay = state::Overlay::NONE;
+        s.quantize = state::Quantize::MANUAL;
+        s.instruments[1].muted = false;
+        s.activePatterns = 0b11111;
+        s.pendingPatterns = 0;
+        s.pendingInstruments = 0;
+        s.selectedInstrument = 0;
+        s.selectedPattern = 0;
+        state::markMutesSaved(s);
+        s.pendingPatterns = 0b11110;
+        Frame m1 = grab("Solo staged under Manual", performance, s);
+        s.pendingPatterns = 0;
+        s.activePatterns = 0b00001;
+        Frame m2 = grab("After Shift+Q: only pattern 1", performance, s);
+        s.overlay = state::Overlay::QUANTIZE;
+        Frame m3 = grab("Q: manual", performance, s);
+        writeSvg(d, "performance-manual", {m1, m2, m3});
     }
     // --- Section 10 ---
     {

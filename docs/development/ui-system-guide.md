@@ -33,7 +33,7 @@ value-style adapters in `tests/helpers.h`.
 | ViewId | Key | Class | Shows / edits |
 |---|---|---|---|
 | `SETTINGS` | F1 | `SettingsView` | BPM |
-| `PERFORMANCE` | F2 (boot view) | `PerformanceView` | every pattern as a row of gate steps with its playhead, the Instrument strip; quantized mute and unmute |
+| `PERFORMANCE` | F2 (boot view) | `PerformanceView` | every pattern as a row of gate steps with its playhead, the Instrument strip; quantized mute and unmute, Manual staging, solo, undo and revert |
 | `INSTRUMENTS` | F3 | `InstrumentsView` | channel, mute and pattern assignment of each Instrument |
 | `PATTERNS` | F4 | `PatternsView` | pattern grid, stream selection, set references, Instrument membership markers |
 | `GATE_SET` | F5 | `GateSetView` | the gate set the selected pattern references |
@@ -64,6 +64,22 @@ applied and pending masks, a request counter and each pattern's gate step
 has counted its request and no longer holds it pending. So the saved state is always what is
 audible. A request equal to the applied state cancels the pending one; a second M press sends
 exactly that.
+
+### Quick operations and Manual
+
+Undo (U), Revert (Shift+U), Solo (S, Shift+S) and Unmute all (A) live only on core0. Each builds a
+target `MuteSnapshot` and calls `applyMuteTarget`, which compares it with `displayedMuteState`
+(the applied state XOR the pending bits) and sends one ordinary request per target that differs,
+inside one `BATCH_BEGIN` / `BATCH_END` frame, so every request resolves its boundary from one
+timeline position. The Undo_Slot (`undoSlot`) and the saved state (`saved`) are plain `UIState`
+fields and are never persisted. `saved` is set after a successful save and by
+`applyPersistableConfig`.
+
+The Manual quantize setting is wire policy 3. Core1 stores such a request in `PendingOps` as a
+staged entry (tick `UINT64_MAX`, bit in `stagedPatternMask` / `stagedInstrumentMask`).
+`applyDue` and `Sequencer::play` skip staged entries. `PENDING_RELEASE` (Shift+Q) makes them due
+at once, so the next serviced tick applies them together; while stopped it applies them
+immediately.
 
 ## View interface
 
