@@ -66,6 +66,24 @@ void PerformanceView::handleEvent(state::UIState& state, const events::Event& ev
         case combo(KeyId::Q):
             if (pressed) state::cycleQuantize(state);
             break;
+        case combo(KeyId::Q, mod::SHIFT):
+            if (pressed) state::releaseStaged(state);
+            break;
+        case combo(KeyId::U):
+            if (pressed) state::undoMute(state);
+            break;
+        case combo(KeyId::U, mod::SHIFT):
+            if (pressed) state::revertMutes(state);
+            break;
+        case combo(KeyId::S):
+            if (pressed) state::soloPattern(state, state.selectedPattern);
+            break;
+        case combo(KeyId::S, mod::SHIFT):
+            if (pressed) state::soloInstrument(state, state.selectedInstrument);
+            break;
+        case combo(KeyId::A):
+            if (pressed) state::unmuteAll(state);
+            break;
         case combo(KeyId::ESCAPE):
             if (pressed) state::cancelPending(state);
             break;
@@ -123,13 +141,30 @@ void PerformanceView::render(const state::UIState& state)
         ledMatrix.setPixel(s, STRIP_ROW, color);
     }
 
-    // The quantize setting, shown over the top rows for a moment after Q.
+    // The applied mute flags differ from the saved ones. Instrument slot 15 owns this pixel, so
+    // the marker only shows while that slot is free.
+    if (!((state.instrumentOccupied >> (state::MAX_INSTRUMENTS - 1)) & 1u) &&
+        state::appliedMuteState(state) != state.saved) {
+        ledMatrix.setPixel(MARKER_X, MARKER_Y, COLOR_UNSAVED);
+    }
+
+    // A confirmation or the quantize setting, shown over the top rows for a moment.
     if (state.overlay != state::Overlay::NONE) {
         for (uint8_t y = 0; y < 5; ++y) {
             for (uint8_t x = 0; x < COLUMNS; ++x) ledMatrix.setPixel(x, y, 0);
         }
-        const char* text = state.quantize == state::Quantize::NEXT_BAR ? "bar"
-                         : state.quantize == state::Quantize::IMMEDIATE ? "imm" : "bea";
+        const char* text = "bea";
+        switch (state.overlay) {
+            case state::Overlay::UNDO:   text = "und"; break;
+            case state::Overlay::REVERT: text = "rev"; break;
+            case state::Overlay::SOLO:   text = "sol"; break;
+            case state::Overlay::ALL:    text = "all"; break;
+            default:
+                text = state.quantize == state::Quantize::NEXT_BAR ? "bar"
+                     : state.quantize == state::Quantize::IMMEDIATE ? "imm"
+                     : state.quantize == state::Quantize::MANUAL ? "man" : "bea";
+                break;
+        }
         const char label[4] = {text[0], text[1], text[2], '\0'};
         ledMatrix.drawLabel(label, COLOR_OVERLAY);
     }

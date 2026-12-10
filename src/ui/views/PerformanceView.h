@@ -39,6 +39,9 @@ public:
     static constexpr uint32_t COLOR_PENDING_ON   = 0x00FF0000;  // pending unmute: green
     static constexpr uint32_t COLOR_PENDING_OFF  = 0x0000FF00;  // pending mute: red
     static constexpr uint32_t COLOR_OVERLAY      = 0xFFFFEE00;  // yellow, as the editor labels
+    static constexpr uint32_t COLOR_UNSAVED      = 0x00280A00;  // dim amber: mutes differ from the saved state
+    static constexpr uint8_t MARKER_X = 15;
+    static constexpr uint8_t MARKER_Y = STRIP_ROW;
 
     // Brightness of a row in percent of full.
     static constexpr uint8_t LEVEL_SELECTED = 100;

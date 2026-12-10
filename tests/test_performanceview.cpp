@@ -327,3 +327,106 @@ TEST(performance_a_fresh_gate_set_shows_its_euclidean_steps) {
     CHECK_EQ(on, 4);
     CHECK_EQ(pixelAt(1, 0), WHITE);
 }
+
+TEST(performance_quick_keys_call_the_reducer_and_raise_the_matching_overlay) {
+    Fixture f;
+    commands::testing::reset();
+    state::UIState s = sample();
+    s.quantize = state::Quantize::IMMEDIATE;
+    s = test::handle(f.view, s, press(KeyId::S));
+    CHECK(s.overlay == state::Overlay::SOLO);
+    CHECK_EQ(commands::testing::countOf(commands::Command::PATTERN_ACTIVE_AT), 2);  // patterns 1 and 2
+    CHECK(s.undoValid);
+
+    state::UIState u = sample();                  // Undo
+    u.undoValid = true;
+    u.undoSlot.patternsActive = 0xFFFE;           // pattern 0 was muted before
+    u = test::handle(f.view, u, press(KeyId::U));
+    CHECK(u.overlay == state::Overlay::UNDO);
+
+    state::UIState a = sample();                  // Unmute all
+    a.activePatterns = 0b101;
+    a = test::handle(f.view, a, press(KeyId::A));
+    CHECK(a.overlay == state::Overlay::ALL);
+
+    state::UIState r = sample();                  // Revert
+    r.activePatterns = 0b101;
+    r = test::handle(f.view, r, press(KeyId::U, mod::SHIFT));
+    CHECK(r.overlay == state::Overlay::REVERT);
+
+    commands::testing::reset();                   // Shift+S: only one Instrument, nothing changes
+    state::UIState i = sample();
+    i = test::handle(f.view, i, press(KeyId::S, mod::SHIFT));
+    CHECK_EQ(commands::testing::sentCommands().size(), 0);
+}
+
+TEST(performance_shift_q_releases_and_plain_q_still_cycles) {
+    Fixture f;
+    commands::testing::reset();
+    state::UIState s = sample();
+    s.pendingPatterns = 0b010;
+    s = test::handle(f.view, s, press(KeyId::Q, mod::SHIFT));
+    CHECK_EQ(commands::testing::countOf(commands::Command::PENDING_RELEASE), 1);
+    CHECK(s.quantize == state::Quantize::NEXT_BEAT);   // Shift+Q did not cycle
+    s = test::handle(f.view, s, press(KeyId::Q));
+    CHECK(s.quantize == state::Quantize::NEXT_BAR);
+    CHECK_EQ(commands::testing::countOf(commands::Command::PENDING_RELEASE), 1);
+}
+
+TEST(performance_overlay_texts_for_every_kind_and_for_manual) {
+    Fixture f;
+    state::UIState s = sample();
+    s.overlay = state::Overlay::QUANTIZE;
+    s.quantize = state::Quantize::MANUAL;
+    draw(f, s);
+    CHECK(std::strcmp(hardware::testing::lastLabel(), "man") == 0);
+    const std::pair<state::Overlay, const char*> kinds[] = {
+        {state::Overlay::UNDO, "und"}, {state::Overlay::REVERT, "rev"},
+        {state::Overlay::SOLO, "sol"}, {state::Overlay::ALL, "all"}};
+    for (const auto& k : kinds) {
+        s.overlay = k.first;
+        draw(f, s);
+        CHECK(std::strcmp(hardware::testing::lastLabel(), k.second) == 0);
+    }
+}
+
+TEST(performance_marker_pixel_lights_when_mutes_differ_from_the_saved_state) {
+    Fixture f;
+    state::UIState s = sample();
+    draw(f, s);
+    CHECK_EQ(pixelAt(15, 15), 0u);
+    s.activePatterns = 0b101;
+    draw(f, s);
+    CHECK_EQ(pixelAt(15, 15), PerformanceView::COLOR_UNSAVED);
+    state::markMutesSaved(s);
+    draw(f, s);
+    CHECK_EQ(pixelAt(15, 15), 0u);
+    s.instruments[0].muted = true;     // an Instrument mute counts too
+    draw(f, s);
+    CHECK_EQ(pixelAt(15, 15), PerformanceView::COLOR_UNSAVED);
+}
+
+TEST(performance_marker_ignores_pending_and_staged_changes_and_yields_to_instrument_slot_15) {
+    Fixture f;
+    state::UIState s = sample();
+    s.pendingPatterns = 0b010;         // requested, not applied
+    s.blinkOn = true;
+    draw(f, s);
+    CHECK_EQ(pixelAt(15, 15), 0u);
+    s.activePatterns = 0b101;
+    s.instrumentOccupied = static_cast<uint16_t>(s.instrumentOccupied | 0x8000);
+    s.instruments[15].channel = 16;
+    draw(f, s);
+    CHECK(pixelAt(15, 15) != PerformanceView::COLOR_UNSAVED);   // slot 15 owns the pixel
+}
+
+TEST(performance_a_staged_solo_blinks_every_row_it_changes) {
+    Fixture f;
+    state::UIState s = sample();
+    s.pendingPatterns = 0b110;
+    s.blinkOn = true;
+    draw(f, s);
+    CHECK_EQ(pixelAt(0, 1), PerformanceView::COLOR_PENDING_OFF);
+    CHECK_EQ(pixelAt(0, 2), PerformanceView::COLOR_PENDING_OFF);
+    CHECK(pixelAt(0, 0) != PerformanceView::COLOR_PENDING_OFF);
+}
