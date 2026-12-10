@@ -207,7 +207,7 @@ TEST(performance_only_the_blink_pixels_change_with_the_blink_phase) {
 TEST(performance_quantize_overlay_shows_the_setting_and_clears_the_top_rows) {
     Fixture f;
     state::UIState s = sample();
-    s.quantizeOverlay = true;
+    s.overlay = state::Overlay::QUANTIZE;
     s.quantize = state::Quantize::NEXT_BAR;
     draw(f, s);
     CHECK(std::strcmp(hardware::testing::lastLabel(), "bar") == 0);
@@ -219,7 +219,7 @@ TEST(performance_quantize_overlay_shows_the_setting_and_clears_the_top_rows) {
     draw(f, s);
     CHECK(std::strcmp(hardware::testing::lastLabel(), "bea") == 0);
     // without the overlay the rows come back
-    s.quantizeOverlay = false;
+    s.overlay = state::Overlay::NONE;
     draw(f, s);
     CHECK_EQ(pixelAt(0, 0), GREEN);
 }
@@ -298,7 +298,7 @@ TEST(performance_q_cycles_the_quantize_setting_and_esc_cancels_pending_changes) 
     state::UIState s = sample();
     s = test::handle(f.view, s, press(KeyId::Q));
     CHECK(s.quantize == state::Quantize::NEXT_BAR);
-    CHECK(s.quantizeOverlay);
+    CHECK(s.overlay == state::Overlay::QUANTIZE);
     s = test::handle(f.view, s, press(KeyId::M));
     CHECK_EQ(commands::activeAtPolicy(commands::testing::sentCommands().back().param2), 2);
     const size_t before = commands::testing::sentCommands().size();

@@ -274,6 +274,9 @@ void applyPersistableConfig(UIState& state,
         state.instrumentCursor = 0;
         state.instrumentNotice = InstrumentNotice::NONE;
     }
+    // The loaded mute flags are the saved state; there is nothing to undo yet.
+    markMutesSaved(state);
+    state.undoValid = false;
     // Draft / dirty / selection / save-status fields are intentionally left at
     // their defaults (already zero/false from a fresh UIState).
 }

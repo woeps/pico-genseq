@@ -111,10 +111,10 @@ TEST(cancel_pending_cancels_the_selected_pattern_and_instrument) {
 TEST(quantize_cycles_beat_bar_immediate_and_raises_the_overlay) {
     state::UIState s;
     CHECK(s.quantize == state::Quantize::NEXT_BEAT);
-    CHECK(!s.quantizeOverlay);
+    CHECK(s.overlay == state::Overlay::NONE);
     state::cycleQuantize(s);
     CHECK(s.quantize == state::Quantize::NEXT_BAR);
-    CHECK(s.quantizeOverlay);
+    CHECK(s.overlay == state::Overlay::QUANTIZE);
     state::cycleQuantize(s);
     CHECK(s.quantize == state::Quantize::IMMEDIATE);
     state::cycleQuantize(s);

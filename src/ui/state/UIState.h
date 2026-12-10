@@ -272,7 +272,23 @@ enum class Quantize : uint8_t {
     IMMEDIATE = 0,
     NEXT_BEAT = 1,
     NEXT_BAR = 2,
+    MANUAL = 3,  // no Boundary: requests are staged until the trigger (Shift+Q)
 };
+
+// Mute flags of every pattern and Instrument. Bits of patterns that do not exist are 1 (active),
+// bits of Instrument slots that are not occupied are 0 (not muted), so a pattern or Instrument
+// created later starts unmuted in every snapshot.
+struct MuteSnapshot {
+    uint16_t patternsActive = 0xFFFF;  // bit p: pattern p active
+    uint16_t instrumentsMuted = 0;     // bit s: Instrument slot s muted
+    friend bool operator==(const MuteSnapshot& a, const MuteSnapshot& b) {
+        return a.patternsActive == b.patternsActive && a.instrumentsMuted == b.instrumentsMuted;
+    }
+    friend bool operator!=(const MuteSnapshot& a, const MuteSnapshot& b) { return !(a == b); }
+};
+
+// What the confirmation overlay of the Performance screen shows (1.5 s).
+enum class Overlay : uint8_t { NONE = 0, QUANTIZE, UNDO, REVERT, SOLO, ALL };
 
 struct UIState {
     ViewId currentView = ViewId::PERFORMANCE;
@@ -365,9 +381,13 @@ struct UIState {
     // --- Performance screen (runtime only, never saved) ---
     // The Quantize_Setting for mute and unmute; always Next beat after boot.
     Quantize quantize = Quantize::NEXT_BEAT;
-    // Set when the setting changes, cleared by the UI loop after 1.5 s; shows the setting as
-    // an overlay.
-    bool quantizeOverlay = false;
+    // Raised by Q and the quick operations, cleared by the UI loop after 1.5 s.
+    Overlay overlay = Overlay::NONE;
+    // The state before the last Operation (one level), and the state of the last save or load.
+    // Neither is saved.
+    MuteSnapshot undoSlot{};
+    bool undoValid = false;
+    MuteSnapshot saved{};
     // Targets with a mute or unmute that core1 has not applied yet (bit p / bit s). A request
     // sets the bit; the mirror clears it once core1 has acknowledged the request and no longer
     // holds it pending. activePatterns and instruments[].muted only change at that point.
@@ -382,5 +402,39 @@ struct UIState {
     // Blink phase for pending changes, toggled by the UI loop.
     bool blinkOn = false;
 };
+
+// The applied mute flags of `state` as a snapshot (pending and staged requests not included).
+inline MuteSnapshot appliedMuteState(const UIState& state) {
+    MuteSnapshot m;
+    const uint16_t existing = state.patternCount >= 16
+        ? uint16_t{0xFFFF} : static_cast<uint16_t>((1u << state.patternCount) - 1u);
+    m.patternsActive = static_cast<uint16_t>((state.activePatterns & existing) | ~existing);
+    for (uint8_t s = 0; s < MAX_INSTRUMENTS; ++s) {
+        if (((state.instrumentOccupied >> s) & 1u) && state.instruments[s].muted) {
+            m.instrumentsMuted = static_cast<uint16_t>(m.instrumentsMuted | (1u << s));
+        }
+    }
+    return m;
+}
+
+// What the screen shows: the applied state with every pending or staged request applied. A
+// request always differs from the applied state (an equal one cancels), so this is XOR.
+inline MuteSnapshot displayedMuteState(const UIState& state) {
+    MuteSnapshot m = appliedMuteState(state);
+    m.patternsActive = static_cast<uint16_t>(m.patternsActive ^ state.pendingPatterns);
+    m.instrumentsMuted = static_cast<uint16_t>(m.instrumentsMuted ^ state.pendingInstruments);
+    return m;
+}
+
+// Remember the applied mute flags as the saved state (after a save and after a load).
+inline void markMutesSaved(UIState& state) { state.saved = appliedMuteState(state); }
+
+// A pattern was removed: the higher patterns' bits move down, the freed top bit is 1.
+inline void shiftOutPattern(MuteSnapshot& m, uint8_t index) {
+    const uint16_t lower = index == 0 ? uint16_t{0} : static_cast<uint16_t>((1u << index) - 1u);
+    m.patternsActive = static_cast<uint16_t>((m.patternsActive & lower) |
+                                             ((m.patternsActive >> (index + 1)) << index) |
+                                             0x8000u);
+}
 
 } // namespace ui::state

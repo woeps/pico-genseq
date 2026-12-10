@@ -294,6 +294,9 @@ void UIController::drainSaveRequest()
     // have changed it during the save) in its own scope so no earlier copy is
     // still alive here.
     state::getStateManager().mutableState().saveBanner = banner;  // in place, no 1.4 KB copy
+    if (banner == state::SaveBanner::SUCCESS) {
+        state::markMutesSaved(state::getStateManager().mutableState());
+    }
     state::getStateManager().notifyStateChanged();
 
     bannerActive = true;
@@ -493,12 +496,12 @@ void UIController::servicePerformance()
     }
 
     // The quantize overlay lasts 1.5 s from the moment it was raised.
-    if (s.quantizeOverlay) {
+    if (s.overlay != state::Overlay::NONE) {
         if (overlayStartMs_ == 0) {
             overlayStartMs_ = nowMs ? nowMs : 1;
             perfDirty_ = true;
         } else if (nowMs - overlayStartMs_ >= 1500) {
-            s.quantizeOverlay = false;
+            s.overlay = state::Overlay::NONE;
             overlayStartMs_ = 0;
             perfDirty_ = true;
         }

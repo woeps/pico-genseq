@@ -202,6 +202,10 @@ void test_ui_mapping_round_trips_instruments() {
     check(t.instruments[3].channel == 12 && t.instruments[3].members == 0b1010 && t.instruments[3].muted,
           "Instrument 3 restored (muted, pattern 2 shared with Instrument 0)");
     check(t.selectedInstrument == 0, "selection resets to the lowest occupied slot");
+    // The loaded mute flags are the saved state, and there is nothing to undo.
+    check(t.saved.patternsActive == static_cast<uint16_t>(0xFFF0 | 0b1011) &&
+              t.saved.instrumentsMuted == 0b1000 && !t.undoValid,
+          "a load sets the saved mute state and clears the undo slot");
 }
 
 // Pending mute requests, the quantize setting and the playhead are runtime state: a save made
@@ -216,7 +220,10 @@ void test_pending_state_is_not_saved() {
     b.pendingPatterns = 0b010;
     b.pendingInstruments = 0b1;
     b.quantize = Quantize::NEXT_BAR;
-    b.quantizeOverlay = true;
+    b.overlay = Overlay::QUANTIZE;
+    b.undoValid = true;
+    b.undoSlot.patternsActive = 0x00F0;
+    b.saved.instrumentsMuted = 0b1;
     b.muteRequestsSent = 41;
     b.playhead[1] = 9;
     b.blinkOn = true;

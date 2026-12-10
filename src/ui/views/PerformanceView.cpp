@@ -124,7 +124,7 @@ void PerformanceView::render(const state::UIState& state)
     }
 
     // The quantize setting, shown over the top rows for a moment after Q.
-    if (state.quantizeOverlay) {
+    if (state.overlay != state::Overlay::NONE) {
         for (uint8_t y = 0; y < 5; ++y) {
             for (uint8_t x = 0; x < COLUMNS; ++x) ledMatrix.setPixel(x, y, 0);
         }

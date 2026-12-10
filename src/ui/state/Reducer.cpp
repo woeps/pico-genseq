@@ -812,6 +812,8 @@ void removePattern(UIState& state, uint8_t index) {
     // Instrument masks shift the same way; core1 does the same inside PATTERN_REMOVE.
     removePatternFromInstruments(state, index);
     state.patternCount--;
+    shiftOutPattern(state.saved, index);
+    shiftOutPattern(state.undoSlot, index);
     clampInstrumentCursor(state);
     if (state.selectedPattern > index) state.selectedPattern--;
     state.selectedPattern = std::min(state.selectedPattern,
@@ -1181,7 +1183,7 @@ void cycleQuantize(UIState& state) {
         case Quantize::NEXT_BAR:  state.quantize = Quantize::IMMEDIATE; break;
         default:                  state.quantize = Quantize::NEXT_BEAT; break;
     }
-    state.quantizeOverlay = true;
+    state.overlay = Overlay::QUANTIZE;
 }
 
 bool mirrorMuteState(UIState& state, const MuteTelemetry& t, bool reportPlayhead) {

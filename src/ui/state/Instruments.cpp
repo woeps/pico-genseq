@@ -89,6 +89,9 @@ bool deleteInstrumentSlot(UIState& state, uint8_t slot) {
     }
     state.instruments[slot] = InstrumentConfig{};
     state.instrumentOccupied = static_cast<uint16_t>(state.instrumentOccupied & ~(1u << slot));
+    // A slot that is created later starts unmuted in the saved and undo snapshots.
+    state.saved.instrumentsMuted = static_cast<uint16_t>(state.saved.instrumentsMuted & ~(1u << slot));
+    state.undoSlot.instrumentsMuted = static_cast<uint16_t>(state.undoSlot.instrumentsMuted & ~(1u << slot));
     if (state.selectedInstrument == slot || !occupied(state, state.selectedInstrument)) {
         state.selectedInstrument = lowestOccupiedSlot(state);
     }
