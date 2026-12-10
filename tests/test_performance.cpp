@@ -108,7 +108,7 @@ TEST(cancel_pending_cancels_the_selected_pattern_and_instrument) {
     CHECK_EQ(commands::testing::sentCommands().size(), 0);
 }
 
-TEST(quantize_cycles_beat_bar_immediate_and_raises_the_overlay) {
+TEST(quantize_cycles_beat_bar_immediate_manual_and_raises_the_overlay) {
     state::UIState s;
     CHECK(s.quantize == state::Quantize::NEXT_BEAT);
     CHECK(s.overlay == state::Overlay::NONE);
@@ -117,6 +117,8 @@ TEST(quantize_cycles_beat_bar_immediate_and_raises_the_overlay) {
     CHECK(s.overlay == state::Overlay::QUANTIZE);
     state::cycleQuantize(s);
     CHECK(s.quantize == state::Quantize::IMMEDIATE);
+    state::cycleQuantize(s);
+    CHECK(s.quantize == state::Quantize::MANUAL);
     state::cycleQuantize(s);
     CHECK(s.quantize == state::Quantize::NEXT_BEAT);
 }

@@ -117,8 +117,28 @@ void requestPatternMuteToggle(UIState& state, uint8_t pattern);
 void requestInstrumentMuteToggle(UIState& state, uint8_t slot);
 // Cancel the pending changes of the selected pattern and the selected Instrument.
 void cancelPending(UIState& state);
-// Next beat -> Next bar -> Immediate -> Next beat; also raises the overlay.
+// Next beat -> Next bar -> Immediate -> Manual -> Next beat; also raises the overlay.
 void cycleQuantize(UIState& state);
+
+// --- Performance screen: quick operations ---
+// Each one builds a target mute state and asks core1 for every target that differs from the
+// displayed state (the applied state with the pending requests applied), inside one batch frame
+// so all flags resolve to one Boundary. Nothing is sent when the target already is the displayed
+// state. They use the Quantize_Setting like a mute; under Manual they are staged.
+// Undo (U): the state before the last Operation; a second Undo redoes it.
+void undoMute(UIState& state);
+// Revert (Shift+U): the mute flags of the last save or load.
+void revertMutes(UIState& state);
+// Solo (S, Shift+S): only the given pattern (Instrument) unmuted. A shortcut, not a mode.
+void soloPattern(UIState& state, uint8_t pattern);
+void soloInstrument(UIState& state, uint8_t slot);
+// Unmute all (A).
+void unmuteAll(UIState& state);
+// Release every staged request (Shift+Q): they apply together on the next tick.
+void releaseStaged(UIState& state);
+// The common path: request `target`. Returns true when something was sent. With `remember` the
+// displayed state before the request goes to the Undo_Slot.
+bool applyMuteTarget(UIState& state, const MuteSnapshot& target, bool remember);
 
 // What core1 publishes (see sequencer_telemetry.h), read in the order counter, pending, applied.
 struct MuteTelemetry {

@@ -1124,7 +1124,8 @@ namespace {
 
 static_assert(static_cast<uint8_t>(Quantize::IMMEDIATE) == 0 &&
               static_cast<uint8_t>(Quantize::NEXT_BEAT) == 1 &&
-              static_cast<uint8_t>(Quantize::NEXT_BAR) == 2,
+              static_cast<uint8_t>(Quantize::NEXT_BAR) == 2 &&
+              static_cast<uint8_t>(Quantize::MANUAL) == commands::kPolicyManual,
               "Quantize values are the sequencer::TimingPolicy values sent over the wire");
 
 // The sequence number a new request gets; 0 is skipped so a fresh state never looks acknowledged.
@@ -1156,6 +1157,8 @@ void requestPatternMuteToggle(UIState& state, uint8_t pattern) {
     const bool pending = ((state.pendingPatterns >> pattern) & 1u) != 0;
     // The state the screen shows is the pending target when there is one. Toggling it asks for
     // the opposite, which for a pending change is the applied state: a cancel.
+    state.undoSlot = displayedMuteState(state);
+    state.undoValid = true;
     requestPattern(state, pattern, pending ? applied : !applied);
 }
 
@@ -1163,6 +1166,8 @@ void requestInstrumentMuteToggle(UIState& state, uint8_t slot) {
     if (slot >= MAX_INSTRUMENTS || !((state.instrumentOccupied >> slot) & 1u)) return;
     const bool applied = state.instruments[slot].muted;
     const bool pending = ((state.pendingInstruments >> slot) & 1u) != 0;
+    state.undoSlot = displayedMuteState(state);
+    state.undoValid = true;
     requestInstrument(state, slot, pending ? applied : !applied);
 }
 
@@ -1181,9 +1186,89 @@ void cycleQuantize(UIState& state) {
     switch (state.quantize) {
         case Quantize::NEXT_BEAT: state.quantize = Quantize::NEXT_BAR; break;
         case Quantize::NEXT_BAR:  state.quantize = Quantize::IMMEDIATE; break;
+        case Quantize::IMMEDIATE: state.quantize = Quantize::MANUAL; break;
         default:                  state.quantize = Quantize::NEXT_BEAT; break;
     }
     state.overlay = Overlay::QUANTIZE;
+}
+
+namespace {
+
+uint16_t existingPatternMask(const UIState& s) {
+    return s.patternCount >= 16 ? uint16_t{0xFFFF}
+                                : static_cast<uint16_t>((1u << s.patternCount) - 1u);
+}
+
+}  // namespace
+
+bool applyMuteTarget(UIState& state, const MuteSnapshot& target, bool remember) {
+    const MuteSnapshot before = displayedMuteState(state);
+    const uint16_t diffPatterns = static_cast<uint16_t>(
+        (before.patternsActive ^ target.patternsActive) & existingPatternMask(state));
+    const uint16_t diffInstruments = static_cast<uint16_t>(
+        (before.instrumentsMuted ^ target.instrumentsMuted) & state.instrumentOccupied);
+    if (diffPatterns == 0 && diffInstruments == 0) return false;
+
+    uint8_t count = 0;
+    for (uint16_t m = diffPatterns; m != 0; m &= static_cast<uint16_t>(m - 1)) ++count;
+    for (uint16_t m = diffInstruments; m != 0; m &= static_cast<uint16_t>(m - 1)) ++count;
+    // One batch frame holds core1's tick path, so every request resolves its Boundary from the
+    // same timeline position.
+    const bool framed = count > 1;
+    if (framed) commands::sendCommand(commands::Command::BATCH_BEGIN, count);
+    for (uint8_t p = 0; p < MAX_PATTERNS; ++p) {
+        if ((diffPatterns >> p) & 1u) requestPattern(state, p, ((target.patternsActive >> p) & 1u) != 0);
+    }
+    for (uint8_t s = 0; s < MAX_INSTRUMENTS; ++s) {
+        if ((diffInstruments >> s) & 1u) requestInstrument(state, s, ((target.instrumentsMuted >> s) & 1u) != 0);
+    }
+    if (framed) commands::sendCommand(commands::Command::BATCH_END);
+    if (remember) {
+        state.undoSlot = before;
+        state.undoValid = true;
+    }
+    return true;
+}
+
+void undoMute(UIState& state) {
+    if (!state.undoValid) return;
+    const MuteSnapshot before = displayedMuteState(state);
+    const MuteSnapshot target = state.undoSlot;
+    if (applyMuteTarget(state, target, false)) {
+        state.undoSlot = before;  // a second Undo redoes
+        state.overlay = Overlay::UNDO;
+    }
+}
+
+void revertMutes(UIState& state) {
+    MuteSnapshot target = state.saved;
+    target.instrumentsMuted = static_cast<uint16_t>(target.instrumentsMuted & state.instrumentOccupied);
+    if (applyMuteTarget(state, target, true)) state.overlay = Overlay::REVERT;
+}
+
+void soloPattern(UIState& state, uint8_t pattern) {
+    if (pattern >= state.patternCount) return;
+    MuteSnapshot target = displayedMuteState(state);
+    target.patternsActive = static_cast<uint16_t>((1u << pattern) | ~existingPatternMask(state));
+    if (applyMuteTarget(state, target, true)) state.overlay = Overlay::SOLO;
+}
+
+void soloInstrument(UIState& state, uint8_t slot) {
+    if (slot >= MAX_INSTRUMENTS || !((state.instrumentOccupied >> slot) & 1u)) return;
+    MuteSnapshot target = displayedMuteState(state);
+    target.instrumentsMuted = static_cast<uint16_t>(state.instrumentOccupied & ~(1u << slot));
+    if (applyMuteTarget(state, target, true)) state.overlay = Overlay::SOLO;
+}
+
+void unmuteAll(UIState& state) {
+    MuteSnapshot target;  // every pattern active, no Instrument muted
+    if (applyMuteTarget(state, target, true)) state.overlay = Overlay::ALL;
+}
+
+void releaseStaged(UIState& state) {
+    // Core0 cannot tell staged from timed requests; core1 ignores a release with nothing staged.
+    if (state.pendingPatterns == 0 && state.pendingInstruments == 0) return;
+    commands::sendCommand(commands::Command::PENDING_RELEASE);
 }
 
 bool mirrorMuteState(UIState& state, const MuteTelemetry& t, bool reportPlayhead) {
