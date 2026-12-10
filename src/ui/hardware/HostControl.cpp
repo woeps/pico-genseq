@@ -47,6 +47,7 @@ KeyId keyFromName(const char* name) {
         {"s", KeyId::S}, {"space", KeyId::SPACE},
         {"n", KeyId::N}, {"d", KeyId::D}, {"g", KeyId::G},  // set-library: new / copy / go to
         {"m", KeyId::M},  // Instruments view: mute
+        {"u", KeyId::U}, {"a", KeyId::A},  // Performance screen: Undo / Revert, Unmute all
         {"up", KeyId::UP}, {"down", KeyId::DOWN},
         {"left", KeyId::LEFT}, {"right", KeyId::RIGHT},
         {"f1", KeyId::F1}, {"f2", KeyId::F2}, {"f3", KeyId::F3},
@@ -300,9 +301,10 @@ void HostControl::dispatchLine(const char* raw) {
         if (strcasecmp(a1, "beat") == 0) want = ui::state::Quantize::NEXT_BEAT;
         else if (strcasecmp(a1, "bar") == 0) want = ui::state::Quantize::NEXT_BAR;
         else if (strcasecmp(a1, "now") == 0) want = ui::state::Quantize::IMMEDIATE;
+        else if (strcasecmp(a1, "manual") == 0) want = ui::state::Quantize::MANUAL;
         else { printf("H:err quantize_args\n"); return; }
         tapKey(KeyId::F2, ui::mod::NONE);
-        for (int i = 0; i < 3 && uiState().quantize != want; ++i) tapKey(KeyId::Q, ui::mod::NONE);
+        for (int i = 0; i < 4 && uiState().quantize != want; ++i) tapKey(KeyId::Q, ui::mod::NONE);
         printf("H:ok quantize\n");
         return;
     }
@@ -529,13 +531,23 @@ void HostControl::emitDump() {
     // Performance screen: the Quantize_Setting, the requests core0 still waits for (pattern and
     // Instrument masks), core1's applied and pending masks, the request counters, the playheads.
     printf("D:quantize=%s\n", s.quantize == ui::state::Quantize::NEXT_BAR ? "bar"
-                              : s.quantize == ui::state::Quantize::IMMEDIATE ? "now" : "beat");
+                              : s.quantize == ui::state::Quantize::IMMEDIATE ? "now"
+                              : s.quantize == ui::state::Quantize::MANUAL ? "manual" : "beat");
     printf("D:pending=0x%04x.0x%04x\n", static_cast<unsigned>(s.pendingPatterns),
            static_cast<unsigned>(s.pendingInstruments));
     printf("D:applied=0x%04x.0x%04x\n", static_cast<unsigned>(sequencer::g_activePatternMask),
            static_cast<unsigned>(sequencer::g_instrumentMutedMask));
     printf("D:corePending=0x%04x.0x%04x\n", static_cast<unsigned>(sequencer::g_pendingPatternMask),
            static_cast<unsigned>(sequencer::g_pendingInstrumentMask));
+    // Staged (Manual) requests held by core1, the saved mute state (patterns active, Instruments
+    // muted) and the Undo_Slot (valid flag and the same two masks).
+    printf("D:staged=0x%04x.0x%04x\n", static_cast<unsigned>(sequencer::g_stagedPatternMask),
+           static_cast<unsigned>(sequencer::g_stagedInstrumentMask));
+    printf("D:saved=0x%04x.0x%04x\n", static_cast<unsigned>(s.saved.patternsActive),
+           static_cast<unsigned>(s.saved.instrumentsMuted));
+    printf("D:undo=%u.0x%04x.0x%04x\n", s.undoValid ? 1u : 0u,
+           static_cast<unsigned>(s.undoSlot.patternsActive),
+           static_cast<unsigned>(s.undoSlot.instrumentsMuted));
     printf("D:muteRequests=%u/%lu\n", static_cast<unsigned>(s.muteRequestsSent),
            static_cast<unsigned long>(sequencer::g_muteRequestsDone));
     printf("D:playhead=");
