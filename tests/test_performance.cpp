@@ -209,7 +209,7 @@ TEST(mirror_survives_the_request_counter_wrapping) {
     CHECK_EQ(s.activePatterns, 0b100);
 }
 
-// Property 8: against a model of core1, in any interleaving of presses, deliveries, boundaries and
+// Against a model of core1, in any interleaving of presses, deliveries, boundaries and
 // mirror steps, the state never differs from core1's applied mask unless that target is pending,
 // and once everything is delivered and applied the two agree.
 TEST(mirror_follows_a_model_of_core1_in_any_interleaving) {

@@ -128,7 +128,7 @@ struct Harness {
 
 uint32_t period(TimingPolicy p) { return p == TimingPolicy::NextBeat ? kTicksPerBeat : kTicksPerBar; }
 
-// Property 1: a request made after step n (n ticks served) applies at the tick of index
+// A request made after step n (n ticks served) applies at the tick of index
 // (n / period + 1) * period, the first tick of the next beat or bar, and not one tick earlier.
 void test_boundary_pattern() {
     for (TimingPolicy pol : {TimingPolicy::NextBeat, TimingPolicy::NextBar}) {
@@ -190,7 +190,7 @@ void test_immediate_and_stopped() {
     check(!h.pattern(0) && h.seq.pendingPatternMask() == 0u, "Immediate applies at once");
 }
 
-// Property 2: a request equal to the applied state cancels; a second request replaces.
+// A request equal to the applied state cancels; a second request replaces.
 void test_cancel_and_replace() {
     Harness h;
     h.setupPatterns(2);
@@ -218,7 +218,7 @@ void test_cancel_and_replace() {
     check(h.seq.pendingPatternMask() == 0u, "an immediate activate clears the pending mute");
 }
 
-// Property 3: random requests, Stop and Play keep the stream balanced and release notes.
+// Random requests, Stop and Play keep the stream balanced and release notes.
 void test_note_safety_random() {
     for (unsigned seed = 1; seed <= 40; ++seed) {
         std::mt19937 rng(seed);
@@ -263,7 +263,7 @@ void test_note_safety_random() {
     }
 }
 
-// Property 4: a muted pattern keeps its gate phase. Onsets after the unmute fall on the same
+// A muted pattern keeps its gate phase. Onsets after the unmute fall on the same
 // ticks as in a run that was never muted.
 void test_phase_kept() {
     const std::vector<bool> gate = {true, false, false, true, false, true, false, false, false, true};
@@ -287,7 +287,7 @@ void test_phase_kept() {
     check(a == b, "onset ticks after an unmute match a never-muted pattern");
 }
 
-// Property 5: muting one pattern does not change another pattern's bytes.
+// Muting one pattern does not change another pattern's bytes.
 void test_independence() {
     auto run = [&](bool mute) {
         Harness h;
@@ -308,7 +308,7 @@ void test_independence() {
     check(run(false) == run(true), "pattern 0's bytes are the same with and without pattern 1 muted");
 }
 
-// Property 6: Stop keeps pending changes; Play applies them before the first note.
+// Stop keeps pending changes; Play applies them before the first note.
 void test_stop_keeps_pending() {
     Harness h;
     h.setupPatterns(2);
