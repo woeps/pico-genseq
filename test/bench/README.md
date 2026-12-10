@@ -100,3 +100,31 @@ Result on the bench board (2026-12-08, 140 BPM, three patterns on channels 1, 4 
 checks pass. Apply delay as seen over the serial line at most 0.90 s at Next beat (period
 0.43 s) and 1.61 s at Next bar (period 1.71 s). Soak: 189 requests in 60 s at 255 BPM,
 `maxUiGapUs` 9078, `maxLatenessUs` 67, 0 missed ticks, no fault.
+
+## `performance_quick_ops.py` — Manual staging, Solo, Undo, Revert
+
+Drives the Performance screen (F2) over host control with its own keys (`H:key q shift`,
+`H:key s`, `H:key u`, ...) and checks `H:dump` (`D:applied`, `D:staged`, `D:saved`, `D:undo`) and
+the `H:midilog` capture. It works on whatever setup the board holds (at least three patterns;
+Instruments and channels are read from the dump) and leaves everything unmuted:
+
+- **F — Manual:** a mute staged under Manual changes nothing for several bars, the channel keeps
+  sounding, and Shift+Q applies it; a staged unmute stays silent until Shift+Q.
+- **G — Keys:** S, Shift+S, A, U (undo and redo) and Shift+U on the applied masks.
+- **H — Stop:** a staged change survives Stop and Play and applies only on Shift+Q.
+- **I — Audio:** after a Solo only the soloed pattern's channel sounds, the capture is balanced
+  and nothing sounds after Stop.
+- **J — Save:** after Ctrl+S and a reboot `D:saved` equals what was audible, and Shift+U
+  returns to it.
+- **K — Timing:** 60 s of random mutes, solos, undos, reverts, releases and quantize changes at
+  255 BPM: no timing fault, no core1 fault, no missed tick.
+
+```bash
+python3 test/bench/performance_quick_ops.py /dev/ttyACM0 60
+```
+
+Check J saves the board's setup (with everything unmuted at the end).
+
+Result on the bench board (2026-12-10, 140 BPM, five patterns on five Instruments): all checks
+pass. Soak: 204 requests in 60 s at 255 BPM, `maxUiGapUs` 12893, `maxLatenessUs` 219, 0 missed
+ticks, no fault.
