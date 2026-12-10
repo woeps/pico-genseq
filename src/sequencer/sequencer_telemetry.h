@@ -43,6 +43,8 @@ extern volatile uint32_t g_activePatternMask;
 extern volatile uint32_t g_instrumentMutedMask;
 extern volatile uint32_t g_pendingPatternMask;
 extern volatile uint32_t g_pendingInstrumentMask;
+extern volatile uint32_t g_stagedPatternMask;      // pending changes that wait for PENDING_RELEASE
+extern volatile uint32_t g_stagedInstrumentMask;
 extern volatile uint32_t g_muteRequestsDone;
 extern volatile uint8_t g_patternStep[kTelemetryPatterns];
 

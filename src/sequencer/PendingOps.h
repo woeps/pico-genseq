@@ -28,6 +28,10 @@ struct PendingOps {
     uint16_t patternMask;     // bit p: pattern p has a pending change
     uint16_t patternWant;     // bit p: the wanted active state
     uint16_t instrumentMask;  // bit s: slot s has a pending change
+    // Staged entries (Manual policy): subsets of the two masks above. They carry tick
+    // UINT64_MAX and wait for releaseStaged() instead of a Boundary.
+    uint16_t stagedPatternMask;
+    uint16_t stagedInstrumentMask;
     uint64_t patternTick[kPatterns];
     uint64_t instrumentTick[kInstruments];
     InstrumentEntry instrument[kInstruments];
@@ -36,13 +40,22 @@ struct PendingOps {
         patternMask = 0;
         patternWant = 0;
         instrumentMask = 0;
+        stagedPatternMask = 0;
+        stagedInstrumentMask = 0;
     }
 
     bool hasPattern(uint8_t p) const { return p < kPatterns && ((patternMask >> p) & 1u); }
     bool hasInstrument(uint8_t s) const { return s < kInstruments && ((instrumentMask >> s) & 1u); }
 
-    void setPattern(uint8_t p, bool wantActive, uint64_t tick) {
+    bool stagedPattern(uint8_t p) const { return p < kPatterns && ((stagedPatternMask >> p) & 1u); }
+    bool stagedInstrument(uint8_t s) const { return s < kInstruments && ((stagedInstrumentMask >> s) & 1u); }
+
+    // A staged entry (Manual policy) waits for releaseStaged(); its tick is UINT64_MAX.
+    void setPattern(uint8_t p, bool wantActive, uint64_t tick, bool staged = false) {
         if (p >= kPatterns) return;
+        stagedPatternMask = staged ? static_cast<uint16_t>(stagedPatternMask | (1u << p))
+                                   : static_cast<uint16_t>(stagedPatternMask & ~(1u << p));
+        if (staged) tick = UINT64_MAX;
         patternMask = static_cast<uint16_t>(patternMask | (1u << p));
         patternWant = wantActive ? static_cast<uint16_t>(patternWant | (1u << p))
                                  : static_cast<uint16_t>(patternWant & ~(1u << p));
@@ -53,10 +66,15 @@ struct PendingOps {
         if (p >= kPatterns) return;
         patternMask = static_cast<uint16_t>(patternMask & ~(1u << p));
         patternWant = static_cast<uint16_t>(patternWant & ~(1u << p));
+        stagedPatternMask = static_cast<uint16_t>(stagedPatternMask & ~(1u << p));
     }
 
-    void setInstrument(uint8_t s, uint8_t channel, uint16_t mask, bool muted, uint64_t tick) {
+    void setInstrument(uint8_t s, uint8_t channel, uint16_t mask, bool muted, uint64_t tick,
+                       bool staged = false) {
         if (s >= kInstruments) return;
+        stagedInstrumentMask = staged ? static_cast<uint16_t>(stagedInstrumentMask | (1u << s))
+                                      : static_cast<uint16_t>(stagedInstrumentMask & ~(1u << s));
+        if (staged) tick = UINT64_MAX;
         instrumentMask = static_cast<uint16_t>(instrumentMask | (1u << s));
         instrument[s].mask = mask;
         instrument[s].channel = channel;
@@ -67,6 +85,19 @@ struct PendingOps {
     void clearInstrument(uint8_t s) {
         if (s >= kInstruments) return;
         instrumentMask = static_cast<uint16_t>(instrumentMask & ~(1u << s));
+        stagedInstrumentMask = static_cast<uint16_t>(stagedInstrumentMask & ~(1u << s));
+    }
+
+    // Turn every staged entry into a timed one that is due at `tick`.
+    void releaseStaged(uint64_t tick) {
+        for (uint8_t p = 0; p < kPatterns; ++p) {
+            if ((stagedPatternMask >> p) & 1u) patternTick[p] = tick;
+        }
+        for (uint8_t s = 0; s < kInstruments; ++s) {
+            if ((stagedInstrumentMask >> s) & 1u) instrumentTick[s] = tick;
+        }
+        stagedPatternMask = 0;
+        stagedInstrumentMask = 0;
     }
 
     // A pattern was removed: entries of higher patterns move down one index, the entry of the
@@ -80,6 +111,9 @@ struct PendingOps {
         const uint16_t above = static_cast<uint16_t>(~below & ~(1u << index));
         patternMask = static_cast<uint16_t>((patternMask & below) | ((patternMask & above) >> 1));
         patternWant = static_cast<uint16_t>((patternWant & below) | ((patternWant & above) >> 1));
+        stagedPatternMask = static_cast<uint16_t>((stagedPatternMask & below) |
+                                                  ((stagedPatternMask & above) >> 1));
+        stagedPatternMask &= common::ROUTE_PATTERN_MASK;
         patternMask &= common::ROUTE_PATTERN_MASK;
         patternWant &= common::ROUTE_PATTERN_MASK;
         // The effective masks waiting for their Boundary lose the removed pattern's bit too.

@@ -448,10 +448,165 @@ void test_batch_resolves_one_tick() {
     }
 }
 
+// --- Manual policy: staged requests and PENDING_RELEASE ---
+
+commands::CommandMessage wirePattern(uint8_t p, bool want, uint8_t policy) {
+    commands::CommandMessage m = cmd(commands::Command::PATTERN_ACTIVE_AT, p);
+    m.param2 = commands::packActiveAt(want, policy);
+    return m;
+}
+
+// Nothing changes while requests are staged, however long it plays; a release applies all of
+// them on one serviced tick.
+void test_manual_silent_then_release() {
+    Harness h;
+    h.setupPatterns(3);
+    h.setGate(0, {true, false});
+    h.setGate(1, {true, true});
+    h.play();
+    h.stepTo(10);
+    h.seq.processCommand(wirePattern(0, false, commands::kPolicyManual));
+    h.seq.processCommand(wirePattern(1, false, commands::kPolicyManual));
+    commands::CommandMessage inst = cmd(commands::Command::INSTRUMENT_SET, 2);
+    inst.param2 = commands::packInstrumentFlags(2, true, commands::kPolicyManual + 1);
+    inst.patternMask = 0;
+    h.seq.processCommand(inst);
+    check(h.seq.pendingPatternMask() == 3u && h.seq.stagedPatternMask() == 3u,
+          "staged pattern requests are pending and staged");
+    check(h.seq.pendingInstrumentMask() == 4u && h.seq.stagedInstrumentMask() == 4u,
+          "staged Instrument request is pending and staged");
+    check(sequencer::g_stagedPatternMask == 3u && sequencer::g_stagedInstrumentMask == 4u,
+          "staged masks are published");
+    h.stepTo(300);  // several bars
+    check(h.pattern(0) && h.pattern(1) && (h.seq.instrumentMutedMask() & 4u) == 0,
+          "nothing applies without a release");
+    h.seq.processCommand(cmd(commands::Command::PENDING_RELEASE));
+    check(h.seq.stagedPatternMask() == 0u && h.seq.pendingPatternMask() == 3u,
+          "released entries are still pending until the next tick");
+    check(h.pattern(0) && h.pattern(1), "release itself does not change the applied state");
+    h.step(301);
+    check(!h.pattern(0) && !h.pattern(1) && (h.seq.instrumentMutedMask() & 4u) != 0,
+          "all released entries apply on the next serviced tick");
+    check(h.seq.pendingPatternMask() == 0u && h.seq.pendingInstrumentMask() == 0u,
+          "table empty after the release");
+}
+
+// A release while stopped applies at once and leaves timed pending entries alone.
+void test_release_while_stopped() {
+    Harness h;
+    h.setupPatterns(3);
+    h.seq.requestPatternActive(0, false, TimingPolicy::Immediate, true);
+    h.seq.requestPatternActive(1, false, TimingPolicy::NextBar, false);  // stopped: at once
+    check(h.pattern(0) && !h.pattern(1), "stopped: staged waits, timed applies at once");
+    h.seq.releaseStaged();
+    check(!h.pattern(0) && h.seq.pendingPatternMask() == 0u, "stopped: release applies at once");
+    h.seq.releaseStaged();  // nothing staged: no change
+    check(!h.pattern(0), "release without staged entries does nothing");
+}
+
+// Play does not apply staged entries; Stop does not drop them.
+void test_staged_survive_stop_play() {
+    Harness h;
+    h.setupPatterns(2);
+    h.setGate(0, {true});
+    h.seq.requestPatternActive(0, false, TimingPolicy::Immediate, true);
+    h.play();
+    h.stepTo(5);
+    check(h.pattern(0) && h.seq.stagedPatternMask() == 1u, "Play leaves staged entries alone");
+    h.seq.processCommand(cmd(commands::Command::STOP));
+    check(h.seq.stagedPatternMask() == 1u && h.pattern(0), "Stop keeps staged entries");
+    h.play();
+    h.stepTo(3);
+    check(h.pattern(0) && h.seq.stagedPatternMask() == 1u, "still staged after the next Play");
+    h.seq.releaseStaged();
+    h.step(4);
+    check(!h.pattern(0), "release after Play applies");
+}
+
+// A request equal to the applied state cancels a staged entry; a later timed request on the
+// same target replaces the staged one.
+void test_staged_cancel_and_replace() {
+    Harness h;
+    h.setupPatterns(2);
+    h.play();
+    h.stepTo(2);
+    h.seq.requestPatternActive(0, false, TimingPolicy::Immediate, true);
+    h.seq.requestPatternActive(0, true, TimingPolicy::Immediate, true);
+    check(h.seq.pendingPatternMask() == 0u && h.seq.stagedPatternMask() == 0u,
+          "asking for the applied state removes the staged entry");
+    h.seq.requestPatternActive(1, false, TimingPolicy::Immediate, true);
+    h.seq.requestPatternActive(1, false, TimingPolicy::NextBeat, false);
+    check(h.seq.stagedPatternMask() == 0u && h.seq.pendingPatternMask() == 2u,
+          "a timed request replaces a staged one");
+    h.seq.requestInstrument(0, 0, true, 0, TimingPolicy::Immediate, true);
+    check(h.seq.stagedInstrumentMask() == 1u, "Instrument staged");
+    h.seq.applyInstrument(0, 0, 1, false);
+    check(h.seq.pendingInstrumentMask() == 0u && h.seq.stagedInstrumentMask() == 0u,
+          "an immediate edit drops the staged Instrument entry");
+}
+
+// Removing a pattern shifts staged bits down with the pending bits.
+void test_staged_remove_shifts() {
+    Harness h;
+    h.setupPatterns(3);
+    h.seq.requestPatternActive(2, false, TimingPolicy::Immediate, true);
+    h.seq.processCommand(cmd(commands::Command::PATTERN_REMOVE, 0));
+    check(h.seq.stagedPatternMask() == 2u && h.seq.pendingPatternMask() == 2u,
+          "staged mask shifts with the removed pattern");
+}
+
+// Random mix: staged entries never change the applied state, a release applies exactly the
+// staged set on one tick, and the stream stays balanced.
+void test_manual_random() {
+    std::mt19937 rng(7);
+    for (int round = 0; round < 40; ++round) {
+        Harness h;
+        h.setupPatterns(4);
+        for (uint8_t p = 0; p < 4; ++p) h.setGate(p, {true, false, true});
+        h.play();
+        uint64_t k = 0;
+        for (int op = 0; op < 60; ++op) {
+            const uint16_t before = h.seq.activePatternMask();
+            const int what = static_cast<int>(rng() % 6);
+            if (what == 0) {
+                h.seq.processCommand(wirePattern(rng() % 4, rng() % 2, commands::kPolicyManual));
+                check(h.seq.activePatternMask() == before, "a staged request changes nothing");
+            } else if (what == 1) {
+                const uint16_t staged = h.seq.stagedPatternMask();
+                const bool onlyStaged = h.seq.pendingPatternMask() == staged;
+                uint16_t want = before;
+                for (uint8_t p = 0; p < 4; ++p) {
+                    if (staged & (1u << p)) want ^= static_cast<uint16_t>(1u << p);
+                }
+                h.seq.processCommand(cmd(commands::Command::PENDING_RELEASE));
+                h.step(h.lastTick + 1);
+                if (onlyStaged) check(h.seq.activePatternMask() == want, "release applies exactly the staged set");
+            } else if (what == 2) {
+                h.seq.processCommand(wirePattern(rng() % 4, rng() % 2, 1 + rng() % 2));
+            } else if (what == 3) {
+                h.seq.processCommand(cmd(commands::Command::STOP));
+                h.play();
+                k = 0;
+            } else {
+                h.stepTo(h.lastTick + 1 + rng() % 30);
+            }
+        }
+        h.seq.processCommand(cmd(commands::Command::STOP));
+        check(h.out.strayOffs == 0 && h.out.doubleOns == 0 && h.out.keysOn() == 0,
+              "Manual and release keep the note stream balanced");
+    }
+}
+
 }  // namespace
 
 int main() {
     test_batch_resolves_one_tick();
+    test_manual_silent_then_release();
+    test_release_while_stopped();
+    test_staged_survive_stop_play();
+    test_staged_cancel_and_replace();
+    test_staged_remove_shifts();
+    test_manual_random();
     test_boundary_pattern();
     test_boundary_instrument();
     test_immediate_and_stopped();

@@ -26,6 +26,8 @@ volatile uint32_t g_activePatternMask = 0;
 volatile uint32_t g_instrumentMutedMask = 0;
 volatile uint32_t g_pendingPatternMask = 0;
 volatile uint32_t g_pendingInstrumentMask = 0;
+volatile uint32_t g_stagedPatternMask = 0;
+volatile uint32_t g_stagedInstrumentMask = 0;
 volatile uint32_t g_muteRequestsDone = 0;
 volatile uint8_t g_patternStep[kTelemetryPatterns] = {};
 
@@ -457,6 +459,14 @@ bool Sequencer::isMuteRequest(const commands::CommandMessage& msg) {
             commands::instrumentMode(msg.param2) != 0);
 }
 
+void Sequencer::requestPatternWire(uint8_t index, uint8_t flags) {
+    const uint8_t policy = commands::activeAtPolicy(flags);
+    const bool staged = policy == commands::kPolicyManual;
+    requestPatternActive(index, commands::activeAtWanted(flags),
+                         staged ? TimingPolicy::Immediate : static_cast<TimingPolicy>(policy),
+                         staged);
+}
+
 void Sequencer::applyInstrumentCommand(const commands::CommandMessage& msg) {
     const uint8_t channel = commands::instrumentChannel(msg.param2);
     const bool muted = commands::instrumentMuted(msg.param2);
@@ -464,8 +474,10 @@ void Sequencer::applyInstrumentCommand(const commands::CommandMessage& msg) {
     if (mode == 0) {
         applyInstrument(msg.param1, channel, msg.patternMask, muted);
     } else {
+        const bool staged = mode - 1 == commands::kPolicyManual;
         requestInstrument(msg.param1, channel, muted, msg.patternMask,
-                          static_cast<TimingPolicy>(mode - 1));
+                          staged ? TimingPolicy::Immediate : static_cast<TimingPolicy>(mode - 1),
+                          staged);
     }
 }
 
@@ -475,6 +487,8 @@ void Sequencer::publishTelemetry() const {
     g_instrumentMutedMask = instrumentMuted;
     g_pendingPatternMask = pending.patternMask;
     g_pendingInstrumentMask = pending.instrumentMask;
+    g_stagedPatternMask = pending.stagedPatternMask;
+    g_stagedInstrumentMask = pending.stagedInstrumentMask;
     for (uint8_t p = 0; p < kTelemetryPatterns; ++p) {
         uint8_t step = 0;
         if (p < patterns.size() && playing) {
@@ -533,8 +547,10 @@ void Sequencer::processCommand(commands::CommandMessage msg) {
             applyInstrumentCommand(msg);
             break;
         case commands::Command::PATTERN_ACTIVE_AT:
-            requestPatternActive(msg.param1, commands::activeAtWanted(msg.param2),
-                                 static_cast<TimingPolicy>(commands::activeAtPolicy(msg.param2)));
+            requestPatternWire(msg.param1, msg.param2);
+            break;
+        case commands::Command::PENDING_RELEASE:
+            releaseStaged();
             break;
         case commands::Command::PATTERN_GATE_SET_MULTI:
             applyGateSetToMask(msg.patternMask, msg.gates);
@@ -582,10 +598,10 @@ bool Sequencer::canApplyCommand(const commands::CommandMessage& msg) const {
             return msg.param1 < patterns.size();
         case commands::Command::INSTRUMENT_SET:
             // An empty mask is valid here (muted, deleted or fully disabled Instrument).
-            return msg.param1 < common::MAX_INSTRUMENTS && (msg.param2 & 0x80u) == 0 &&
+            return msg.param1 < common::MAX_INSTRUMENTS && commands::instrumentMode(msg.param2) <= commands::kPolicyManual + 1 &&
                    (patterns.size() >= 16 || (msg.patternMask >> patterns.size()) == 0);
         case commands::Command::PATTERN_ACTIVE_AT:
-            return msg.param1 < patterns.size() && commands::activeAtPolicy(msg.param2) <= 2 &&
+            return msg.param1 < patterns.size() && commands::activeAtPolicy(msg.param2) <= commands::kPolicyManual &&
                    (msg.param2 & 0xF8u) == 0;
         case commands::Command::PATTERN_GATE_SET_MULTI:
             return maskFits(msg.patternMask);
@@ -593,6 +609,8 @@ bool Sequencer::canApplyCommand(const commands::CommandMessage& msg) const {
             return maskFits(msg.patternMask) && msg.pitchCount <= msg.pitches.size();
         case commands::Command::PATTERN_VELOCITY_SET_MULTI:
             return maskFits(msg.patternMask) && msg.velocityCount <= msg.velocities.size();
+        case commands::Command::PENDING_RELEASE:
+            return true;
         case commands::Command::NOOP:
         default:
             return false;
@@ -668,8 +686,10 @@ void Sequencer::processCommand(const commands::CommandMessage& msg,
             applyInstrumentCommand(msg);
             break;
         case commands::Command::PATTERN_ACTIVE_AT:
-            requestPatternActive(msg.param1, commands::activeAtWanted(msg.param2),
-                                 static_cast<TimingPolicy>(commands::activeAtPolicy(msg.param2)));
+            requestPatternWire(msg.param1, msg.param2);
+            break;
+        case commands::Command::PENDING_RELEASE:
+            releaseStaged();
             break;
         case commands::Command::PATTERN_GATE_SET_MULTI: {
             std::vector<bool> gates(snapshot.gateCount());
@@ -918,11 +938,16 @@ uint16_t Sequencer::activePatternMask() const {
     return mask;
 }
 
-void Sequencer::requestPatternActive(size_t patternIndex, bool wantActive, TimingPolicy policy) {
+void Sequencer::requestPatternActive(size_t patternIndex, bool wantActive, TimingPolicy policy,
+                                     bool staged) {
     if (patternIndex >= patterns.size() || patternIndex >= common::MAX_ROUTE_PATTERNS) return;
     const uint8_t p = static_cast<uint8_t>(patternIndex);
     if (patterns[p].isActive() == wantActive) {
         pending.clearPattern(p);  // the applied state is what was asked for: cancel
+        return;
+    }
+    if (staged) {
+        pending.setPattern(p, wantActive, UINT64_MAX, true);
         return;
     }
     if (!playing || policy == TimingPolicy::Immediate) {
@@ -933,10 +958,15 @@ void Sequencer::requestPatternActive(size_t patternIndex, bool wantActive, Timin
 }
 
 void Sequencer::requestInstrument(uint8_t slot, uint8_t protocolChannel, bool muted, uint16_t mask,
-                                  TimingPolicy policy) {
+                                  TimingPolicy policy, bool staged) {
     if (slot >= common::MAX_INSTRUMENTS || protocolChannel > 15) return;
     if ((((instrumentMuted >> slot) & 1u) != 0) == muted) {
         pending.clearInstrument(slot);  // equal to the applied state: cancel
+        return;
+    }
+    if (staged) {
+        pending.setInstrument(slot, protocolChannel, mask & common::ROUTE_PATTERN_MASK, muted,
+                              UINT64_MAX, true);
         return;
     }
     if (!playing || policy == TimingPolicy::Immediate) {
@@ -950,19 +980,31 @@ void Sequencer::requestInstrument(uint8_t slot, uint8_t protocolChannel, bool mu
 // Apply every pending change whose Boundary tick has been reached. `servicedTick` is the index
 // of the tick being serviced; this runs before that tick emits anything, so a mute takes effect
 // from its first tick.
-void Sequencer::applyDue(uint64_t servicedTick) {
-    for (uint16_t m = pending.patternMask; m != 0; m &= static_cast<uint16_t>(m - 1)) {
+void Sequencer::applyDue(uint64_t servicedTick, uint16_t patternFilter,
+                         uint16_t instrumentFilter) {
+    for (uint16_t m = pending.patternMask & patternFilter; m != 0; m &= static_cast<uint16_t>(m - 1)) {
         const uint8_t p = static_cast<uint8_t>(__builtin_ctz(m));
-        if (pending.patternTick[p] > servicedTick) continue;
+        if (pending.stagedPattern(p) || pending.patternTick[p] > servicedTick) continue;
         const bool want = ((pending.patternWant >> p) & 1u) != 0;
         if (want) activatePattern(p); else deactivatePattern(p);  // both clear the entry
     }
-    for (uint16_t m = pending.instrumentMask; m != 0; m &= static_cast<uint16_t>(m - 1)) {
+    for (uint16_t m = pending.instrumentMask & instrumentFilter; m != 0; m &= static_cast<uint16_t>(m - 1)) {
         const uint8_t s = static_cast<uint8_t>(__builtin_ctz(m));
-        if (pending.instrumentTick[s] > servicedTick) continue;
+        if (pending.stagedInstrument(s) || pending.instrumentTick[s] > servicedTick) continue;
         const PendingOps::InstrumentEntry e = pending.instrument[s];
         applyInstrument(s, e.channel, e.mask, e.muted);  // clears the entry
     }
+}
+
+// Release the staged (Manual) requests. While playing they become due at once, so the next
+// serviced tick applies them together before it emits anything. While stopped there is no next
+// tick, so they apply now.
+void Sequencer::releaseStaged() {
+    const uint16_t sp = pending.stagedPatternMask;
+    const uint16_t si = pending.stagedInstrumentMask;
+    if (sp == 0 && si == 0) return;
+    pending.releaseStaged(0);
+    if (!playing) applyDue(0, sp, si);
 }
 
 // Apply every pending change at once (start of playback).

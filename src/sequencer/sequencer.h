@@ -70,9 +70,17 @@ public:
     // applied state cancels the pending one; otherwise it is applied at once (stopped, or
     // Immediate) or kept in the pending table until its tick. `policy` is already the effective
     // policy (the caller's Quantize_Setting).
-    void requestPatternActive(size_t patternIndex, bool wantActive, TimingPolicy policy);
+    // `staged` (Manual policy): the request waits in the table without a Boundary until
+    // releaseStaged(); `policy` is then ignored.
+    void requestPatternActive(size_t patternIndex, bool wantActive, TimingPolicy policy,
+                              bool staged = false);
     void requestInstrument(uint8_t slot, uint8_t protocolChannel, bool muted, uint16_t mask,
-                           TimingPolicy policy);
+                           TimingPolicy policy, bool staged = false);
+    // Apply every staged request together: on the next serviced tick while playing, at once
+    // while stopped. Timed pending requests are left alone.
+    void releaseStaged();
+    uint16_t stagedPatternMask() const { return pending.stagedPatternMask; }
+    uint16_t stagedInstrumentMask() const { return pending.stagedInstrumentMask; }
 
     // Applied and pending mute state, as published to core0.
     uint16_t activePatternMask() const;
@@ -146,7 +154,9 @@ private:
     };
     static bool isMuteRequest(const commands::CommandMessage& msg);
     void applyInstrumentCommand(const commands::CommandMessage& msg);
-    void applyDue(uint64_t servicedTick);
+    void applyDue(uint64_t servicedTick, uint16_t patternFilter = 0xFFFF,
+                  uint16_t instrumentFilter = 0xFFFF);
+    void requestPatternWire(uint8_t index, uint8_t flags);
     void applyAllPending();
     void applyInstrumentNow(uint8_t slot, uint8_t protocolChannel, uint16_t mask, bool muted);
 
