@@ -421,9 +421,37 @@ void test_commands_and_telemetry() {
     check(tel::g_activePatternMask == 1u, "masks shift down with the removed pattern");
 }
 
+// Requests inside one batch frame resolve to one tick, even when the clock crosses a beat
+// boundary between them: the tick path is held while the frame is open.
+void test_batch_resolves_one_tick() {
+    for (TimingPolicy pol : {TimingPolicy::NextBeat, TimingPolicy::NextBar}) {
+        Harness h;
+        h.setupPatterns(3);
+        h.setGate(0, {true, false});
+        h.play();
+        h.stepTo(period(pol) - 1);  // one tick before the boundary has been served
+        h.clock.setMicros(h.deadline(period(pol)) - 100);
+        h.seq.processCommand(cmd(commands::Command::BATCH_BEGIN, 2));
+        h.seq.requestPatternActive(0, false, pol);
+        // The clock moves past the next tick while the frame is open: nothing may be serviced.
+        h.clock.setMicros(h.deadline(period(pol)) + 100);
+        h.seq.update();
+        h.seq.requestPatternActive(1, false, pol);
+        h.seq.processCommand(cmd(commands::Command::BATCH_END));
+        uint64_t first = 0, second = 0;
+        for (uint64_t k = h.lastTick + 1; k <= period(pol) + 6; ++k) {
+            h.step(k);
+            if (!first && !h.pattern(0)) first = k;
+            if (!second && !h.pattern(1)) second = k;
+        }
+        check(first != 0 && first == second, "both flags of one batch apply on the same tick");
+    }
+}
+
 }  // namespace
 
 int main() {
+    test_batch_resolves_one_tick();
     test_boundary_pattern();
     test_boundary_instrument();
     test_immediate_and_stopped();

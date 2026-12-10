@@ -46,19 +46,27 @@ namespace commands {
         // the applied state cancels the pending one. Counts as a "mute request" for the
         // acknowledgement counter core1 publishes.
         PATTERN_ACTIVE_AT,
+        // Release every staged (Manual) mute request: they apply together on the next serviced
+        // tick, or at once while stopped. A single header word, no parameters. It is not a mute
+        // request for the acknowledgement counter.
+        PENDING_RELEASE,
         // Add more commands as needed
     };
 
     // INSTRUMENT_SET param2 layout: bits 0-3 protocol channel, bit 4 the Instrument's muted
     // flag, bits 5-6 the request mode. Mode 0 is a plain immediate set (editing members or the
-    // channel); modes 1 to 3 are mute requests carrying TimingPolicy + 1 (Immediate, NextBeat,
-    // NextBar), which core1 counts for the acknowledgement.
+    // channel); modes 1 to 4 are mute requests carrying the wire policy + 1 (Immediate, NextBeat,
+    // NextBar, Manual), which core1 counts for the acknowledgement. The mode occupies bits 5-7.
     constexpr uint8_t packInstrumentFlags(uint8_t channel, bool muted, uint8_t mode) {
-        return static_cast<uint8_t>((channel & 0x0Fu) | (muted ? 0x10u : 0u) | ((mode & 0x03u) << 5));
+        return static_cast<uint8_t>((channel & 0x0Fu) | (muted ? 0x10u : 0u) | ((mode & 0x07u) << 5));
     }
     constexpr uint8_t instrumentChannel(uint8_t flags) { return flags & 0x0Fu; }
     constexpr bool instrumentMuted(uint8_t flags) { return (flags & 0x10u) != 0; }
-    constexpr uint8_t instrumentMode(uint8_t flags) { return (flags >> 5) & 0x03u; }
+    constexpr uint8_t instrumentMode(uint8_t flags) { return (flags >> 5) & 0x07u; }
+
+    // Wire policy of a request: the TimingPolicy values 0 to 2, and 3 for Manual (staged, applied
+    // by PENDING_RELEASE).
+    constexpr uint8_t kPolicyManual = 3;
 
     // PATTERN_ACTIVE_AT param2 layout.
     constexpr uint8_t packActiveAt(bool wantActive, uint8_t policy) {
@@ -108,7 +116,7 @@ namespace commands {
     // Replace Instrument route slot `slot` (0..15) with `protocolChannel` (0..15) and the
     // effective pattern `patternMask`.
     // `muted` is the Instrument's flag (the mask already has it folded in); `mode` is 0 for a
-    // plain set and TimingPolicy + 1 for a mute request.
+    // plain set and policy + 1 for a mute request (Manual is policy 3, so mode 4).
     void sendInstrumentSet(uint8_t slot, uint8_t protocolChannel, uint16_t patternMask,
                            bool muted = false, uint8_t mode = 0);
 

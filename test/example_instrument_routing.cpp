@@ -133,7 +133,7 @@ void test_wire_round_trip() {
 // single header word.
 void test_flags_round_trip() {
     sequencer::PatternSnapshot snap;
-    for (uint8_t mode = 0; mode <= 3; ++mode) {
+    for (uint8_t mode = 0; mode <= 4; ++mode) {
         for (int muted = 0; muted <= 1; ++muted) {
             commands::sendInstrumentSet(7, 12, 0x0021, muted != 0, mode);
             commands::CommandMessage m = commands::receiveCommandInto(snap);
@@ -149,7 +149,7 @@ void test_flags_round_trip() {
     commands::CommandMessage plain = commands::receiveCommand();
     check(plain.param2 == 5, "a plain set keeps the old param2 meaning (channel only)");
 
-    for (uint8_t policy = 0; policy <= 2; ++policy) {
+    for (uint8_t policy = 0; policy <= commands::kPolicyManual; ++policy) {
         for (int want = 0; want <= 1; ++want) {
             commands::sendPatternActiveAt(9, want != 0, policy);
             check(g_fifo.size() == 1, "PATTERN_ACTIVE_AT is one header word");
@@ -160,6 +160,17 @@ void test_flags_round_trip() {
                   "pattern, wanted state and policy round-trip");
         }
     }
+}
+
+// PENDING_RELEASE is one header word with no parameters.
+void test_release_round_trip() {
+    sequencer::PatternSnapshot snap;
+    commands::sendCommand(commands::Command::PENDING_RELEASE);
+    check(g_fifo.size() == 1, "PENDING_RELEASE is one header word");
+    commands::CommandMessage m = commands::receiveCommandInto(snap);
+    check(m.cmd == commands::Command::PENDING_RELEASE && m.param1 == 0 && m.param2 == 0,
+          "PENDING_RELEASE round-trips");
+    check(g_fifo.empty(), "FIFO drained");
 }
 
 void test_fan_out_order_and_release() {
@@ -295,6 +306,7 @@ void test_pattern_remove_compacts_routes() {
 int main() {
     test_wire_round_trip();
     test_flags_round_trip();
+    test_release_round_trip();
     test_fan_out_order_and_release();
     test_route_edits_release_on_recorded_channel();
     test_malformed_commands_change_nothing();
